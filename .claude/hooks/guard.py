@@ -27,8 +27,8 @@ BALANCE_PATHS = re.compile(
     r"|docs/balance-log\.md|docs/patch-notes\.md)$"
 )
 BALANCE_ASK = (
-    "{path} holds balance numbers. Approve only in a /balance session; otherwise deny, "
-    "start a fresh conversation and type /balance."
+    "{path} holds balance numbers. Approve only in a /balance session or an isolated "
+    "balance subagent; otherwise deny, start a fresh conversation and type /balance."
 )
 
 SECRET_PATTERNS = [

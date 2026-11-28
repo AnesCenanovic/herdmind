@@ -134,11 +134,16 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
 ## Balance and runs
 
 - **Balance is never decided in an everyday session.** World numbers (traits, laws,
-  grid, counts in `configs/*.yaml`), `configs/balance/`, `docs/balance-log.md` and
-  `docs/patch-notes.md` belong to the balance session. If asked to change them, stop and
-  reply: *"Balance changes happen in a balance session: start a fresh conversation and
-  type `/balance`."* The guard hook asks the user before any Edit/Write to those
-  files; it cannot tell sessions apart or see shell writes, so the rule is yours to keep.
+  grid, counts in `configs/*.yaml`), law code in `world/laws/`, `configs/balance/`,
+  `docs/balance-log.md` and `docs/patch-notes.md` belong to a balance session: either a
+  fresh conversation started with `/balance`, or an **isolated balance subagent** that an
+  everyday session starts when the user asks (Agent tool with `isolation: "worktree"`,
+  told to read and follow `.claude/skills/balance/SKILL.md`). The everyday session never
+  edits those files itself. If asked to change them without asking for a subagent, stop
+  and reply: *"Balance changes happen in a balance session: start a fresh conversation
+  and type `/balance`, or ask me for a balance subagent."* The guard hook asks the user
+  before any Edit/Write to those files; it cannot tell sessions apart or see shell
+  writes, so the rule is yours to keep.
 - The world YAMLs are the current patch; `configs/balance/patch.yaml` names its version
   and every run's `meta.json` records `patch: {version, overrides}`. Personal overrides
   go in the gitignored `configs/local/overrides.yaml` (keyed by world name). Runs use the
