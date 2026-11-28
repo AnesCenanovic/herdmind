@@ -24,8 +24,8 @@ density, paired with sheep-wolf cross-correlation lag.
 ## 1. Pack-hunting rate
 ### Intuition
 In src/herdmind/world/laws/predation.py, the pack law requires at least
-world.spec.laws.pack_size wolves within radius = 1 of the prey
-(count_near(world, "wolf", prey.x, prey.y, radius=1)). Under always_kill or
+world.spec.laws.pack_size wolves within `laws.pack_radius` cells of the prey
+(`count_near(world, "wolf", prey.x, prey.y, radius=laws.pack_radius)`, default 1). Under always_kill or
 chance laws, a single wolf can kill alone, so measuring how often multiple
 wolves are present at the kill site tests whether pack hunting emerges without
 being hard-enforced.

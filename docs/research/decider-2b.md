@@ -56,7 +56,7 @@ explicit option list, and returns a probability distribution per question.
 - Readout (`decider/model.py`): the hidden state at the final `(` is projected onto
   the LM-head rows of the letter tokens (A, B, C, ...) and softmaxed over the valid
   options. Letters are never generated.
-- Up to 255 options for a choice question; our questions have 3 to 8.
+- Up to 255 options for a choice question; our questions have 4 × speed moves + stay (+ eat for sheep): 5–6 at speed 1, 9–10 at speed 2, at most 14 at `MAX_SPEED` 3.
 - The default context cap is 1536 tokens of state text.
 - Question types: `choice`, `noul` (yes/no), `score`. We only need `choice`.
 - Inference (`Decider.decide_batch`) does **not** shuffle options (`_NoShuffle`),

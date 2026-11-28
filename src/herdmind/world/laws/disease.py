@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from herdmind.world.laws.base import Law, pct
+from herdmind.world.laws.base import Law, cells, pct
 from herdmind.world.perception import count_near
 
 
@@ -18,7 +18,9 @@ def _fatal(world, a) -> bool:
 
 
 def _contagious(world, a) -> bool:
-    neighbours = count_near(world, a.species, a.x, a.y, radius=1, exclude=a)
+    neighbours = count_near(
+        world, a.species, a.x, a.y, radius=world.spec.laws.contagion_radius, exclude=a
+    )
     chance = min(1.0, world.traits(a.species).disease_chance * (1 + neighbours))
     return world.rng.random() < chance
 
@@ -39,7 +41,8 @@ KINDS = {
         _contagious,
         lambda s: (
             f"Each step, an animal dies of disease with a base chance of {_chances(s)}; "
-            "the chance grows with every animal of its kind within 1 cell."
+            f"the chance grows with every animal of its kind within "
+            f"{cells(s.laws.contagion_radius)}."
         ),
     ),
 }

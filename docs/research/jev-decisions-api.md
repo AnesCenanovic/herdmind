@@ -108,7 +108,7 @@ Example from the API reference (abridged):
 - Every request carries the full criteria text, so input tokens grow with the number
   and length of options.
 
-Rough budget, assuming 500 input tokens per decision (state, briefing, 6–8 options
+Rough budget, assuming 500 input tokens per decision (state, briefing, 5–10 options
 with short criteria; to be measured):
 
 | Run | Decisions | Cost |
@@ -124,7 +124,7 @@ Cost is not the constraint. Latency and rate limits are.
 | Item | Finding |
 |---|---|
 | Questions per request | "As many as you want" (blog). Answered in parallel; they cannot see each other's answers. LiteLLM's proxy caps at 128, which is LiteLLM's limit, not Jev's |
-| Options per choice | Not stated for Jev. LiteLLM validates 2–255 for this route. `TODO(verify)`: try 8 options, which is our maximum |
+| Options per choice | Not stated for Jev. LiteLLM validates 2–255 for this route. `TODO(verify)`: try 14 options, our maximum (4 × speed moves + stay + eat at speed 3; `pack-hunters` wolves already get 9) |
 | States per request | One. `state` may be an object or array, but that is still one context |
 | Rate limits | Not stated. Only HTTP 429 is documented. `TODO(verify)` |
 | Latency | p50 0.194 s, p95 0.63–0.69 s on 40–60 requests (one OpenRouter blog run, 2026-09-19) |

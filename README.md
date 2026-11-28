@@ -1,25 +1,60 @@
 # herdmind
 
-Emergent behaviour in ecosystem simulation via AI-driven decision models (MPVI semester project)
+Emergent behaviour in an ecosystem simulation driven by decision models (MPVI semester project).
 
-## Overview
+## What it is
 
-**herdmind** is an ecosystem simulation platform designed to study how complex, collective behaviors (emergent behavior) can arise from simple, individualized artificial agents. The project focuses on bridging the gap between high-fidelity multi-agent systems and real-time simulation performance.
+Wolves and sheep live on a small wrap-around grid with grass. Each step, every animal
+is told what it perceives (and the world's laws, stated as facts) and picks from a
+shuffled list of actions. The choice comes from a swappable **brain** that returns a
+probability per option; the world samples the action.
 
-### Core Concepts
+| Brain | What it is | Status |
+|---|---|---|
+| `random` | uniform over the offered options: what the world does with no intelligence | baseline |
+| `rules` | hand-written heuristics; numbers in `configs/brains/rules/default.yaml` | baseline |
+| `jev` | hosted Jev via OpenRouter, the teacher | planned |
+| `decider` | local Mapika Decider 2B, LoRA-distilled from Jev's decisions, the student | planned |
 
-*   **Emergent Behavior:** Collective phenomena such as flocking, herding, and resource-driven migration emerge naturally from local interactions without explicit global coordination.
-*   **Ecosystem Simulation:** A dynamic environment where agents interact with terrain, obstacles, and fluctuating resources (e.g., food, water) to optimize their survival.
-*   **Agent Decision-Making Architecture (Under Evaluation):** We are currently exploring two potential approaches for powering agent intelligence in real-time:
-    1.  **Model Distillation:** Training a lightweight "student" model to mimic complex decision-making policies. This uses a fraction of the memory and processing power, allowing the simulation to easily scale to thousands of concurrent agents locally.
-    2.  **Real-Time API Inference:** Directly querying an external AI model via API calls during the simulation to drive agent behavior, leveraging pre-trained intelligence without the need for local model training.
+Two questions:
+
+1. Do model-driven animals produce measurable group behaviour (population cycles,
+   herding, pack hunting) beyond what random choice and hand-written rules produce?
+2. If so, does the small distilled student keep that behaviour and the teacher's
+   calibration at a fraction of the cost and latency?
+
+## Setup
+
+```
+uv sync                      # Python 3.12 from .python-version
+cp .env.example .env         # then set OPENROUTER_API_KEY (only needed for Jev)
+uv sync --extra train        # only on a GPU / Colab machine, for distillation
+```
+
+## Running
+
+Worlds are declared in YAML (`configs/micro.yaml`, `configs/pack-hunters.yaml`); runs
+are written to `runs/<world>-seed<N>-<timestamp>/` (gitignored).
+
+```
+uv run python scripts/run_world.py configs/micro.yaml          # one run, current patch
+uv run python scripts/sweep.py configs/micro.yaml --seeds 5    # mean ± std over seeds
+uv run python scripts/render_run.py runs/<run>                 # replay.html for a run
+uv run python scripts/make_figures.py configs/figures/default.yaml
+uv run python scripts/jev_smoke.py                             # check Jev access
+```
+
+World balance (traits, laws, counts) is decided only in a dedicated `/balance` Claude
+session; see `docs/balance-log.md` and `docs/patch-notes.md`. Notable runs are listed in
+`docs/run-log.md`. Runs use the current patch; add `--local` to apply your personal
+`configs/local/overrides.yaml`. Research notes are in `docs/research/`.
 
 ## Development
 
 ```
-uv sync            # install
 uv run pytest -m "not slow" -q
 uv run ruff check . && uv run ruff format --check .
 ```
 
-Work on a branch and open a PR; `main` is protected and PRs are squash-merged. See `.claude/CLAUDE.md` for the project rules.
+Work on a branch and open a PR; `main` is protected and PRs are squash-merged. Every PR
+updates `herdmind-backlog.html`. See `.claude/CLAUDE.md` for the project rules.

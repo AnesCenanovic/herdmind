@@ -26,6 +26,11 @@ def describe_species(species: str, t: SpeciesTraits) -> list[str]:
     ]
 
 
+def _brain(spec: WorldSpec, species: str) -> str:
+    c = spec.brains.of(species)
+    return f"{c.brain} ({c.profile} profile)"
+
+
 def _world_facts(spec: WorldSpec) -> list[str]:
     g = spec.grid
     return [
@@ -34,7 +39,7 @@ def _world_facts(spec: WorldSpec) -> list[str]:
         f"{g.grass_regrow_steps} steps.",
         "An animal whose energy reaches 0 dies.",
         "Each step, all animals move at once; then sheep eat, then wolves hunt.",
-        '"Within 1 cell" includes the diagonal cells.',
+        'Distances "within N cells" include the diagonal cells.',
         *(law.describe(spec) for law in make_laws(spec.laws).values()),
         *(line for s in SPECIES for line in describe_species(s, spec.species.of(s))),
     ]
@@ -57,7 +62,7 @@ def describe_world(spec: WorldSpec) -> str:
             *header,
             f"It starts with {counts} and runs for {spec.steps} steps.",
             f"Layout seed {spec.world_seed}, run seed {spec.seed}.",
-            f"Brains: sheep use {spec.brains.sheep}, wolves use {spec.brains.wolf}.",
+            f"Brains: sheep use {_brain(spec, 'sheep')}, wolves use {_brain(spec, 'wolf')}.",
             *_world_facts(spec),
             *(f"Goal of {PLURAL[s]}: {spec.species.of(s).goal}." for s in SPECIES),
         ]

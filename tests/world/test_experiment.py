@@ -17,7 +17,10 @@ def test_run_folder_holds_everything_needed_to_learn_from_it(tmp_path):
     ledger = read_ledger(run)
     assert len(ledger) == 6
     meta = json.loads((run / "meta.json").read_text())
-    assert meta["brains"]["wolf"] == {"brain": "rules", "model_version": "rules-0.2.0"}
+    wolf = meta["brains"]["wolf"]
+    assert wolf["brain"] == "rules" and wolf["model_version"] == "rules-0.2.0"
+    assert wolf["profile"] == "default" and wolf["params"]["flee_distance"] == 3
+    assert len(wolf["params_hash"]) == 8
     assert "always kills" in (run / "world.txt").read_text()
     assert "You are a wolf" in json.loads((run / "briefings.json").read_text())["wolf"]
 

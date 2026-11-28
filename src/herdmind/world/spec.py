@@ -6,8 +6,12 @@ the traits, so numbers stay tweakable and logic stays swappable.
 
 from __future__ import annotations
 
+import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
+from typing import Any
 
+from herdmind.brains.registry import DEFAULT_PROFILE
 from herdmind.world.laws import FAMILIES
 
 SPECIES = ("sheep", "wolf")
@@ -83,13 +87,25 @@ class LawsConfig:
 
     predation: str = "always_kill"
     pack_size: int = 2  # used by predation: pack
+    pack_radius: int = 1  # predation: pack — wolves this close to the sheep count
     breeding: str = "split"
+    mate_radius: int = 1  # breeding: needs_mate — a mate must be this close
+    child_energy_share: float = 0.5  # share of the parent's energy the offspring takes
     disease: str = "none"
+    contagion_radius: int = 1  # disease: contagious — neighbours this close raise the chance
     metabolism: str = "flat"
+    move_cost: int = 1  # metabolism: movement — extra energy per cell moved
 
     def __post_init__(self) -> None:
         if self.pack_size < 1:
             raise ValueError(f"pack_size must be at least 1, got {self.pack_size}")
+        for name in ("pack_radius", "mate_radius", "contagion_radius"):
+            if getattr(self, name) < 1:
+                raise ValueError(f"{name} must be at least 1, got {getattr(self, name)}")
+        if not 0 < self.child_energy_share < 1:
+            raise ValueError(f"child_energy_share must be in (0, 1), got {self.child_energy_share}")
+        if self.move_cost < 0:
+            raise ValueError(f"move_cost must be at least 0, got {self.move_cost}")
         for family, kinds in FAMILIES.items():
             kind = getattr(self, family)
             if kind not in kinds:
@@ -97,9 +113,46 @@ class LawsConfig:
 
 
 @dataclass(frozen=True)
+class BrainChoice:
+    """A brain and the profile (``configs/brains/<brain>/<profile>.yaml``) it loads."""
+
+    brain: str = "rules"
+    profile: str = DEFAULT_PROFILE
+
+    def __post_init__(self) -> None:
+        if not (isinstance(self.brain, str) and isinstance(self.profile, str)):
+            raise TypeError(f"brain and profile must be strings, got {self}")
+
+
+def _choice(value: object) -> BrainChoice:
+    if isinstance(value, BrainChoice):
+        return value
+    if isinstance(value, str):
+        return BrainChoice(value)
+    if isinstance(value, Mapping):
+        return BrainChoice(**value)  # an unknown key raises TypeError
+    raise TypeError(f"a brain is a name or {{brain, profile}}, got {value!r}")
+
+
+@dataclass(frozen=True)
 class BrainsConfig:
-    sheep: str = "rules"
-    wolf: str = "rules"
+    """Per species ``rules`` (profile ``default``) or ``{brain: rules, profile: <name>}``.
+
+    Fields are ``Any`` because OmegaConf structured configs cannot type a
+    str-or-dataclass union. They keep the form written in the YAML (so it merges
+    and saves as written); ``__post_init__`` validates it and ``of`` normalises it.
+    """
+
+    sheep: Any = "rules"
+    wolf: Any = "rules"
+
+    def __post_init__(self) -> None:
+        for f in fields(self):
+            self.of(f.name)
+
+    def of(self, species: str) -> BrainChoice:
+        """The brain and profile ``species`` uses, whichever form the YAML wrote."""
+        return _choice(getattr(self, species))
 
 
 @dataclass(frozen=True)
@@ -116,5 +169,17 @@ class WorldSpec:
     laws: LawsConfig = field(default_factory=LawsConfig)
     brains: BrainsConfig = field(default_factory=BrainsConfig)
 
-    def brain_names(self) -> dict[str, str]:
-        return {f.name: getattr(self.brains, f.name) for f in fields(self.brains)}
+    def __post_init__(self) -> None:
+        share = self.laws.child_energy_share
+        for f in fields(self.species):
+            threshold = getattr(self.species, f.name).breed_threshold
+            if math.floor(threshold * share) < 1:  # the child would be born dead
+                raise ValueError(
+                    f"{f.name}: breed_threshold {threshold} with child_energy_share {share} "
+                    "gives a child 0 energy"
+                )
+
+    def brain_choices(self) -> dict[str, tuple[str, str]]:
+        """Species -> ``(brain, profile)``, the form ``make_brains`` takes."""
+        choices = {f.name: self.brains.of(f.name) for f in fields(self.brains)}
+        return {s: (c.brain, c.profile) for s, c in choices.items()}

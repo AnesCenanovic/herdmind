@@ -132,9 +132,9 @@ input.who{width:110px}
   ],
   "id": "2",
   "label": "2",
-  "note": "Partly done in #12: soft-weighted heuristic brain (rules-0.2.0, handles distance options) + registry with per-species brains, contract-tested. Ignores the briefing by design. Remaining: its own parameters in config.",
+  "note": "Partly done in #12: soft-weighted heuristic brain (rules-0.2.0, handles distance options) + registry with per-species brains, contract-tested. Ignores the briefing by design. Params moved to configs/brains/rules/default.yaml (RulesParams, profile + hash in meta.json) in #24.",
   "order": 2,
-  "status": "open",
+  "status": "done",
   "title": "Rules brain: hand-written baseline that returns probabilities for wolves and sheep",
   "type": "code"
  },
@@ -158,7 +158,7 @@ input.who{width:110px}
   "deps": [],
   "id": "3",
   "label": "3",
-  "note": "Closed by #14",
+  "note": "Closed by #7, #14",
   "order": 3,
   "status": "done",
   "title": "Repo housekeeping: remove stop hook, pin Python 3.12 (`.python-version`), add `.env.example`, Windows + Google-docstring rules in CLAUDE.md, tidy `jev_smoke.py` (wrong filename in docstring, no `main()`)",
@@ -229,7 +229,7 @@ input.who{width:110px}
   "note": "Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions.",
   "order": 8,
   "status": "open",
-  "title": "State → question encoding: perceptions only, 3–8 runtime options, shuffle and map back",
+  "title": "State → question encoding: perceptions only, 5–14 runtime options (4 × speed moves + stay, + eat for sheep), shuffle and map back",
   "type": "code"
  },
  {
@@ -331,7 +331,7 @@ input.who{width:110px}
   ],
   "id": "16",
   "label": "16",
-  "note": "",
+  "note": "In #17 (changes requested).",
   "order": 16,
   "status": "open",
   "title": "World + emergence metrics implemented and tested on synthetic trajectories (pop series, extinction, Lotka–Volterra fit, item 14's metrics)",
@@ -347,7 +347,7 @@ input.who{width:110px}
   ],
   "id": "36",
   "label": "36",
-  "note": "",
+  "note": "#24 adds the tooling: /balance session, scripts/sweep.py (mean ± std over seeds), docs/balance-log.md with BAL-001 (wolves die out in micro) and BAL-002 (early sheep starvation) as the first evidence. Criteria still to write down.",
   "order": 36,
   "status": "open",
   "title": "World viability: write the criteria down first (no extinction or explosion in the first steps, energy balance allows survival; nothing about the behaviours we measure), tune laws with the random + rules brains until micro and pack-hunters pass, then freeze those worlds before any model run",
@@ -392,7 +392,7 @@ input.who{width:110px}
   ],
   "id": "19",
   "label": "19",
-  "note": "",
+  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs.",
   "order": 19,
   "status": "open",
   "title": "Multi-seed experiment runner + system metrics (throughput, p50/p95 latency, $/1k decisions, cache hits)",
@@ -420,7 +420,7 @@ input.who{width:110px}
   ],
   "id": "21",
   "label": "21",
-  "note": "",
+  "note": "Partly done in #24: offline replay.html per run (scripts/render_run.py: grid, scrub, population sparkline, events, hover energy). Remaining: live view with per-animal probabilities.",
   "order": 21,
   "status": "open",
   "title": "Live demo view: world render, hover an animal to see its probabilities (rules brain first)",
@@ -538,7 +538,7 @@ input.who{width:110px}
   "deps": [],
   "id": "29",
   "label": "29",
-  "note": "",
+  "note": "Partly done in #24: README rewritten around what exists (brains, setup, scripts, balance and run docs). Remaining: a docs/ page per part, seeded reproduce script.",
   "order": 29,
   "status": "open",
   "title": "README + `docs/` page per part + seeded reproduce script (start early, update per PR)",
@@ -610,6 +610,20 @@ input.who{width:110px}
   "order": 34,
   "status": "done",
   "title": "World ledger: exact board (grass, regrow timers, every animal's position and energy) after every step, in `ledger.jsonl`, readable back as `BoardState`s for replays, UI and world metrics",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "5"
+  ],
+  "id": "37",
+  "label": "37",
+  "note": "Closed by #24: /balance skill, runner agent, configs/balance/patch.yaml (patch 0.1.0) + docs/patch-notes.md, docs/run-log.md, gitignored configs/local/overrides.yaml merged last, meta.json records patch version + overrides, guard hook asks before edits to balance files. Runs default to the current patch; personal overrides apply only with --local.",
+  "order": 37,
+  "status": "done",
+  "title": "Balance and run infrastructure: balance sessions only via /balance, shared patch sheet with history, personal overrides, shared run log",
   "type": "code"
  }
 ]

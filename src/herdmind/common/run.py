@@ -40,12 +40,15 @@ def start_run(
     cfg: object,
     name: str,
     seed: int,
-    brains: Mapping[str, Mapping[str, str]],
+    brains: Mapping[str, Mapping[str, object]],
     runs_dir: str | Path = "runs",
+    patch: Mapping[str, object] | None = None,
 ) -> Path:
     """Create ``runs_dir/<name>-seed<seed>-<utc time>/`` with config and meta files.
 
-    ``brains`` maps each species to its brain's name and pinned ``model_version``.
+    ``brains`` maps each species to its brain record: name, pinned ``model_version``,
+    profile and resolved params (see ``brains.registry.brain_record``). ``patch`` is
+    the balance patch version and overrides of a world run (``world.patch.patch_record``).
     """
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     run_dir = Path(runs_dir) / f"{name}-seed{seed}-{stamp}"
@@ -54,6 +57,7 @@ def start_run(
     meta = {
         "seed": seed,
         "brains": {s: dict(b) for s, b in brains.items()},
+        **({"patch": dict(patch)} if patch is not None else {}),
         "commit": _git_commit(),
         "dirty": _git_dirty(),
         "python": platform.python_version(),
