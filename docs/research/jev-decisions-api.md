@@ -203,15 +203,24 @@ Run `scripts/jev_smoke.py` with a key (it now prints the full `probabilities`
 object; it is a manual script and the one place besides `brains/jev.py` that calls
 the network, never run by tests) and check:
 
-- [ ] `probabilities` is present for every option on every call.
-- [ ] Values have two decimals, or more.
-- [ ] Sum of `probabilities` (does it equal 1 exactly?).
-- [ ] An 8-option choice with our option labels (spaces in keys, e.g. `move north 2`).
-- [ ] Same request twice: size of the run-to-run variation.
+First live check, 2026-11-28: a 2-step `micro` smoke run with Jev for both species
+(`runs/micro-seed0-20261128T214130057246Z`, 95 requests through `brains/jev.py`, 16 in
+parallel; one run, so a lead, not a measurement):
+
+- [x] `probabilities` is present for every option on every call (95/95).
+- [x] Values have **at most two decimals**; **103 of 554 values (19 %) are exact zeros**.
+  Item 26 should smooth the teacher, and the write-up must state the 0.01 resolution.
+- [x] Sum of `probabilities` is 1 within 1e-6 on all 95 replies.
+- [x] 5- and 6-option choices with our labels (spaces in keys) work. 8+ options not yet
+  seen live (`pack-hunters` wolves get 9).
+- [ ] Same request twice: size of the run-to-run variation (the cache answered every repeat).
 - [ ] Same request with options reversed: order sensitivity.
-- [ ] The rate limit we hit with 16–32 parallel requests.
-- [ ] Our own latency (vendor blog: p50 0.194 s, p95 0.63–0.69 s on one small run).
-- [ ] Our own input-token count per decision (the budget assumes 500).
+- [ ] The rate limit we hit with 16–32 parallel requests (none hit at 16).
+- [x] Our own latency at 16 parallel: p50 0.50 s, p95 1.47 s, max 3.6 s (includes our own
+  queueing; vendor blog: p50 0.194 s).
+- [x] Our own input-token count per decision: **687** mean (693 max), not the 500 assumed;
+  cost $0.000029 per decision, exactly 687 × $0.042 per million.
+- [x] Snapshot echoed: `typesafe/jev-1.13-20260917` on every reply.
 - [ ] Vendor statements taken on trust so far: output tokens are free, questions
       in one request are answered independently, calibration "in aggregate",
       jev-1.14 release date.

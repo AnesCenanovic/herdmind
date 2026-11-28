@@ -1,0 +1,11 @@
+# Jev brain profile. Schema: JevParams in brains/jev.py. API notes: docs/research/jev-decisions-api.md.
+model: typesafe/jev-1.13        # pinned; each decision records the dated snapshot Jev returns
+endpoint: https://openrouter.ai/api/alpha/decisions
+# Neutral question line, no advice. TODO(verify): the decider prompt must use the same wording.
+instructions: Which action do you take this step?
+timeout_s: 30
+max_retries: 4                  # on 429, 5xx, 524, 529 and connection errors
+backoff_s: 1.0                  # 1, 2, 4, 8 s
+max_workers: 16                 # TODO(verify): rate limit not documented
+sum_tolerance: 0.08             # 2-decimal rounding over up to 14 options: <= 14 x 0.005 = 0.07
+cache_dir: data/cache/jev       # gitignored; makes reruns reproducible (Jev has no seed)
