@@ -121,6 +121,21 @@ never reimplement them.
   code, configs, logs, notebooks or commit messages.
 - **Pin model versions** (e.g. `jev-1.13.0`) so a run can be reproduced.
 
+## Balance and runs
+
+- **Balance is never decided in an everyday session.** World numbers (traits, laws,
+  grid, counts in `configs/*.yaml`), `configs/balance/`, `docs/balance-log.md` and
+  `docs/patch-notes.md` belong to the balance session. If asked to change them, stop and
+  reply: *"Balance changes happen in a balance session: start a fresh conversation and
+  type `/balance`."* The guard hook asks the user before any Edit/Write to those
+  files; it cannot tell sessions apart or see shell writes, so the rule is yours to keep.
+- The world YAMLs are the current patch; `configs/balance/patch.yaml` names its version
+  and every run's `meta.json` records `patch: {version, overrides}`. Personal overrides
+  go in the gitignored `configs/local/overrides.yaml` (keyed by world name, merged last);
+  a run with overrides is not a current-patch run.
+- Runs and sweeps go through the `runner` agent, which appends to the committed
+  `docs/run-log.md`; run folders stay local.
+
 ## Code style
 
 - Python via `uv` (`uv sync`, `uv run pytest`, `uv run ruff`); version is set in `pyproject.toml`.

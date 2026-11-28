@@ -3,6 +3,8 @@
 
 Exit 2 = block the tool call; stderr is shown to Claude so it can adjust.
 Exit 0 = allow. Never blocks on internal errors (fails open, but warns).
+Balance-owned files get an "ask": the user confirms each edit, which a /balance
+session expects and an everyday session should take as a cue to stop.
 """
 
 from __future__ import annotations
@@ -18,6 +20,16 @@ PROTECTED_PATHS = [
     (re.compile(r"(^|/)\.env(\..*)?$"), ".env files hold secrets; edit them by hand"),
     (re.compile(r"(^|/)runs/"), "runs/ is produced by scripts, not edited by hand"),
 ]
+
+# World numbers and their records belong to the /balance session (.claude/skills/balance).
+BALANCE_PATHS = re.compile(
+    r"(^|/)(configs/[^/]+\.ya?ml|configs/balance/.*|configs/local/overrides\.ya?ml"
+    r"|docs/balance-log\.md|docs/patch-notes\.md)$"
+)
+BALANCE_ASK = (
+    "{path} holds balance numbers. Approve only in a /balance session; otherwise deny, "
+    "start a fresh conversation and type /balance."
+)
 
 SECRET_PATTERNS = [
     (re.compile(r"sk-or-v1-[A-Za-z0-9]{20,}"), "OpenRouter API key"),
@@ -69,6 +81,13 @@ def _block(msg: str) -> None:
     sys.exit(2)
 
 
+def _ask(reason: str) -> None:
+    """Let the user decide instead of blocking, so the /balance session still works."""
+    decision = {"permissionDecision": "ask", "permissionDecisionReason": reason}
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", **decision}}))
+    sys.exit(0)
+
+
 def _rel(path: str, root: str) -> str:
     p = path.replace("\\", "/")
     root = root.replace("\\", "/").rstrip("/")
@@ -99,6 +118,8 @@ def main() -> None:
         for pattern, what in SECRET_PATTERNS:
             if pattern.search(text):
                 _block(f"looks like a {what} in {path}. Read it from an env var instead.")
+        if BALANCE_PATHS.search(path):
+            _ask(BALANCE_ASK.format(path=path))
 
     elif tool == "Bash":
         cmd = inp.get("command", "")

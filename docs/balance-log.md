@@ -4,12 +4,18 @@ Every balance problem we hit while tuning wolves vs sheep, and what we did about
 It exists so the write-up can explain *why* each world's numbers are what they are,
 and so nobody re-tries a fix that already failed.
 
+Owned by the `/balance` session (`.claude/skills/balance/SKILL.md`); everyday sessions do not edit it.
+Adopted changes ship as a patch: `configs/balance/patch.yaml` names the current one,
+`docs/patch-notes.md` is the history, and `docs/run-log.md` lists the runs behind the evidence.
+
 **Rules**
 
 - One entry per problem, newest at the bottom. Never delete an entry; mark it `wontfix` or `superseded by BAL-NNN`.
 - Evidence comes from run folders (`runs/<name>-seed<N>-<timestamp>`); name the run and the brain version.
   Watch the run with `uv run python scripts/render_run.py runs/<run>` (writes `replay.html`).
 - A single seed is a lead, not a finding. Say how many seeds an observation rests on.
+  Sweeps: `uv run python scripts/sweep.py <world> --variant <fix.yaml> --label <name>` (5 seeds by default).
+- Name the patch version the evidence ran on (from the run's `meta.json`), and note any overrides.
 - Tune the world (traits, laws), not the brain, unless the entry says why the brain is at fault.
   Tuning the world until one brain looks good biases the three-brain comparison.
 
@@ -18,13 +24,13 @@ and so nobody re-tries a fix that already failed.
 ```
 ## BAL-NNN — <one-line symptom>
 - Date / author:
-- World + brain: <config>, <brain@version>, seeds <...>
+- World + brain: <config>, patch <version>, <brain@version/profile@hash>, seeds <...>
 - Symptom: what happens, with numbers
 - Evidence: run folders, steps to look at in the replay
 - Hypothesis: why
 - Change tried: config diff
 - Result: numbers after, how many seeds
-- Status: open | fixed | wontfix | superseded by BAL-NNN
+- Status: open | fixed in patch <version> | wontfix | superseded by BAL-NNN
 ```
 
 ---
