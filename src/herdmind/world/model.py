@@ -8,6 +8,7 @@ disease, energy burn) is decided by the world's laws, not hard-coded here.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 
 import mesa
@@ -156,7 +157,7 @@ class WorldModel(mesa.Model):
         for a in sick:
             self._kill(a, "disease")
         for a in breeders:
-            child_energy = a.energy // 2
+            child_energy = math.floor(a.energy * self.spec.laws.child_energy_share)
             a.energy -= child_energy
             child = Animal(self, a.species, a.x, a.y, child_energy)
             self._event("birth", child, other_id=a.unique_id)

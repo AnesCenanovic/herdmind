@@ -1,11 +1,12 @@
 """Breeding: whether an animal has one offspring this step.
 
-``apply(world, animal) -> bool``. The world then gives the child half the parent's energy.
+``apply(world, animal) -> bool``. The world then gives the child ``child_energy_share``
+of the parent's energy.
 """
 
 from __future__ import annotations
 
-from herdmind.world.laws.base import Law
+from herdmind.world.laws.base import Law, cells, pct
 from herdmind.world.perception import count_near
 
 
@@ -15,21 +16,26 @@ def _split(world, a) -> bool:
 
 
 def _needs_mate(world, a) -> bool:
-    has_mate = count_near(world, a.species, a.x, a.y, radius=1, exclude=a) > 0
+    has_mate = (
+        count_near(world, a.species, a.x, a.y, radius=world.spec.laws.mate_radius, exclude=a) > 0
+    )
     return has_mate and _split(world, a)
 
 
-_CHILD = "The offspring takes half of the parent's energy."
+def _child(s) -> str:
+    return f"The offspring takes {pct(s.laws.child_energy_share)} of the parent's energy."
+
+
 KINDS = {
     "split": Law(
         _split,
-        lambda s: "An animal with enough energy may have one offspring on its own. " + _CHILD,
+        lambda s: "An animal with enough energy may have one offspring on its own. " + _child(s),
     ),
     "needs_mate": Law(
         _needs_mate,
         lambda s: (
             "An animal with enough energy may have one offspring, but only while "
-            "another animal of its kind is within 1 cell. " + _CHILD
+            f"another animal of its kind is within {cells(s.laws.mate_radius)}. " + _child(s)
         ),
     ),
 }

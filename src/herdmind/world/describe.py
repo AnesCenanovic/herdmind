@@ -39,7 +39,7 @@ def _world_facts(spec: WorldSpec) -> list[str]:
         f"{g.grass_regrow_steps} steps.",
         "An animal whose energy reaches 0 dies.",
         "Each step, all animals move at once; then sheep eat, then wolves hunt.",
-        '"Within 1 cell" includes the diagonal cells.',
+        'Distances "within N cells" include the diagonal cells.',
         *(law.describe(spec) for law in make_laws(spec.laws).values()),
         *(line for s in SPECIES for line in describe_species(s, spec.species.of(s))),
     ]
