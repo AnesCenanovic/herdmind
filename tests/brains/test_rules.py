@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from omegaconf import OmegaConf
 
+from herdmind.brains import registry
 from herdmind.brains.registry import brain_record, make_brain, make_brains
 from herdmind.brains.testing import check_brain_contract
 from herdmind.encoding.actions import actions_for
@@ -83,3 +84,22 @@ def test_missing_profile_fails(tmp_path):
 @pytest.mark.parametrize("path", sorted(PROFILES.glob("*/*.yaml")), ids=lambda p: p.as_posix())
 def test_every_shipped_profile_loads(path):
     check_brain_contract(make_brain(path.parent.name, path.stem, PROFILES), _qs())
+
+
+class _NoParamsBrain:
+    """Stands in for a brain with no numbers, like PR #23's uniform baseline."""
+
+    name = "noparams"
+    model_version = "noparams-0"
+
+    def decide_batch(self, questions):
+        return []
+
+
+def test_brain_without_params_needs_no_profile(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(registry._BRAINS, "noparams", (_NoParamsBrain, None))
+    brain = make_brain("noparams", profiles_dir="does-not-exist")
+    record = brain_record(brain)
+    assert record["params"] == {} and record["profile"] == "default"
+    with pytest.raises(ValueError, match="no params"):
+        make_brain("noparams", profile="calm")

@@ -79,3 +79,39 @@ def test_non_balance_files_pass_silently(path: str) -> None:
     event = json.dumps({"tool_name": "Write", "tool_input": {"file_path": path}, "cwd": ""})
     out = subprocess.run([sys.executable, str(GUARD)], input=event, capture_output=True, text=True)
     assert out.returncode == 0 and out.stdout == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push --force origin feat/x",
+        "git push origin main",
+        "git reset --hard HEAD~1",
+        "Get-Content .env",
+        "gc ./.env",
+        "Remove-Item -Recurse -Force .",
+        "Remove-Item src -Recurse",
+        "Remove-Item -Recurse -Force ./",
+        "Remove-Item -Recurse -Force .\\",
+        "Remove-Item -Recurse -Force C:\\",
+        "rm -r *",
+        'git commit -m "x" -m "Co-Authored-By: Claude <noreply@anthropic.com>"',
+    ],
+)
+def test_powershell_blocked(command: str) -> None:
+    assert verdict("PowerShell", command=command) == 2
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git status",
+        "git push origin feat/x",
+        "Get-Content .env.example",
+        "Remove-Item -Recurse -Force runs/old-run",
+        "Remove-Item -Recurse -Force runs/x; Get-ChildItem .",
+        "Get-ChildItem src",
+    ],
+)
+def test_powershell_allowed(command: str) -> None:
+    assert verdict("PowerShell", command=command) == 0

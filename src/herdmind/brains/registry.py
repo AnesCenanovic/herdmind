@@ -25,7 +25,9 @@ PROFILES_DIR = Path(__file__).parents[3] / "configs" / "brains"
 HASH_CHARS = 8  # enough to tell profiles apart in a run record
 
 # name -> (brain class, its params schema); jev and decider register here once they exist.
-_BRAINS = {"rules": (RulesBrain, RulesParams)}
+# A brain with no numbers (e.g. a uniform baseline) registers ``(cls, None)``: it is built
+# as ``cls()``, needs no profile YAML, and records ``params: {}``.
+_BRAINS: dict[str, tuple[type, type | None]] = {"rules": (RulesBrain, RulesParams)}
 
 
 def make_brain(
@@ -34,12 +36,17 @@ def make_brain(
     """Build the brain registered as ``name`` with the params in its ``profile`` YAML.
 
     Raises:
-        ValueError: If no brain is registered as ``name``.
+        ValueError: If no brain is registered as ``name``, or a brain without params
+            is asked for a profile other than the default.
         FileNotFoundError: If the profile YAML does not exist.
     """
     if name not in _BRAINS:
         raise ValueError(f"unknown brain {name!r}; known: {sorted(_BRAINS)}")
     cls, schema = _BRAINS[name]
+    if schema is None:
+        if profile != DEFAULT_PROFILE:
+            raise ValueError(f"brain {name!r} has no params, so no profile {profile!r}")
+        return cls()
     path = Path(profiles_dir) / name / f"{profile}.yaml"
     if not path.is_file():
         raise FileNotFoundError(f"no profile {profile!r} for brain {name!r} at {path}")
@@ -64,12 +71,14 @@ def make_brains(
 def brain_record(brain: Brain) -> dict[str, object]:
     """What a run's meta.json keeps about ``brain`` so the run can be reproduced."""
     # TODO(verify): not on the Brain protocol; jev/decider must expose these attributes too.
-    params = asdict(brain.params)  # type: ignore[attr-defined]
+    # Param-less brains (registered with schema None) have no params or profile attribute.
+    raw = getattr(brain, "params", None)
+    params = asdict(raw) if raw is not None else {}
     canonical = json.dumps(params, sort_keys=True, separators=(",", ":"))
     return {
         "brain": brain.name,
-        "model_version": brain.model_version,  # type: ignore[attr-defined]
-        "profile": brain.profile,  # type: ignore[attr-defined]
+        "model_version": brain.model_version,  # type: ignore[attr-defined]  # pinned: fail if absent
+        "profile": getattr(brain, "profile", DEFAULT_PROFILE),
         "params": params,
         "params_hash": hashlib.sha256(canonical.encode()).hexdigest()[:HASH_CHARS],
     }

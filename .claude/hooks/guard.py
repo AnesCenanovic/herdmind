@@ -54,6 +54,23 @@ DANGEROUS_BASH = [
     (re.compile(r"\b(cat|less|head|tail|more)\s+\S*\.env\b"), "printing .env exposes secrets"),
 ]
 
+# The PowerShell tool runs the same git commands, so it gets DANGEROUS_BASH plus these.
+DANGEROUS_POWERSHELL = [
+    (
+        re.compile(
+            # [^;|&] keeps the match inside one command of a chained line
+            r"(?i)\b(remove-item|rm|del|rmdir|rd|ri)\b(?=[^;|&]*\s-r(ecurse)?\b)[^;|&]*?"
+            r"\s['\"]?(/|\\|~|\.{1,2}[/\\]?\*?|\*|[a-z]:\\?|data|src)['\"]?(\s|$|[;|&])"
+        ),
+        "recursive delete of a broad path",
+    ),
+    (
+        re.compile(r"(?i)\b(get-content|gc|type|select-string|sls)\b[^|;]*\.env\b(?!\.example)"),
+        "printing .env exposes secrets",
+    ),
+]
+SHELL_TOOLS = {"Bash", "PowerShell"}
+
 
 CREDIT_PATTERN = re.compile(
     r"co-authored-by:\s*claude|generated with \[?claude|noreply@anthropic\.com", re.I
@@ -121,9 +138,10 @@ def main() -> None:
         if BALANCE_PATHS.search(path):
             _ask(BALANCE_ASK.format(path=path))
 
-    elif tool == "Bash":
+    elif tool in SHELL_TOOLS:
         cmd = inp.get("command", "")
-        for pattern, why in DANGEROUS_BASH:
+        checks = DANGEROUS_BASH + (DANGEROUS_POWERSHELL if tool == "PowerShell" else [])
+        for pattern, why in checks:
             if pattern.search(cmd):
                 _block(f"{why}. Ask the user to run this themselves if it is intended.")
         if CREDIT_CMD.search(cmd):
