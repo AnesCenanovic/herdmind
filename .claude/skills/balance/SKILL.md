@@ -1,10 +1,21 @@
 ---
 name: balance
-description: Balance session for herdmind world numbers (traits, laws, grid, counts). The only place balance is decided. Start it in a fresh conversation by typing /balance; never invoke it from an everyday session.
+description: Balance session for herdmind world numbers (traits, laws, grid, counts). The only place balance is decided. Start it in a fresh conversation by typing /balance, or run it as an isolated (worktree) balance subagent when the user asks; never follow it inline in an everyday session.
 disable-model-invocation: true
 ---
 
-You are running a **balance session** for herdmind. Read `.claude/CLAUDE.md`, then
+You are running a **balance session** for herdmind, either as a `/balance` conversation
+or as an isolated balance subagent in its own git worktree. As a subagent:
+
+- Run sweeps through the `runner` agent if you can start agents; otherwise run
+  `scripts/sweep.py` yourself and append to `docs/run-log.md` the way `runner.md`
+  describes.
+- Always pass `--out` as an absolute path into the main checkout's `runs/` folder, so
+  the runs survive the worktree's cleanup.
+- Commit to a `balance/<topic>` branch in the worktree, never to `main`, and report
+  back what changed and the evidence.
+
+Read `.claude/CLAUDE.md`, then
 `docs/balance-log.md`, `docs/patch-notes.md`, `configs/balance/patch.yaml` and the
 tail of `docs/run-log.md` before proposing anything.
 

@@ -7,8 +7,8 @@ the traits, so numbers stay tweakable and logic stays swappable.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
-from dataclasses import dataclass, field, fields
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, fields, replace
 from typing import Any
 
 from herdmind.brains.registry import DEFAULT_PROFILE
@@ -183,3 +183,23 @@ class WorldSpec:
         """Species -> ``(brain, profile)``, the form ``make_brains`` takes."""
         choices = {f.name: self.brains.of(f.name) for f in fields(self.brains)}
         return {s: (c.brain, c.profile) for s, c in choices.items()}
+
+
+def with_brains(spec: WorldSpec, choices: Sequence[str]) -> WorldSpec:
+    """``spec`` with brains swapped per ``species=brain[:profile]`` (e.g. ``wolf=jev``).
+
+    Brains are not world numbers, so this is not a balance override: the run stays a
+    current-patch run, and meta.json records the brains it used.
+
+    Raises:
+        ValueError: If a choice is not ``species=brain[:profile]``.
+        TypeError: If the species is unknown.
+    """
+    swaps = {}
+    for choice in choices:
+        species, sep, brain = choice.partition("=")
+        if not (sep and species and brain):
+            raise ValueError(f"expected species=brain[:profile], got {choice!r}")
+        name, _, profile = brain.partition(":")
+        swaps[species] = {"brain": name, "profile": profile or DEFAULT_PROFILE}
+    return replace(spec, brains=replace(spec.brains, **swaps))

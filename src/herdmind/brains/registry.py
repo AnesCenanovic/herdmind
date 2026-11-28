@@ -16,6 +16,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from herdmind.brains.base import Brain
+from herdmind.brains.jev import JevBrain, JevParams
 from herdmind.brains.rules import RulesBrain, RulesParams
 from herdmind.brains.uniform import RandomBrain
 from herdmind.common.config import load_config
@@ -29,6 +30,7 @@ HASH_CHARS = 8  # enough to tell profiles apart in a run record
 # A brain with no numbers (e.g. a uniform baseline) registers ``(cls, None)``: it is built
 # as ``cls()``, needs no profile YAML, and records ``params: {}``.
 _BRAINS: dict[str, tuple[type, type | None]] = {
+    "jev": (JevBrain, JevParams),
     "random": (RandomBrain, None),
     "rules": (RulesBrain, RulesParams),
 }
