@@ -120,3 +120,40 @@ def test_grazing_order_laws():
         assert sorted(order, key=id) == sorted([a, b], key=id)
         firsts.add(order[0].unique_id)
     assert firsts == {a.unique_id, b.unique_id}
+
+
+def test_existing_worlds_unchanged_by_new_laws():
+    """Golden values from before pack_share/grazing existed (patch 0.1.0 code, rules brain).
+
+    If this fails, a law change altered micro or pack-hunters: that needs a patch bump,
+    not a new pin.
+    """
+    from pathlib import Path
+
+    from herdmind.brains.registry import make_brains
+    from herdmind.common.config import load_config
+
+    configs = Path(__file__).parents[2] / "configs"
+    golden = {"micro": (24, 4, 332, 365), "pack-hunters": (9, 0, 112, 378)}
+    for world, expected in golden.items():
+        spec = load_config(configs / f"{world}.yaml", WorldSpec)
+        m = WorldModel(spec, make_brains(spec.brain_choices()))
+        for _ in range(30):
+            m.step()
+        got = (
+            len(m.animals("sheep")),
+            len(m.animals("wolf")),
+            sum(a.energy for a in m.animals()),
+            int(m.grass.sum()),
+        )
+        assert got == expected, world
+
+
+def test_random_order_is_deterministic_under_a_seed():
+    orders = []
+    for _ in range(2):
+        w = _world(LawsConfig(grazing="random_order"))
+        sheep = [_place(w, "sheep", 0, 0) for _ in range(6)]
+        orders.append([a.unique_id for a in w.laws["grazing"].apply(w, sheep)])
+    assert orders[0] == orders[1]
+    assert orders[0] != sorted(orders[0])  # it did shuffle (seeded, so this cannot flake)
