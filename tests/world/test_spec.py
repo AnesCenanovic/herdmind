@@ -78,3 +78,15 @@ def test_briefing_follows_law_numbers():
     assert "plus 2 energy for every cell they move" in text
     assert "takes 25% of the parent's energy" in text
     assert "ends a step on the same cell as a sheep" in text
+
+
+def test_with_brains_swaps_named_species_only():
+    from herdmind.world.spec import with_brains
+
+    spec = with_brains(WorldSpec(), ["wolf=jev", "sheep=rules:fast"])
+    assert spec.brain_choices() == {"sheep": ("rules", "fast"), "wolf": ("jev", "default")}
+    assert with_brains(spec, []) == spec
+    with pytest.raises(ValueError):
+        with_brains(spec, ["jev"])
+    with pytest.raises(TypeError):
+        with_brains(spec, ["cow=jev"])
