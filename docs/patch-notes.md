@@ -27,6 +27,17 @@ Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
 
 ---
 
+## 0.1.1 — 2026-11-28
+
+- Summary: new world `pack-share`; new laws; micro and pack-hunters unchanged (bit-identical runs).
+- Changes: new predation law `pack_share` (a kill's `energy_gain` split evenly over the wolves within
+  `pack_radius`, killer takes the remainder) (BAL-003). New law family `grazing`: `acting_order` (default,
+  the old behaviour) and `random_order` (BAL-005). New world `configs/pack-share.yaml`: pack-hunters numbers
+  with `predation: pack_share`, `grazing: random_order`.
+- Evidence: run log 2026-11-28 / pack-share and pack-hunters × {rules, random} × {100, 300} steps, seeds 0–4.
+  pack-share does not keep wolves alive yet (5/5 extinct under both brains); it is the world to tune next.
+- Open: BAL-001, BAL-002, BAL-003, BAL-004, BAL-005 (for micro and pack-hunters).
+
 ## 0.1.0 — 2026-11-28
 
 - Summary: baseline. `micro` and `pack-hunters` as first written; no balance fix adopted.
