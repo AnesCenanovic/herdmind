@@ -40,7 +40,7 @@ def _world_facts(spec: WorldSpec) -> list[str]:
         "An animal whose energy reaches 0 dies.",
         "Each step, all animals move at once; then sheep eat, then wolves hunt.",
         'Distances "within N cells" include the diagonal cells.',
-        *(law.describe(spec) for law in make_laws(spec.laws).values()),
+        *(d for law in make_laws(spec.laws).values() if (d := law.describe(spec))),
         *(line for s in SPECIES for line in describe_species(s, spec.species.of(s))),
     ]
 

@@ -85,3 +85,38 @@ def test_pack_counts_wolves_where_they_end_up():
         w.brains = dict.fromkeys(("sheep", "wolf"), ScriptedBrain({b.unique_id: b_choice}))
         w.step()
         assert (sheep in w.animals()) is survives and a in w.animals()
+
+
+def test_pack_share_splits_the_kill_among_the_pack():
+    """Energy is conserved: 15 split over two wolves is 8 for the killer and 7 for the helper."""
+    w = _world(LawsConfig(predation="pack_share", pack_size=2))
+    sheep, killer = _place(w, "sheep", 5, 5), _place(w, "wolf", 5, 5, 20)
+    w._hunt(killer)
+    assert sheep in w.animals() and killer.energy == 20  # alone: no kill
+    helper, far = _place(w, "wolf", 6, 6, 20), _place(w, "wolf", 10, 10, 20)
+    w._hunt(killer)
+    assert sheep not in w.animals()
+    assert (killer.energy, helper.energy, far.energy) == (28, 27, 20)
+
+
+def test_plain_pack_still_feeds_only_the_killer():
+    w = _world(LawsConfig(predation="pack", pack_size=2))
+    _place(w, "sheep", 5, 5)
+    killer, helper = _place(w, "wolf", 5, 5, 20), _place(w, "wolf", 6, 6, 20)
+    w._hunt(killer)
+    assert (killer.energy, helper.energy) == (35, 20)
+
+
+def test_grazing_order_laws():
+    """acting_order keeps the oldest sheep first; random_order lets either win a shared cell."""
+    w = _world(LawsConfig(grazing="acting_order"))
+    a, b = _place(w, "sheep", 0, 0), _place(w, "sheep", 0, 0)
+    assert all(w.laws["grazing"].apply(w, [a, b]) == [a, b] for _ in range(20))
+    w = _world(LawsConfig(grazing="random_order"))
+    a, b = _place(w, "sheep", 0, 0), _place(w, "sheep", 0, 0)
+    firsts = set()
+    for _ in range(50):
+        order = w.laws["grazing"].apply(w, [a, b])
+        assert sorted(order, key=id) == sorted([a, b], key=id)
+        firsts.add(order[0].unique_id)
+    assert firsts == {a.unique_id, b.unique_id}

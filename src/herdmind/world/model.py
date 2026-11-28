@@ -89,9 +89,13 @@ class WorldModel(mesa.Model):
             chosen.append(from_label(label))
         for a, action in zip(acting, chosen, strict=True):
             self._move(a, action)
-        for a, action in zip(acting, chosen, strict=True):
-            if a.species == "sheep" and action.kind == "eat":
-                self._graze(a)
+        grazers = [
+            a
+            for a, action in zip(acting, chosen, strict=True)
+            if a.species == "sheep" and action.kind == "eat"
+        ]
+        for a in self.laws["grazing"].apply(self, grazers):
+            self._graze(a)
         wolves = [a for a in acting if a.species == "wolf"]
         for i in self.rng.permutation(len(wolves)):
             self._hunt(wolves[i])
@@ -126,14 +130,21 @@ class WorldModel(mesa.Model):
             a.energy += self.traits("sheep").energy_gain
 
     def _hunt(self, wolf: Animal) -> None:
-        """A wolf sharing a cell with sheep tries one of them; the predation law decides."""
+        """A wolf sharing a cell with sheep tries one of them; the predation law decides.
+
+        The law names who eats; the kill's energy is split evenly among them, the
+        killer (named first) taking the remainder, so a shared kill feeds no more in total.
+        """
         prey = [s for s in self.animals("sheep") if (s.x, s.y) == (wolf.x, wolf.y)]
         if not prey:
             return
         target = prey[int(self.rng.integers(len(prey)))]
-        if self.laws["predation"].apply(self, wolf, target):
+        eaters = self.laws["predation"].apply(self, wolf, target)
+        if eaters:
             self._kill(target, "eaten", other_id=wolf.unique_id)
-            wolf.energy += self.traits("wolf").energy_gain
+            share, rest = divmod(self.traits("wolf").energy_gain, len(eaters))
+            for i, w in enumerate(eaters):
+                w.energy += share + (rest if i == 0 else 0)
 
     def _upkeep(self) -> None:
         """Energy burn, then disease and breeding, judged on one snapshot of the survivors.
