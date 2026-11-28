@@ -10,6 +10,7 @@ from herdmind.world.experiment import run_experiment
 from herdmind.world.patch import (
     PATCH_FILE,
     apply_overrides,
+    chosen_overrides,
     current_patch,
     load_overrides,
     merge_overrides,
@@ -57,3 +58,17 @@ def test_run_records_patch_and_overrides(tmp_path) -> None:
     tweaked = run_experiment(WorldSpec(steps=1), tmp_path, overrides=tweak)
     assert json.loads((tweaked / "meta.json").read_text())["patch"]["overrides"] == tweak
     assert "speed: 2" in (tweaked / "config.yaml").read_text()
+
+
+def test_runs_use_the_patch_unless_overrides_are_asked_for(tmp_path) -> None:
+    f = tmp_path / "overrides.yaml"
+    f.write_text("micro:\n  species:\n    wolf:\n      speed: 2\n      vision: 6\n")
+    variant = {"species": {"wolf": {"speed": 3}}}
+    assert chosen_overrides("micro", path=f) == {}  # file exists, but nobody asked
+    assert chosen_overrides("micro", use_local=True, path=f) == {
+        "species": {"wolf": {"speed": 2, "vision": 6}}
+    }
+    assert chosen_overrides("micro", variant=variant, path=f) == variant
+    assert chosen_overrides("micro", use_local=True, variant=variant, path=f) == {
+        "species": {"wolf": {"speed": 3, "vision": 6}}  # variant wins over local
+    }

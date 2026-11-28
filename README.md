@@ -37,7 +37,7 @@ Worlds are declared in YAML (`configs/micro.yaml`, `configs/pack-hunters.yaml`);
 are written to `runs/<world>-seed<N>-<timestamp>/` (gitignored).
 
 ```
-uv run python scripts/run_world.py configs/micro.yaml          # one run
+uv run python scripts/run_world.py configs/micro.yaml          # one run, current patch
 uv run python scripts/sweep.py configs/micro.yaml --seeds 5    # mean ± std over seeds
 uv run python scripts/render_run.py runs/<run>                 # replay.html for a run
 uv run python scripts/make_figures.py configs/figures/default.yaml
@@ -46,7 +46,8 @@ uv run python scripts/jev_smoke.py                             # check Jev acces
 
 World balance (traits, laws, counts) is decided only in a dedicated `/balance` Claude
 session; see `docs/balance-log.md` and `docs/patch-notes.md`. Notable runs are listed in
-`docs/run-log.md`. Research notes are in `docs/research/`.
+`docs/run-log.md`. Runs use the current patch; add `--local` to apply your personal
+`configs/local/overrides.yaml`. Research notes are in `docs/research/`.
 
 ## Development
 

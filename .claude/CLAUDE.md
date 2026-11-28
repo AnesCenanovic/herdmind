@@ -141,8 +141,9 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
   files; it cannot tell sessions apart or see shell writes, so the rule is yours to keep.
 - The world YAMLs are the current patch; `configs/balance/patch.yaml` names its version
   and every run's `meta.json` records `patch: {version, overrides}`. Personal overrides
-  go in the gitignored `configs/local/overrides.yaml` (keyed by world name, merged last);
-  a run with overrides is not a current-patch run.
+  go in the gitignored `configs/local/overrides.yaml` (keyed by world name). Runs use the
+  current patch unless told otherwise: overrides apply only with `--local` (or a named
+  `--variant`), and a run with overrides is not a current-patch run.
 - Runs and sweeps go through the `runner` agent, which appends to the committed
   `docs/run-log.md`; run folders stay local.
 

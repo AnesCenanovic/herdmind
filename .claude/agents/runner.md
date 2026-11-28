@@ -19,13 +19,13 @@ The guard hook does not see shell writes, so never write those files from Bash e
 
 - Sweep (the default for any claim): `uv run python scripts/sweep.py <world.yaml>
   [--seeds 5] [--steps N] [--variant <yaml> --label <name>] [--out runs/<folder>]
-  [--replay] [--no-local]`. Seeds 0..N-1, `seed` = `world_seed` = s. Never fewer than
+  [--replay] [--local]`. Seeds 0..N-1, `seed` = `world_seed` = s. Never fewer than
   5 seeds for a result; 1–4 seeds only for a smoke test, and say so.
-- Single run: `uv run python scripts/run_world.py <world.yaml>`.
+- Single run: `uv run python scripts/run_world.py <world.yaml> [--local]`.
 - Replay: `uv run python scripts/render_run.py runs/<run>` writes `replay.html`.
-- The world's entry in `configs/local/overrides.yaml` (personal, gitignored) is merged
-  last unless `--no-local`. For results meant to be shared, use `--no-local` unless the
-  caller asked otherwise.
+- Runs use the current balance patch unless the caller states otherwise. Pass
+  `--variant` only for a variant the caller named, and `--local` (the caller's
+  gitignored `configs/local/overrides.yaml` entry) only when they ask for their overrides.
 
 **After each sweep:**
 

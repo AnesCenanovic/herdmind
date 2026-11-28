@@ -27,7 +27,7 @@ The guard hook asks the user to approve each edit to these files; that is expect
   the BAL entry (as BAL-002 did) and stop there.
 - **Never run sweeps yourself.** Delegate every run to the `runner` agent (Agent tool,
   `subagent_type: runner`) with: world YAML, variant file and label, steps, seeds (≥5),
-  `--no-local` unless the user wants their overrides, whether to render a replay. One
+  `--local` only if the user wants their overrides, whether to render a replay. One
   runner call per variant; independent variants can run in parallel.
 - Never edit `configs/local/overrides.yaml` unless the user asks: it is their personal file.
 

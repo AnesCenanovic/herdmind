@@ -3,7 +3,8 @@
 The world YAMLs in ``configs/`` *are* the current patch; ``configs/balance/patch.yaml`` only
 names it (version, date, summary) so a run can say which numbers it ran on without
 copying them. Personal overrides live in the gitignored ``configs/local/overrides.yaml``,
-keyed by world name, and are merged last. A run records both in ``meta.json`` so a run
+keyed by world name, and apply only when asked for (``--local``): a run uses the current
+patch unless something else is stated. A run records both in ``meta.json`` so a run
 made with overrides is never mistaken for a current-patch run.
 """
 
@@ -83,6 +84,26 @@ def merge_overrides(*layers: Mapping[str, Any]) -> dict[str, Any]:
     """Deep-merge override layers, later ones winning (e.g. personal, then a sweep variant)."""
     merged = OmegaConf.merge(*({} if not layer else dict(layer) for layer in layers))
     return OmegaConf.to_container(merged)  # type: ignore[return-value]
+
+
+def chosen_overrides(
+    world: str,
+    use_local: bool = False,
+    variant: Mapping[str, Any] | None = None,
+    path: str | Path = OVERRIDES_FILE,
+) -> dict[str, Any]:
+    """The overrides a run applies: none unless the caller asks, so runs default to the patch.
+
+    Args:
+        world: World name, the key in the overrides file.
+        use_local: Merge the personal ``configs/local/overrides.yaml`` entry (``--local``).
+        variant: An explicitly named overrides mapping (``--variant``), merged last.
+        path: The personal overrides file.
+    """
+    local = load_overrides(world, path) if use_local else {}
+    if not use_local and load_overrides(world, path):
+        logger.info("%s: ignoring %s (pass --local to use it)", world, path)
+    return merge_overrides(local, variant or {})
 
 
 def patch_record(overrides: Mapping[str, Any], path: str | Path = PATCH_FILE) -> dict[str, Any]:
