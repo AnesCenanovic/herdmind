@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from herdmind.plots.replay import EVENTS_FILE, replay_data, write_replay
+from herdmind.plots.replay import replay_data, write_replay
+from herdmind.world.log import EVENTS_FILE
 from tests.plots.conftest import write_run
 
 

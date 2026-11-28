@@ -230,3 +230,5 @@ runs/
 .claude/settings.local.json
 
 .vscode/
+# herdmind: personal balance overrides (configs/local/overrides.yaml), never committed
+configs/local/

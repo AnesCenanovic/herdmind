@@ -178,3 +178,12 @@ def export_decisions(run_dir: str | Path, world: str, world_seed: int, seed: int
         raise
     tmp.replace(out)
     return out
+
+
+def read_events(run_dir: str | Path) -> list[EventRecord]:
+    """Every birth and death in a run folder; empty if the run logged none."""
+    path = Path(run_dir) / EVENTS_FILE
+    if not path.exists():
+        return []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [EventRecord(**json.loads(line)) for line in lines if line]

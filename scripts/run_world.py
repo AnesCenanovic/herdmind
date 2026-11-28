@@ -1,4 +1,8 @@
-"""Run one world declaration: ``uv run python scripts/run_world.py configs/micro.yaml``."""
+"""Run one world declaration: ``uv run python scripts/run_world.py configs/micro.yaml``.
+
+Your ``configs/local/overrides.yaml`` entry for the world, if any, is merged last
+and recorded in the run's meta.json.
+"""
 
 from __future__ import annotations
 
@@ -7,12 +11,14 @@ import sys
 
 from herdmind.common.config import load_config
 from herdmind.world.experiment import run_experiment
+from herdmind.world.patch import load_overrides
 from herdmind.world.spec import WorldSpec
 
 
 def main(path: str) -> None:
     logging.basicConfig(level=logging.INFO)
-    run_dir = run_experiment(load_config(path, WorldSpec))
+    spec = load_config(path, WorldSpec)
+    run_dir = run_experiment(spec, overrides=load_overrides(spec.name))
     logging.getLogger(__name__).info("wrote %s", run_dir)
 
 
