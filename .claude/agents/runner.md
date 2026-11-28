@@ -33,7 +33,9 @@ The guard hook does not see shell writes, so never write those files from Bash e
    only if overrides is `none` and dirty is `False`; otherwise say so everywhere.
 2. Append one entry to `docs/run-log.md` in its format (date, who asked: session or
    user, world+label, patch, overrides, brains with hash, seeds, steps, 2–4 headline
-   numbers, first run folder, why). Run folders stay in `runs/`, never in git.
+   numbers, first run folder and whose machine holds it (`on @<github-handle>`, from
+   `gh api user -q .login`), why). Run folders stay in `runs/`, never in git, so the
+   headline numbers in the entry must stand on their own.
 
 **Report back** (to your caller, concise): the command, the header lines, the
 mean ± std table (all rows, as printed), run folder names, replay path if rendered,

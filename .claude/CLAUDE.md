@@ -5,11 +5,12 @@ Claude reads this file at the start of every session. To change a rule, edit thi
 ## What we are building
 
 A predator–prey simulation (wolves and sheep on a grid) where each animal's
-decisions come from a **decision model**. Three interchangeable "brains":
+decisions come from a **decision model**. Four interchangeable "brains":
 
-1. `rules`   — hand-written baseline
-2. `jev`     — hosted Jev via OpenRouter (the teacher)
-3. `decider` — local Mapika Decider 2B, LoRA-distilled from Jev logs (the student)
+1. `random`  — uniform over the offered options: what the world does with no intelligence (lands with #23)
+2. `rules`   — hand-written baseline
+3. `jev`     — hosted Jev via OpenRouter (the teacher; not built yet)
+4. `decider` — local Mapika Decider 2B, LoRA-distilled from Jev logs (the student; not built yet)
 
 The research question: does the distilled local model preserve behaviour
 (population cycles, herding, pack hunting) and calibration at a fraction of
@@ -21,12 +22,19 @@ Add folders as the code needs them; keep new code under `src/herdmind/`.
 
 ```
 src/herdmind/
-  world/      # Mesa model, agents, scenarios
+  world/      # Mesa model, agents, laws/, spec, ledger + run logs, patch, sweep
   encoding/   # state -> Question (perceptions + runtime options)
-  brains/     # Brain protocol + rules / jev / decider
+  brains/     # Brain protocol, registry + one module per brain
   eval/       # metrics
-  common/     # seeding, config loading, logging
-configs/      # one YAML per experiment; experiments are configs, not code
+  distill/    # LoRA distillation dataset + training
+  plots/      # figures and run replays, built only from run folders
+  common/     # seeding, config loading, run folders
+configs/      # one YAML per world (the current patch); experiments are configs, not code
+  brains/     # <brain>/<profile>.yaml — brain numbers
+  balance/    # patch.yaml — current patch version
+  figures/, train/
+  local/      # gitignored personal overrides and sweep variants
+docs/         # research write-ups, balance log, patch notes, run log
 scripts/      # thin CLI entry points only (no logic)
 tests/        # mirrors src/ layout
 ```
@@ -38,7 +46,8 @@ tests/        # mirrors src/ layout
 - `brains/base.py` — the `Brain` protocol and `Decision` result; all brains
   return the same type.
 - `encoding/question.py` — the `Question` (state text + options) passed to brains.
-- `eval/metrics.py` — the only place ECE/Brier/KL etc. are defined.
+- `eval/metrics.py` — the only place decision metrics (ECE/Brier/KL etc.) are defined;
+  world/emergence metrics live in `eval/` too, never in scripts or notebooks.
 
 ## Brain contract
 
@@ -82,8 +91,9 @@ class Brain(Protocol):
 
 ## Metrics
 
-All metrics live in `eval/metrics.py`; scripts and notebooks import them,
-never reimplement them.
+Decision metrics live in `eval/metrics.py`, world/emergence metrics in `eval/`;
+scripts and notebooks import them, never reimplement them. `world/sweep.py` only
+reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
 
 | Metric | Definition |
 |---|---|
@@ -138,7 +148,8 @@ never reimplement them.
 
 ## Code style
 
-- Python via `uv` (`uv sync`, `uv run pytest`, `uv run ruff`); version is set in `pyproject.toml`.
+- Python via `uv` (`uv sync`, `uv run pytest`, `uv run ruff`); the Python version is pinned in
+  `.python-version` (3.12). Hooks run through `uv`, so `uv` must be on PATH.
 - `ruff format` + `ruff check` (run by hook). Type hints on public functions;
   `from __future__ import annotations`.
 - Docstrings on public functions and modules; explain *why*, not what.
