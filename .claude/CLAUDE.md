@@ -73,6 +73,12 @@ class Brain(Protocol):
 - A brain returns probabilities, never an action. The world samples.
 - Shuffling and un-shuffling happen in `encoding/`, not in brains.
 - A missing probability for an option is an error, not a silent zero.
+- **Logic in code, numbers in config.** Numbers that shape a brain's policy
+  (weights, distances, timeouts, retries) live in
+  `configs/brains/<brain>/<profile>.yaml`, loaded into that brain's own frozen
+  params dataclass; never as constants in brain code. World YAMLs pick brain +
+  profile (`sheep: {brain: rules, profile: default}`; plain `sheep: rules`
+  means `default`). Each run's `meta.json` records profile, params and hash.
 
 ## Metrics
 

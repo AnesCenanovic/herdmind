@@ -40,12 +40,13 @@ def start_run(
     cfg: object,
     name: str,
     seed: int,
-    brains: Mapping[str, Mapping[str, str]],
+    brains: Mapping[str, Mapping[str, object]],
     runs_dir: str | Path = "runs",
 ) -> Path:
     """Create ``runs_dir/<name>-seed<seed>-<utc time>/`` with config and meta files.
 
-    ``brains`` maps each species to its brain's name and pinned ``model_version``.
+    ``brains`` maps each species to its brain record: name, pinned ``model_version``,
+    profile and resolved params (see ``brains.registry.brain_record``).
     """
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     run_dir = Path(runs_dir) / f"{name}-seed{seed}-{stamp}"

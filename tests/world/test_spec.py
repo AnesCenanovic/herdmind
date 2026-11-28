@@ -42,3 +42,13 @@ def test_description_includes_what_animals_are_not_told():
     text = describe_world(WorldSpec())
     assert "40 sheep, 8 wolves" in text and "Layout seed 0, run seed 0" in text
     assert "always kills" in text
+
+
+def test_brains_take_a_name_or_brain_and_profile(tmp_path):
+    f = tmp_path / "w.yaml"
+    f.write_text("brains:\n  sheep: {brain: rules, profile: calm}\n  wolf: rules\n")
+    spec = load_config(f, WorldSpec)
+    assert spec.brain_choices() == {"sheep": ("rules", "calm"), "wolf": ("rules", "default")}
+    f.write_text("brains:\n  sheep: {brain: rules, profil: calm}\n")
+    with pytest.raises(Exception):  # noqa: B017 - omegaconf's error type is internal
+        load_config(f, WorldSpec)

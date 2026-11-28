@@ -6,8 +6,11 @@ the traits, so numbers stay tweakable and logic stays swappable.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
+from typing import Any
 
+from herdmind.brains.registry import DEFAULT_PROFILE
 from herdmind.world.laws import FAMILIES
 
 SPECIES = ("sheep", "wolf")
@@ -97,9 +100,46 @@ class LawsConfig:
 
 
 @dataclass(frozen=True)
+class BrainChoice:
+    """A brain and the profile (``configs/brains/<brain>/<profile>.yaml``) it loads."""
+
+    brain: str = "rules"
+    profile: str = DEFAULT_PROFILE
+
+    def __post_init__(self) -> None:
+        if not (isinstance(self.brain, str) and isinstance(self.profile, str)):
+            raise TypeError(f"brain and profile must be strings, got {self}")
+
+
+def _choice(value: object) -> BrainChoice:
+    if isinstance(value, BrainChoice):
+        return value
+    if isinstance(value, str):
+        return BrainChoice(value)
+    if isinstance(value, Mapping):
+        return BrainChoice(**value)  # an unknown key raises TypeError
+    raise TypeError(f"a brain is a name or {{brain, profile}}, got {value!r}")
+
+
+@dataclass(frozen=True)
 class BrainsConfig:
-    sheep: str = "rules"
-    wolf: str = "rules"
+    """Per species ``rules`` (profile ``default``) or ``{brain: rules, profile: <name>}``.
+
+    Fields are ``Any`` because OmegaConf structured configs cannot type a
+    str-or-dataclass union. They keep the form written in the YAML (so it merges
+    and saves as written); ``__post_init__`` validates it and ``of`` normalises it.
+    """
+
+    sheep: Any = "rules"
+    wolf: Any = "rules"
+
+    def __post_init__(self) -> None:
+        for f in fields(self):
+            self.of(f.name)
+
+    def of(self, species: str) -> BrainChoice:
+        """The brain and profile ``species`` uses, whichever form the YAML wrote."""
+        return _choice(getattr(self, species))
 
 
 @dataclass(frozen=True)
@@ -116,5 +156,7 @@ class WorldSpec:
     laws: LawsConfig = field(default_factory=LawsConfig)
     brains: BrainsConfig = field(default_factory=BrainsConfig)
 
-    def brain_names(self) -> dict[str, str]:
-        return {f.name: getattr(self.brains, f.name) for f in fields(self.brains)}
+    def brain_choices(self) -> dict[str, tuple[str, str]]:
+        """Species -> ``(brain, profile)``, the form ``make_brains`` takes."""
+        choices = {f.name: self.brains.of(f.name) for f in fields(self.brains)}
+        return {s: (c.brain, c.profile) for s, c in choices.items()}

@@ -1,0 +1,6 @@
+# Rules brain profile: every number its policy uses. Schema: RulesParams in brains/rules.py.
+high_weight: 8.0     # favoured actions (flee, chase, head for grass, eat when hungry)
+mid_weight: 2.0      # allowed actions
+low_weight: 0.5      # discouraged actions (eat when not hungry)
+flee_distance: 3     # sheep flee a wolf at most this many cells away
+hungry_energy: 20    # sheep eat when grass is here and energy is below this

@@ -26,6 +26,11 @@ def describe_species(species: str, t: SpeciesTraits) -> list[str]:
     ]
 
 
+def _brain(spec: WorldSpec, species: str) -> str:
+    c = spec.brains.of(species)
+    return f"{c.brain} ({c.profile} profile)"
+
+
 def _world_facts(spec: WorldSpec) -> list[str]:
     g = spec.grid
     return [
@@ -57,7 +62,7 @@ def describe_world(spec: WorldSpec) -> str:
             *header,
             f"It starts with {counts} and runs for {spec.steps} steps.",
             f"Layout seed {spec.world_seed}, run seed {spec.seed}.",
-            f"Brains: sheep use {spec.brains.sheep}, wolves use {spec.brains.wolf}.",
+            f"Brains: sheep use {_brain(spec, 'sheep')}, wolves use {_brain(spec, 'wolf')}.",
             *_world_facts(spec),
             *(f"Goal of {PLURAL[s]}: {spec.species.of(s).goal}." for s in SPECIES),
         ]
