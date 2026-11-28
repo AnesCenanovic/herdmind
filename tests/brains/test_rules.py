@@ -83,7 +83,9 @@ def test_missing_profile_fails(tmp_path):
 
 @pytest.mark.parametrize("path", sorted(PROFILES.glob("*/*.yaml")), ids=lambda p: p.as_posix())
 def test_every_shipped_profile_loads(path):
-    check_brain_contract(make_brain(path.parent.name, path.stem, PROFILES), _qs())
+    brain = make_brain(path.parent.name, path.stem, PROFILES)
+    if brain.name != "jev":  # live backend: its contract runs on a fake in test_jev.py
+        check_brain_contract(brain, _qs())
 
 
 class _NoParamsBrain:
