@@ -7,7 +7,7 @@ Claude reads this file at the start of every session. To change a rule, edit thi
 A predator–prey simulation (wolves and sheep on a grid) where each animal's
 decisions come from a **decision model**. Four interchangeable "brains":
 
-1. `random`  — uniform over the offered options: what the world does with no intelligence (lands with #23)
+1. `random`  — uniform over the offered options: what the world does with no intelligence
 2. `rules`   — hand-written baseline
 3. `jev`     — hosted Jev via OpenRouter (the teacher; not built yet)
 4. `decider` — local Mapika Decider 2B, LoRA-distilled from Jev logs (the student; not built yet)

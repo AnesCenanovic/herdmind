@@ -11,7 +11,7 @@ probability per option; the world samples the action.
 
 | Brain | What it is | Status |
 |---|---|---|
-| `random` | uniform over the offered options: what the world does with no intelligence | baseline (lands with #23) |
+| `random` | uniform over the offered options: what the world does with no intelligence | baseline |
 | `rules` | hand-written heuristics; numbers in `configs/brains/rules/default.yaml` | baseline |
 | `jev` | hosted Jev via OpenRouter, the teacher | planned |
 | `decider` | local Mapika Decider 2B, LoRA-distilled from Jev's decisions, the student | planned |
