@@ -2,7 +2,7 @@
 # this file only names them so every run's meta.json can say which patch it ran on.
 # Owned by the /balance session: bump `version` in the same commit as any world-number
 # change and add the entry to docs/patch-notes.md.
-version: "0.1.0"
+version: "0.1.1"
 date: "2026-11-28"
-summary: Baseline micro and pack-hunters as first written; no balance fix adopted yet.
-open: [BAL-001, BAL-002]
+summary: New world pack-share (pack_share predation, random_order grazing); micro and pack-hunters unchanged.
+open: [BAL-001, BAL-002, BAL-003, BAL-004, BAL-005]

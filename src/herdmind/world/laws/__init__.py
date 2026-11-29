@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from herdmind.world.laws import breeding, disease, metabolism, predation
+from herdmind.world.laws import breeding, disease, grazing, metabolism, predation
 from herdmind.world.laws.base import Law
 
 if TYPE_CHECKING:
@@ -19,6 +19,7 @@ FAMILIES: dict[str, dict[str, Law]] = {
     "breeding": breeding.KINDS,
     "disease": disease.KINDS,
     "metabolism": metabolism.KINDS,
+    "grazing": grazing.KINDS,
 }
 
 
