@@ -52,3 +52,60 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   same brains · seeds 0–4, 100 steps · diagnostic variant, not a current-patch run ·
   rules: wolf extinct 5/5, eaten 2.6±1.1, sheep disease 31.4±3.9; random: wolf extinct 5/5, eaten 2.6±1.5 ·
   `runs/balance-20261128-pack-grazing/pack-share-flat-rules-100-seed0-20261128T224608135104Z` on @AnesCenanovic · BAL-003 hypothesis 2
+
+- 2026-11-29 · balance session (worktree subagent, via runner) · micro · patch 0.1.1, overrides none (current-patch run) ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 129.0±8.0, wolf extinct 5/5, sheep extinct 0/5, sheep eaten 15.2±4.8; random: wolf end 0.0±0.0, sheep end 0.0±0.0, wolf extinct 5/5, sheep extinct 5/5, eaten 12.4±2.3 ·
+  `runs/20261129-balance-patch-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · micro~mech20 · patch 0.1.1, overrides (variant mech20, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 0.0±0.0, wolf extinct 5/5, sheep extinct 5/5, eaten 446.2±34.2; random: wolf end 52.8±43.5, sheep end 44.0±89.5, wolf extinct 1/5, sheep extinct 1/5, eaten 809.8±248.7 ·
+  `runs/20261129-balance-patch-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · micro~p020 · patch 0.1.1, overrides (variant p020, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 24.6±2.7, sheep end 77.2±16.7, wolf extinct 0/5, sheep extinct 0/5, eaten 437.6±56.1; random: wolf end 24.0±3.5, sheep end 78.2±10.5, extinct 0/5 both, eaten 392.8±38.9 ·
+  `runs/20261129-balance-patch-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · micro~p020-se10 · patch 0.1.1, overrides (variant p020-se10, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 24.8±5.0, sheep end 64.6±25.2, extinct 0/5 both, eaten 403.4±67.1; random: wolf end 22.8±4.9, sheep end 78.8±22.9, extinct 0/5 both, eaten 333.2±97.5 ·
+  `runs/20261129-balance-patch-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · micro~p020-gf07 · patch 0.1.1, overrides (variant p020-gf07, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 23.2±8.2, sheep end 79.8±27.2, extinct 0/5 both, eaten 425.6±39.8; random: wolf end 22.8±2.9, sheep end 79.4±13.2, extinct 0/5 both, eaten 414.2±21.6 ·
+  `runs/20261129-balance-patch-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · micro~p020-reach1 · patch 0.1.1, overrides (variant p020-reach1, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 0.0±0.0, wolf extinct 5/5, sheep extinct 5/5, eaten 122.6±11.1; random: wolf end 13.4±12.7, sheep end 47.4±48.2, wolf extinct 1/5, sheep extinct 0/5, eaten 261.2±86.5 ·
+  `runs/20261129-balance-patch-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · micro~herd · patch 0.1.1, overrides (variant herd, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 14.0±9.3, sheep end 99.8±16.5, extinct 0/5 both, eaten 226.2±102.1; random: wolf end 15.0±8.0, sheep end 96.0±26.5, extinct 0/5 both, eaten 253.0±77.0 ·
+  `runs/20261129-balance-patch-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · micro~herd-reach1 · patch 0.1.1, overrides (variant herd-reach1, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.8±1.8, sheep end 0.0±0.0, wolf extinct 4/5, sheep extinct 5/5, eaten 188.8±103.6; random: wolf end 11.4±7.5, sheep end 44.8±29.9, wolf extinct 1/5, sheep extinct 1/5, eaten 262.8±46.8 ·
+  `runs/20261129-balance-patch-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · pack-hunters · patch 0.1.1, overrides none (current-patch run) ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 0.2±0.4, wolf extinct 5/5, sheep extinct 4/5, eaten 1.4±0.9; random: wolf end 0.0, sheep end 0.0, extinct 5/5 both, eaten 1.6±1.1 ·
+  `runs/20261129-balance-pack-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · pack-hunters~pk020 · patch 0.1.1, overrides (variant pk020, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 70.4±12.9, wolf extinct 5/5, sheep extinct 0/5, eaten 3.4±2.5; random: wolf end 0.0, sheep end 43.4±15.7, wolf extinct 5/5, sheep extinct 0/5, eaten 2.2±2.4 ·
+  `runs/20261129-balance-pack-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · pack-hunters~pk020-reach1 · patch 0.1.1, overrides (variant pk020-reach1, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 67.4±12.9, wolf extinct 5/5, sheep extinct 0/5, eaten 13.2±3.6; random: wolf end 0.0, sheep end 45.2±6.9, wolf extinct 5/5, sheep extinct 0/5, eaten 10.8±2.6 ·
+  `runs/20261129-balance-pack-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · pack-share · patch 0.1.1, overrides none (current-patch run) ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 0.0±0.0, extinct 5/5 both, eaten 1.0±1.2; random: wolf end 0.0, sheep end 0.0, extinct 5/5 both, eaten 1.0±1.2 ·
+  `runs/20261129-balance-pack-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · pack-share~pk020 · patch 0.1.1, overrides (variant pk020, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 69.6±9.5, wolf extinct 5/5, sheep extinct 0/5, eaten 4.4±3.2; random: wolf end 0.0, sheep end 44.2±18.1, wolf extinct 5/5, sheep extinct 0/5, eaten 1.2±1.1 ·
+  `runs/20261129-balance-pack-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-11-29 · balance session (worktree subagent, via runner) · pack-share~pk020-reach1 · patch 0.1.1, overrides (variant pk020-reach1, inline) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
+  rules: wolf end 0.0±0.0, sheep end 69.0±7.9, wolf extinct 5/5, sheep extinct 0/5, eaten 13.8±3.1; random: wolf end 0.0, sheep end 45.0±19.5, wolf extinct 5/5, sheep extinct 0/5, eaten 10.6±4.2 ·
+  `runs/20261129-balance-pack-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
