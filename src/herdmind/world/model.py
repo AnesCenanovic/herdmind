@@ -24,7 +24,7 @@ from herdmind.world.describe import briefing
 from herdmind.world.laws import make_laws
 from herdmind.world.ledger import BoardState, snapshot
 from herdmind.world.log import DecisionRecord, EventRecord, RunLog
-from herdmind.world.perception import perceive
+from herdmind.world.perception import animals_near, perceive
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
 
@@ -142,12 +142,12 @@ class WorldModel(mesa.Model):
         self.regrow[grown & (self.bites < g.max_bites)] = g.grass_regrow_steps  # the next bite
 
     def _hunt(self, wolf: Animal) -> None:
-        """A wolf sharing a cell with sheep tries one of them; the predation law decides.
+        """A wolf with sheep within ``kill_radius`` (0: its own cell) tries one; the law decides.
 
         The law names who eats; the kill's energy is split evenly among them, the
         killer (named first) taking the remainder, so a shared kill feeds no more in total.
         """
-        prey = [s for s in self.animals("sheep") if (s.x, s.y) == (wolf.x, wolf.y)]
+        prey = animals_near(self, "sheep", wolf.x, wolf.y, radius=self.spec.laws.kill_radius)
         if not prey:
             return
         target = prey[int(self.rng.integers(len(prey)))]

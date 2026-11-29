@@ -4,6 +4,7 @@ import dataclasses
 
 from herdmind.encoding.actions import Action
 from herdmind.world.agents import Animal
+from herdmind.world.describe import briefing
 from herdmind.world.model import WorldModel
 from herdmind.world.spec import LawsConfig, Species, SpeciesTraits, WorldSpec
 from tests.world.test_model import ScriptedBrain, UniformBrain
@@ -158,3 +159,48 @@ def test_random_order_is_deterministic_under_a_seed():
         orders.append([a.unique_id for a in w.laws["grazing"].apply(w, sheep)])
     assert orders[0] == orders[1]
     assert orders[0] != sorted(orders[0])  # it did shuffle (seeded, so this cannot flake)
+
+
+def test_kill_radius_reaches_neighbouring_cells():
+    """0 (the default) is the same cell only; 1 adds the 8 neighbours, diagonals included."""
+    for radius, dist, killed in ((0, 1, False), (1, 1, True), (1, 2, False)):
+        w = _world(LawsConfig(kill_radius=radius))
+        sheep, wolf = _place(w, "sheep", 5 + dist, 5 + dist), _place(w, "wolf", 5, 5, 20)
+        w._hunt(wolf)
+        assert (sheep not in w.animals()) is killed, (radius, dist)
+
+
+def _odds_world(extra_wolves, extra_sheep):
+    """predation_success 0.5 and group_effect 0.5: one net wolf makes 100 %, one net sheep 0 %."""
+    wolf_t = SpeciesTraits(count=0, start_energy=20, predation_success=0.5, breed_chance=0.0)
+    w = _world(LawsConfig(predation="group_odds", group_effect=0.5), wolf=wolf_t)
+    prey, hunter = _place(w, "sheep", 5, 5), _place(w, "wolf", 5, 5, 20)
+    for i in range(extra_wolves):
+        _place(w, "wolf", 4, 4 + i, 20)
+    for i in range(extra_sheep):
+        _place(w, "sheep", 6, 4 + i)
+    _place(w, "sheep", 9, 9)  # out of pack_radius: never counts
+    return w, prey, hunter
+
+
+def test_group_odds_is_symmetric_in_wolves_and_sheep():
+    for wolves, sheep, killed in ((1, 0, True), (0, 1, False), (2, 2, None), (2, 1, True)):
+        w, prey, hunter = _odds_world(wolves, sheep)
+        outcomes = {bool(w.laws["predation"].apply(w, hunter, prey)) for _ in range(30)}
+        # Balanced groups keep the 50 % base chance, so both outcomes show up (seeded).
+        assert outcomes == ({True, False} if killed is None else {killed}), (wolves, sheep)
+
+
+def test_new_predation_wording():
+    s = WorldSpec(laws=LawsConfig(predation="group_odds", group_effect=0.1, kill_radius=1))
+    text = briefing(s, "wolf")
+    assert "A wolf that ends a step within 1 cell of a sheep kills and eats it" in text
+    assert "plus 10% for every other wolf and minus 10% for every other sheep" in text
+
+
+def test_random_order_wording_follows_bites():
+    one = WorldSpec(laws=LawsConfig(grazing="random_order"))
+    assert "gets all of its grass" in briefing(one, "sheep")
+    three = dataclasses.replace(one, grid=dataclasses.replace(one.grid, max_bites=3))
+    text = briefing(three, "sheep")
+    assert "gets all of its grass" not in text and "take one bite each in random order" in text
