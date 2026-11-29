@@ -35,13 +35,23 @@ def _world(placements):
 
 def test_sighting_across_the_wrapped_edge():
     w, (sheep, _) = _world([("sheep", 0, 0), ("wolf", 9, 0)])
-    assert render(perceive(w, sheep)).splitlines()[3:] == ["wolf 1 cell west"]
+    assert render(perceive(w, sheep)).splitlines()[3] == "wolf 1 cell west"
 
 
 def test_animal_on_the_same_cell_is_seen_here():
     w, (sheep, wolf) = _world([("sheep", 4, 4), ("wolf", 4, 4)])
     assert "wolf here" in render(perceive(w, sheep)).splitlines()
     assert "sheep here" in render(perceive(w, wolf)).splitlines()
+
+
+def test_counts_everyone_in_vision_but_itself():
+    # vision 4: the sheep sees the two sheep 1 and 4 cells away and the wolf on its cell,
+    # not the sheep 5 cells away.
+    w, (me, *_) = _world(
+        [("sheep", 0, 0), ("sheep", 1, 0), ("sheep", 2, 2), ("sheep", 3, 2), ("wolf", 0, 0)]
+    )
+    assert perceive(w, me).in_sight == (("sheep", 2), ("wolf", 1))
+    assert render(perceive(w, me)).splitlines()[-2:] == ["sheep in sight: 2", "wolves in sight: 1"]
 
 
 def test_nothing_seen_beyond_vision():

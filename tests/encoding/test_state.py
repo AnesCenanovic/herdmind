@@ -1,15 +1,23 @@
 import numpy as np
+import pytest
 
 from herdmind.encoding.actions import actions_for
 from herdmind.encoding.engine import encode
 from herdmind.encoding.state import HERE, Perception, Sighting, parse, render
 
-P = Perception("sheep", 12, True, (Sighting("wolf", 2, "north"), Sighting("grass", 1, "east")))
+P = Perception(
+    "sheep",
+    12,
+    True,
+    (Sighting("wolf", 2, "north"), Sighting("grass", 1, "east")),
+    (("sheep", 3), ("wolf", 1)),
+)
 
 
 def test_render_is_perceptions_only():
     assert render(P) == (
-        "species: sheep\nenergy: 12\ngrass here: yes\nwolf 2 cells north\ngrass 1 cell east"
+        "species: sheep\nenergy: 12\ngrass here: yes\nwolf 2 cells north\ngrass 1 cell east\n"
+        "sheep in sight: 3\nwolves in sight: 1"
     )
 
 
@@ -36,3 +44,8 @@ def test_same_cell_sighting_renders_as_here_and_parses_back():
     p = Perception("sheep", 3, False, (Sighting("wolf", 0, HERE),))
     assert render(p).endswith("\nwolf here")
     assert parse(render(p)) == p
+
+
+def test_unknown_species_count_is_an_error_not_a_skip():
+    with pytest.raises(ValueError, match="unparseable"):
+        parse("species: sheep\nenergy: 3\nfoxes in sight: 2")

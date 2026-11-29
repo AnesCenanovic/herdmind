@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from herdmind.encoding.state import PLURAL
 from herdmind.world.laws import make_laws
 from herdmind.world.laws.base import cells, pct
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
-PLURAL = {"sheep": "sheep", "wolf": "wolves"}
 _FOOD = {"sheep": "grass", "wolf": "sheep"}
 
 

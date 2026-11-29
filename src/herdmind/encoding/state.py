@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass
 
 HERE = "here"  # direction of a sighting on the animal's own cell (distance 0)
+PLURAL = {"sheep": "sheep", "wolf": "wolves"}  # shared with the briefing's wording
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,9 @@ class Perception:
     energy: int
     grass_here: bool | None  # None for species that do not graze
     sightings: tuple[Sighting, ...] = ()
+    # (species, how many within vision), the animal itself not counted; a count, not a
+    # direction, so a brain can tell a lone neighbour from a crowd.
+    in_sight: tuple[tuple[str, int], ...] = ()
 
     def nearest(self, kind: str) -> Sighting | None:
         return next((s for s in self.sightings if s.kind == kind), None)
@@ -45,16 +49,19 @@ def render(p: Perception) -> str:
         else:
             unit = "cell" if s.distance == 1 else "cells"
             lines.append(f"{s.kind} {s.distance} {unit} {s.direction}")
+    lines += [f"{PLURAL[kind]} in sight: {n}" for kind, n in p.in_sight]
     return "\n".join(lines)
 
 
 _SIGHTING = re.compile(r"^(\w+) (\d+) cells? (north|south|east|west)$")
 _SIGHTING_HERE = re.compile(rf"^(\w+) {HERE}$")
+_IN_SIGHT = re.compile(r"^(\w+) in sight: (\d+)$")
+_SINGULAR = {plural: kind for kind, plural in PLURAL.items()}
 
 
 def parse(text: str) -> Perception:
     species, energy, grass = "", 0, None
-    sightings = []
+    sightings, in_sight = [], []
     for line in text.splitlines():
         if line.startswith("species: "):
             species = line.removeprefix("species: ")
@@ -66,6 +73,8 @@ def parse(text: str) -> Perception:
             sightings.append(Sighting(m[1], int(m[2]), m[3]))
         elif m := _SIGHTING_HERE.match(line):
             sightings.append(Sighting(m[1], 0, HERE))
+        elif (m := _IN_SIGHT.match(line)) and m[1] in _SINGULAR:
+            in_sight.append((_SINGULAR[m[1]], int(m[2])))
         else:
             raise ValueError(f"unparseable perception line: {line!r}")
-    return Perception(species, energy, grass, tuple(sightings))
+    return Perception(species, energy, grass, tuple(sightings), tuple(in_sight))
