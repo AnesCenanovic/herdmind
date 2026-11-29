@@ -92,7 +92,7 @@ Adopted changes ship as a patch: `configs/balance/patch.yaml` names the current 
   3.4 ± 2.5 → 13.2 ± 3.6) and wolves last longer (coexistence 24 → 36 steps) but still die out 5/5 (BAL-003).
   Proposal: adopt reach in no world; keep `kill_radius` as a law parameter for BAL-003 work. The original BAL-001 symptom
   (wolves die out in micro) is fixed by BAL-006's numbers, not by reach.
-- Status (2026-11-29): proposed — fixed by BAL-006 in patch 0.2.0 if adopted; kill reach not proposed for any world
+- Status: fixed in patch 1.0.0 (micro wolves survive through BAL-006's numbers); kill reach dropped, `kill_radius` stays a default-0 parameter that no world uses
 
 ## BAL-002 — Sheep starve while grass is abundant in `micro`
 
@@ -129,7 +129,7 @@ Adopted changes ship as a patch: `configs/balance/patch.yaml` names the current 
   wolves 0/5 extinct either way, sheep end 77.2 ± 16.7 vs 64.6 ± 25.2 under rules). `grass_fraction` 0.7 changes
   nothing measurable (3 bites per cell is already a large start stock). Proposal: keep `start_energy` 15 (the user's yes,
   and every 0.2.0 candidate was tested with it), drop `grass_fraction` 0.7.
-- Status (2026-11-29): proposed — start_energy 10 → 15 in patch 0.2.0; grass_fraction 0.7 superseded by BAL-006
+- Status: fixed in patch 1.0.0 (`start_energy` 10 → 15); `grass_fraction` 0.7 superseded by BAL-006
 
 ## BAL-003 — Wolves starve in `pack-hunters` under every brain
 
@@ -176,7 +176,7 @@ Adopted changes ship as a patch: `configs/balance/patch.yaml` names the current 
   each with and without reach 1, and all of them together: wolves extinct 3/3 every time, by step 18-73. All together
   with reach also drives rules sheep extinct 3/3. One lever at a time does not fix the wolf energy budget: a wolf
   burns up to 3 energy per step at speed 2, and a shared kill gives each pack member about 10.
-- Status (2026-11-29): open, not addressed by 0.2.0
+- Status: open, not addressed by 1.0.0 (pack-hunters and pack-share unchanged; `pk020` is the candidate starting point)
 
 ## BAL-004 — Grazing penalises proximity
 
@@ -216,7 +216,7 @@ Adopted changes ship as a patch: `configs/balance/patch.yaml` names the current 
   Viable under both brains, with about half the kills of `p020` and a thinner wolf margin (min 5–6 wolves). Cohesion and
   pack-kill share are observations, not targets. Rules and random do not group on purpose, so they say little about
   what the law does to Jev (Jev pilot on old micro: sheep cohesion 2.66, pack-kill share 0.46).
-- Status (2026-11-29): proposed — `group_odds` law committed (no world uses it); new world `herd` proposed for 0.2.0
+- Status: fixed in patch 1.0.0: eat on arrival and bites in micro and herd (BAL-006); `group_odds` in the new world `herd`. Pack worlds keep all-or-nothing grass for now (BAL-003 round)
 
 ## BAL-005 — Grazing order is fixed, so the same sheep always wins a shared cell
 
@@ -234,7 +234,7 @@ Adopted changes ship as a patch: `configs/balance/patch.yaml` names the current 
 - Status: fixed in patch 0.1.1 for `pack-share`; open for micro and pack-hunters.
 - Update 2026-11-29: every 0.2.0 candidate (`p020`, `herd`, `pk020`) uses `random_order`; its briefing now says each
   sheep takes one bite when `max_bites` > 1 (commit c872e59). Not separated from the other 0.2.0 changes in a sweep.
-- Status (2026-11-29): proposed for micro and pack-hunters in patch 0.2.0
+- Status: fixed in patch 1.0.0 for micro and herd; still open for pack-hunters (deferred to the BAL-003 round)
 
 ## BAL-006 — Eat-on-arrival and bites flood the world with food
 
@@ -287,6 +287,17 @@ Adopted changes ship as a patch: `configs/balance/patch.yaml` names the current 
   run ≈ $0.90 per run, $4.5 per 5 seeds (old micro pilot: $0.45 per 5 seeds × 100 steps). Jev wolves hunt harder than rules
   (pilot: 82 vs 15 sheep eaten per 100 steps), so expect fewer sheep and fewer decisions. `pk020`: ≈ 20k decisions,
   ≈ $0.58 per run, $2.9 per 5 seeds.
-- Status: proposed — `p020` for micro, `pk020` for pack-hunters and pack-share in patch 0.2.0 (awaiting the user's yes);
-  BAL-003 (wolves in pack worlds) stays open
+- Status: fixed in patch 1.0.0 for micro (`p020`) and the new world herd; `pk020` not adopted, pack worlds deferred to BAL-003
+
+## BAL-007 — Patch 1.0.0 is confirmed only under rules and random
+
+- Date / author: 2026-11-29, balance session (worktree subagent)
+- World + brain: micro and herd, patch 1.0.0; no Jev runs yet
+- Symptom: none observed; an evidence gap. Every 1.0.0 number was tested with `rules-0.4.0` and
+  `random-1.0.0` only. Jev wolves hunted about 5× harder than rules on old micro (pilot: 82 vs 15 sheep
+  eaten per 100 steps), so viability under Jev is not shown.
+- Proposal: Jev for both species on micro and herd, seeds 0–4, 300 steps. Estimated ≈ 32–35k decisions
+  per run at ≈ $2.8e-5 per decision (one pilot; TODO(verify)) ≈ $4.5 (micro) + $5 (herd) ≈ $10.
+  Pack worlds only after BAL-003.
+- Status: open (the user chose not to run it with 1.0.0)
 

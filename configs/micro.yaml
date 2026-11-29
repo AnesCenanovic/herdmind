@@ -1,30 +1,31 @@
 # A world declaration. Anything left out takes the default from world/spec.py.
 name: micro
-description: Small baseline world. Wolves always kill, breeding needs no mate, no disease.
+description: Small baseline world. Wolves always kill, breeding needs no mate, no disease, no law rewards grouping.
 steps: 100
 seed: 0        # run seed: option shuffles, action sampling, law rolls
 world_seed: 0  # layout seed: where animals and grass start
 
 grid:
-  width: 20
-  height: 20
+  width: 25
+  height: 25
   grass_fraction: 0.5
-  grass_regrow_steps: 10
+  grass_regrow_steps: 15  # per bite
+  max_bites: 3
 
 species:
   sheep:
-    count: 40
-    start_energy: 10
+    count: 60
+    start_energy: 15
     metabolism: 1
     speed: 1
     vision: 4
-    energy_gain: 6
+    energy_gain: 3  # per bite
     breed_threshold: 20
     breed_chance: 0.1
     disease_chance: 0.0
     goal: stay alive and have offspring
   wolf:
-    count: 8
+    count: 12
     start_energy: 20
     metabolism: 1
     speed: 1
@@ -41,6 +42,8 @@ laws:
   breeding: split          # split | needs_mate
   disease: none            # none | fatal | contagious
   metabolism: flat         # flat | movement
+  grazing: random_order    # acting_order | random_order
+  eat_on_arrival: true     # sheep eat where they end each step; no "eat" option
 
 brains:
   sheep: rules

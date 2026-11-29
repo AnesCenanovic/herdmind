@@ -1,0 +1,34 @@
+# micro with one law changed (BAL-004): the kill chance rises with every other wolf near the
+# sheep and falls with every other sheep near it, by the same step. micro is the control.
+name: herd
+description: Micro where nearby wolves raise and nearby sheep lower the kill chance, by the same amount.
+steps: 100
+seed: 0
+world_seed: 0
+
+grid:
+  width: 25
+  height: 25
+  grass_fraction: 0.5
+  grass_regrow_steps: 15  # per bite
+  max_bites: 3
+
+species:
+  sheep:
+    count: 60
+    start_energy: 15
+    energy_gain: 3  # per bite
+  wolf:
+    count: 12
+    predation_success: 0.9  # base chance; below 1 so extra wolves can raise it
+
+laws:
+  predation: group_odds    # predation_success + group_effect x (other wolves - other sheep), in [0, 1]
+  group_effect: 0.1
+  pack_radius: 1           # radius for counting both
+  grazing: random_order
+  eat_on_arrival: true
+
+brains:
+  sheep: rules
+  wolf: rules

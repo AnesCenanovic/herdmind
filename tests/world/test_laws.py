@@ -124,11 +124,12 @@ def test_grazing_order_laws():
 
 
 def test_existing_worlds_unchanged_by_new_laws():
-    """Golden values for micro and pack-hunters (patch 0.1.0 numbers, rules-0.3.0 brain).
+    """Golden values for micro, herd and pack-hunters (patch 1.0.0 numbers, rules-0.4.0 brain).
 
-    If this fails, a law change altered micro or pack-hunters: that needs a patch bump,
-    not a new pin. Re-pinned once for a perception change, not a law change: animals now
-    see others on their own cell ("wolf here") and rules-0.3.0 reacts to it.
+    If this fails, a law change altered a world: that needs a patch bump, not a new pin.
+    Re-pinned once for a perception change, not a law change: animals now see others on
+    their own cell ("wolf here") and rules-0.3.0 reacts to it. Re-pinned for patch 1.0.0,
+    which changed micro's numbers and added herd (BAL-006, BAL-004); pack-hunters kept its pin.
     """
     from pathlib import Path
 
@@ -136,7 +137,11 @@ def test_existing_worlds_unchanged_by_new_laws():
     from herdmind.common.config import load_config
 
     configs = Path(__file__).parents[2] / "configs"
-    golden = {"micro": (13, 8, 293, 381), "pack-hunters": (5, 0, 48, 385)}
+    golden = {
+        "micro": (104, 10, 1757, 348),
+        "herd": (112, 9, 2038, 360),
+        "pack-hunters": (5, 0, 48, 385),
+    }
     for world, expected in golden.items():
         spec = load_config(configs / f"{world}.yaml", WorldSpec)
         m = WorldModel(spec, make_brains(spec.brain_choices()))
