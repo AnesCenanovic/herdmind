@@ -204,3 +204,10 @@ def test_random_order_wording_follows_bites():
     three = dataclasses.replace(one, grid=dataclasses.replace(one.grid, max_bites=3))
     text = briefing(three, "sheep")
     assert "gets all of its grass" not in text and "take one bite each in random order" in text
+
+
+def test_pack_share_wording_names_the_killer_when_reach_is_longer():
+    same = WorldSpec(laws=LawsConfig(predation="pack_share"))
+    assert "the wolf on the sheep's cell gets any remainder" in briefing(same, "wolf")
+    reach = WorldSpec(laws=LawsConfig(predation="pack_share", kill_radius=1))
+    assert "the killer gets any remainder" in briefing(reach, "wolf")
