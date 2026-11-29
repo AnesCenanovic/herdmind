@@ -86,8 +86,15 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
         for dy in range(-r, r + 1):
             for dx in range(-r, r + 1):
                 x, y = (a.x + dx) % g.width, (a.y + dy) % g.height
-                if (dx, dy) != (0, 0) and world.grass[y, x]:
+                if (dx, dy) != (0, 0) and world.bites[y, x]:
                     consider("grass", x, y)
     sightings = tuple(sorted(best.values(), key=lambda s: _KIND_ORDER[s.kind]))
-    grass_here = bool(world.grass[a.y, a.x]) if a.species == "sheep" else None
-    return Perception(a.species, a.energy, grass_here, sightings, tuple(seen.items()))
+    grass_here = int(world.bites[a.y, a.x]) if a.species == "sheep" else None
+    return Perception(
+        a.species,
+        a.energy,
+        grass_here,
+        sightings,
+        tuple(seen.items()),
+        world.spec.grid.max_bites,
+    )

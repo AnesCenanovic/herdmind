@@ -29,7 +29,7 @@ def test_run_folder_holds_everything_needed_to_learn_from_it(tmp_path):
     )
     assert meta["status"] == COMPLETE and meta["steps_done"] == 5 and meta["usage"] == {}
     wolf = meta["brains"]["wolf"]
-    assert wolf["brain"] == "rules" and wolf["model_version"] == "rules-0.3.0"
+    assert wolf["brain"] == "rules" and wolf["model_version"] == "rules-0.4.0"
     assert wolf["profile"] == "default" and wolf["params"]["flee_distance"] == 3
     assert len(wolf["params_hash"]) == 8
     assert "always kills" in (run / "world.txt").read_text()

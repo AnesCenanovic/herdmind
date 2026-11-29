@@ -45,10 +45,14 @@ class Action:
         return (dx * self.distance, dy * self.distance)
 
 
-def actions_for(species: str, speed: int) -> tuple[Action, ...]:
-    """Every action an animal of ``species`` with ``speed`` may take, in a fixed order."""
+def actions_for(species: str, speed: int, eat_option: bool = True) -> tuple[Action, ...]:
+    """Every action an animal of ``species`` with ``speed`` may take, in a fixed order.
+
+    Without ``eat_option`` a grazer gets no "eat" action: in a world where sheep eat
+    on arrival, eating is not a choice.
+    """
     moves = [Action("move", d, n) for d in DIRECTIONS for n in range(1, speed + 1)]
-    extra = [Action("eat")] if species in GRAZERS else []
+    extra = [Action("eat")] if species in GRAZERS and eat_option else []
     return (*moves, Action("stay"), *extra)
 
 

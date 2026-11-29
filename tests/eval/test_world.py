@@ -29,8 +29,9 @@ W = H = 10
 
 
 def board(step: int, *animals: tuple[int, str, int, int]) -> BoardState:
-    regrow = tuple((0,) * W for _ in range(H))
-    return BoardState(step, regrow, tuple(AnimalState(i, s, x, y, 5) for i, s, x, y in animals))
+    regrow, bites = tuple((0,) * W for _ in range(H)), tuple((1,) * W for _ in range(H))
+    animal_states = tuple(AnimalState(i, s, x, y, 5) for i, s, x, y in animals)
+    return BoardState(step, regrow, animal_states, bites)
 
 
 def test_extinction_and_coexistence_are_first_empty_step_or_censored():

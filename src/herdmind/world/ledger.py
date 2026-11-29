@@ -32,13 +32,14 @@ class BoardState:
     """The whole board after ``step``. Grid rows are indexed by y (north at the top)."""
 
     step: int
-    regrow: tuple[tuple[int, ...], ...]  # steps until a bare cell grows back; 0 = has grass
+    regrow: tuple[tuple[int, ...], ...]  # steps until the next bite grows; 0 = full
     animals: tuple[AnimalState, ...]  # living animals, sorted by id
+    bites: tuple[tuple[int, ...], ...]  # grass left on each cell
 
     @property
     def grass(self) -> tuple[str, ...]:
-        """One string per row, "#" grass and "." bare; derived, so the ledger stores it once."""
-        return tuple("".join(GRASS if v == 0 else BARE for v in row) for row in self.regrow)
+        """One string per row, "#" any grass and "." bare; derived, so the ledger stores it once."""
+        return tuple("".join(GRASS if v else BARE for v in row) for row in self.bites)
 
     def count(self, species: str) -> int:
         return sum(a.species == species for a in self.animals)
@@ -48,11 +49,17 @@ class BoardState:
 
     @classmethod
     def from_json(cls, line: str) -> BoardState:
-        d = json.loads(line)  # older ledgers also hold "grass"; it is the same as regrow == 0
+        d = json.loads(line)
+        regrow = tuple(tuple(r) for r in d["regrow"])
+        # Ledgers from before partial grass have no bites: one bite, there when regrow is 0.
+        bites = d.get("bites")
+        if bites is None:
+            bites = [[int(v == 0) for v in r] for r in regrow]
         return cls(
             step=d["step"],
-            regrow=tuple(tuple(r) for r in d["regrow"]),
+            regrow=regrow,
             animals=tuple(AnimalState(**a) for a in d["animals"]),
+            bites=tuple(tuple(r) for r in bites),
         )
 
 
@@ -65,6 +72,7 @@ def snapshot(world: WorldModel) -> BoardState:
             AnimalState(a.unique_id, a.species, a.x, a.y, a.energy)
             for a in sorted(world.animals(), key=lambda a: a.unique_id)
         ),
+        bites=tuple(tuple(int(v) for v in row) for row in world.bites),
     )
 
 

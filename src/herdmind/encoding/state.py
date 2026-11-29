@@ -29,11 +29,12 @@ class Sighting:
 class Perception:
     species: str
     energy: int
-    grass_here: bool | None  # None for species that do not graze
+    grass_here: int | None  # bites on the own cell (a bool reads as 0/1); None: no grazing
     sightings: tuple[Sighting, ...] = ()
     # (species, how many within vision), the animal itself not counted; a count, not a
     # direction, so a brain can tell a lone neighbour from a crowd.
     in_sight: tuple[tuple[str, int], ...] = ()
+    grass_max: int = 1  # bites a full cell holds; 1 keeps the plain yes/no wording
 
     def nearest(self, kind: str) -> Sighting | None:
         return next((s for s in self.sightings if s.kind == kind), None)
@@ -42,7 +43,10 @@ class Perception:
 def render(p: Perception) -> str:
     lines = [f"species: {p.species}", f"energy: {p.energy}"]
     if p.grass_here is not None:
-        lines.append(f"grass here: {'yes' if p.grass_here else 'no'}")
+        if p.grass_max == 1:
+            lines.append(f"grass here: {'yes' if p.grass_here else 'no'}")
+        else:
+            lines.append(f"grass here: {p.grass_here} of {p.grass_max}")
     for s in p.sightings:
         if s.direction == HERE:
             lines.append(f"{s.kind} {HERE}")
@@ -55,12 +59,13 @@ def render(p: Perception) -> str:
 
 _SIGHTING = re.compile(r"^(\w+) (\d+) cells? (north|south|east|west)$")
 _SIGHTING_HERE = re.compile(rf"^(\w+) {HERE}$")
+_BITES = re.compile(r"^(\d+) of (\d+)$")
 _IN_SIGHT = re.compile(r"^(\w+) in sight: (\d+)$")
 _SINGULAR = {plural: kind for kind, plural in PLURAL.items()}
 
 
 def parse(text: str) -> Perception:
-    species, energy, grass = "", 0, None
+    species, energy, grass, grass_max = "", 0, None, 1
     sightings, in_sight = [], []
     for line in text.splitlines():
         if line.startswith("species: "):
@@ -68,7 +73,11 @@ def parse(text: str) -> Perception:
         elif line.startswith("energy: "):
             energy = int(line.removeprefix("energy: "))
         elif line.startswith("grass here: "):
-            grass = line.removeprefix("grass here: ") == "yes"
+            amount = line.removeprefix("grass here: ")
+            if m := _BITES.match(amount):
+                grass, grass_max = int(m[1]), int(m[2])
+            else:
+                grass = amount == "yes"
         elif m := _SIGHTING.match(line):
             sightings.append(Sighting(m[1], int(m[2]), m[3]))
         elif m := _SIGHTING_HERE.match(line):
@@ -77,4 +86,4 @@ def parse(text: str) -> Perception:
             in_sight.append((_SINGULAR[m[1]], int(m[2])))
         else:
             raise ValueError(f"unparseable perception line: {line!r}")
-    return Perception(species, energy, grass, tuple(sightings), tuple(in_sight))
+    return Perception(species, energy, grass, tuple(sightings), tuple(in_sight), grass_max)
