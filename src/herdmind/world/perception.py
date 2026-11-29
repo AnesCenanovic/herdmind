@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from herdmind.encoding.state import Perception, Sighting
+from herdmind.encoding.state import HERE, Perception, Sighting
 
 if TYPE_CHECKING:
     from herdmind.world.agents import Animal
@@ -61,15 +61,20 @@ def animals_near(
 
 
 def perceive(world: WorldModel, a: Animal) -> Perception:
-    """Nearest thing of each kind within the animal's vision (Manhattan distance)."""
+    """Nearest thing of each kind within the animal's vision (Manhattan distance).
+
+    An animal on the same cell is seen as ``here``: sharing a cell is what the
+    predation, mating and contagion laws turn on. Grass on the own cell is
+    reported by ``grass_here`` instead, so it is not a sighting.
+    """
     g, r = world.spec.grid, world.traits(a.species).vision
     best: dict[str, Sighting] = {}
 
     def consider(kind: str, x: int, y: int) -> None:
         dx, dy = wrap_delta(a.x, x, g.width), wrap_delta(a.y, y, g.height)
         dist = abs(dx) + abs(dy)
-        if 0 < dist <= r and (kind not in best or dist < best[kind].distance):
-            best[kind] = Sighting(kind, dist, direction(dx, dy))
+        if dist <= r and (kind not in best or dist < best[kind].distance):
+            best[kind] = Sighting(kind, dist, direction(dx, dy) if dist else HERE)
 
     for o in world.animals():
         if o is not a:
@@ -78,7 +83,7 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
         for dy in range(-r, r + 1):
             for dx in range(-r, r + 1):
                 x, y = (a.x + dx) % g.width, (a.y + dy) % g.height
-                if world.grass[y, x]:
+                if (dx, dy) != (0, 0) and world.grass[y, x]:
                     consider("grass", x, y)
     sightings = tuple(sorted(best.values(), key=lambda s: _KIND_ORDER[s.kind]))
     grass_here = bool(world.grass[a.y, a.x]) if a.species == "sheep" else None

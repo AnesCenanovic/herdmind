@@ -11,16 +11,13 @@ dataset once many runs are combined; switching this loader to it is item 23.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from herdmind.brains.base import PROB_SUM_TOL
-from herdmind.world.log import DECISIONS_FILE
-
-BRIEFINGS_FILE = "briefings.json"
+from herdmind.world.log import DECISIONS_FILE, read_briefings, read_decisions
 
 
 @dataclass(frozen=True)
@@ -62,8 +59,7 @@ def load_rows(run_dir: str | Path, limit: int, rng: np.random.Generator) -> list
     """Read up to ``limit`` decisions from a run folder, sampled without replacement.
 
     Args:
-        run_dir: Run folder holding ``decisions.jsonl`` (and ``briefings.json``
-            for logs written before the briefing was stored per decision).
+        run_dir: Run folder holding ``decisions.jsonl`` and ``briefings.json``.
         limit: Largest number of rows to return; fewer if the run is smaller.
         rng: Picks which rows are kept, so a subset is reproducible.
 
@@ -74,12 +70,8 @@ def load_rows(run_dir: str | Path, limit: int, rng: np.random.Generator) -> list
         ValueError: If the run has no decisions, or a row is malformed.
     """
     run_dir = Path(run_dir)
-    briefings_path = run_dir / BRIEFINGS_FILE
-    briefings: dict[str, str] = (
-        json.loads(briefings_path.read_text(encoding="utf-8")) if briefings_path.exists() else {}
-    )
-    with (run_dir / DECISIONS_FILE).open(encoding="utf-8") as f:
-        records = [json.loads(line) for line in f if line.strip()]
+    briefings = read_briefings(run_dir)
+    records = list(read_decisions(run_dir / DECISIONS_FILE))  # drops a killed run's cut-off line
     if not records:
         raise ValueError(f"no decisions in {run_dir}")
     keep = rng.permutation(len(records))[:limit]
@@ -87,7 +79,9 @@ def load_rows(run_dir: str | Path, limit: int, rng: np.random.Generator) -> list
 
 
 def _to_row(rec: dict, briefings: dict[str, str]) -> DistillRow:
-    briefing = rec.get("briefing") or briefings.get(rec["species"], "")
+    # Older logs carry the briefing per line; a species with none at all is an error,
+    # not a context silently missing the world's laws.
+    briefing = rec.get("briefing") or briefings[rec["species"]]
     return DistillRow(
         context=make_context(briefing, rec["state_text"]),
         options=tuple(rec["options"]),

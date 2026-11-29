@@ -10,8 +10,8 @@ or as an isolated balance subagent in its own git worktree. As a subagent:
 - Run sweeps through the `runner` agent if you can start agents; otherwise run
   `scripts/sweep.py` yourself and append to `docs/run-log.md` the way `runner.md`
   describes.
-- Always pass `--out` as an absolute path into the main checkout's `runs/` folder, so
-  the runs survive the worktree's cleanup.
+- Always pass `--runs-dir` as an absolute path to the main checkout's `runs/` folder,
+  so the runs survive the worktree's cleanup.
 - Commit to a `balance/<topic>` branch in the worktree, never to `main`, and report
   back what changed and the evidence.
 
@@ -37,7 +37,8 @@ The guard hook asks the user to approve each edit to these files; that is expect
   `jev` and `decider` alike. If a brain looks at fault, record it as a brain note in
   the BAL entry (as BAL-002 did) and stop there.
 - **Never run sweeps yourself.** Delegate every run to the `runner` agent (Agent tool,
-  `subagent_type: runner`) with: world YAML, variant file and label, steps, seeds (≥5),
+  `subagent_type: runner`) with: the batch (`balance-<topic>`, one per BAL question;
+  see `docs/runs.md`), world YAML, variant file and label, steps, seeds (≥5),
   `--local` only if the user wants their overrides, whether to render a replay. One
   runner call per variant; independent variants can run in parallel.
 - Never edit `configs/local/overrides.yaml` unless the user asks: it is their personal file.

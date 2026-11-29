@@ -10,13 +10,15 @@ Anything else is marked so in the line.
 Run folders exist only on the machine that made them. Put the headline numbers in the
 line itself (or in the linked BAL entry) so a teammate never needs the folder, and say
 whose machine holds it (`@<github-handle>`) so they know whom to ask for a replay.
+Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older names.
 
 **Format**
 
 ```
-- <date> · <who / agent> · <world>[-<label>] · patch <version>[ +overrides <yaml-inline>] ·
+- <date> · <who / agent> · `runs/<yyyymmdd>-<purpose>-<slug>/` on @<handle> ·
+  <world>[~<variant>] groups · patch <version>[ +overrides <yaml-inline>] ·
   <brain@version/profile@hash per species> · seeds <list>, <steps> steps[ · dirty] ·
-  <headline: wolves end, sheep end, wolf extinct k/n, ...> · <first run folder name> on @<handle> ·
+  <headline: wolves end, sheep end, wolf extinct k/n, ...>[ · jev <requests> req, $<cost>] ·
   <why / BAL ref>
 ```
 

@@ -7,7 +7,6 @@ calibration metric (those live in ``eval/metrics.py``).
 
 from __future__ import annotations
 
-import json
 import logging
 import math
 import statistics
@@ -16,6 +15,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from herdmind.common.run import read_meta
 from herdmind.world.experiment import run_experiment
 from herdmind.world.ledger import read_ledger
 from herdmind.world.log import read_events
@@ -29,17 +29,21 @@ MIN_SEEDS = 5  # CLAUDE.md: aggregate over at least 5 seeds
 def run_sweep(
     spec: WorldSpec,
     seeds: Sequence[int],
-    runs_dir: str | Path = "runs",
+    batch_dir: str | Path,
     overrides: Mapping[str, Any] | None = None,
+    variant: str = "",
 ) -> list[Path]:
-    """Run ``spec`` once per seed, with ``seed`` and ``world_seed`` both set to it.
+    """Run ``spec`` once per seed into ``batch_dir``, with ``seed`` and ``world_seed`` both set.
 
     Both seeds move together so each run has a different map as well as different
     luck; a balance claim should not rest on one layout.
     """
     if len(seeds) < MIN_SEEDS:
         logger.warning("%d seeds: a lead, not a finding (want >= %d)", len(seeds), MIN_SEEDS)
-    return [run_experiment(replace(spec, seed=s, world_seed=s), runs_dir, overrides) for s in seeds]
+    return [
+        run_experiment(replace(spec, seed=s, world_seed=s), batch_dir, overrides, variant)
+        for s in seeds
+    ]
 
 
 def run_summary(run_dir: str | Path) -> dict[str, float]:
@@ -82,18 +86,28 @@ def sweep_report(run_dirs: Sequence[str | Path]) -> str:
 
     Read back from the run folders' meta.json, so the report states what actually ran.
     """
-    metas = [json.loads((Path(d) / "meta.json").read_text(encoding="utf-8")) for d in run_dirs]
+    metas = [read_meta(d) for d in run_dirs]
     patch = metas[0].get("patch", {})
     brains = ", ".join(
         f"{sp}={b['model_version']}/{b['profile']}@{b['params_hash']}"
         for sp, b in metas[0]["brains"].items()
     )
+    world = metas[0].get("world", "unknown")
+    variant = metas[0].get("variant") or "none (current patch)"
+    usage = {}
+    for m in metas:
+        for key, u in m.get("usage", {}).items():
+            total = usage.setdefault(key, {})
+            for k, v in u.items():
+                total[k] = total.get(k, 0) + v
     lines = [
+        f"world: {world}  variant: {variant}  steps: {metas[0].get('steps', '?')}",
         f"patch: {patch.get('version', 'unknown')}  overrides: {patch.get('overrides') or 'none'}",
         f"brains: {brains}",
         f"seeds: {[m['seed'] for m in metas]}  dirty: {any(m['dirty'] for m in metas)}"
         + ("" if len(metas) >= MIN_SEEDS else f"  (fewer than {MIN_SEEDS} seeds: a lead only)"),
         "runs: " + ", ".join(Path(d).name for d in run_dirs),
+        *(f"usage {k}: {v}" for k, v in usage.items()),
         "",
         format_table(aggregate([run_summary(d) for d in run_dirs])),
     ]

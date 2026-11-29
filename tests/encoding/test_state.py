@@ -2,7 +2,7 @@ import numpy as np
 
 from herdmind.encoding.actions import actions_for
 from herdmind.encoding.engine import encode
-from herdmind.encoding.state import Perception, Sighting, parse, render
+from herdmind.encoding.state import HERE, Perception, Sighting, parse, render
 
 P = Perception("sheep", 12, True, (Sighting("wolf", 2, "north"), Sighting("grass", 1, "east")))
 
@@ -30,3 +30,9 @@ def test_engine_is_deterministic_for_a_seed():
     a = encode(1, P, actions, "", np.random.default_rng(5))
     b = encode(1, P, actions, "", np.random.default_rng(5))
     assert a == b
+
+
+def test_same_cell_sighting_renders_as_here_and_parses_back():
+    p = Perception("sheep", 3, False, (Sighting("wolf", 0, HERE),))
+    assert render(p).endswith("\nwolf here")
+    assert parse(render(p)) == p

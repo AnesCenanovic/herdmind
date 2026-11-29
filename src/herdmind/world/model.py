@@ -191,7 +191,6 @@ class WorldModel(mesa.Model):
                     brain=d.brain,
                     model_version=d.model_version,
                     state_text=q.state_text,
-                    briefing=q.briefing,
                     options=q.options,
                     probs=d.probs,
                     chosen=chosen,

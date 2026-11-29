@@ -14,7 +14,7 @@ from herdmind.world.sweep import aggregate, run_summary, run_sweep, sweep_report
 def _board(step: int, sheep: int, wolves: int) -> str:
     animals = [AnimalState(i, "sheep", 0, 0, 5) for i in range(sheep)]
     animals += [AnimalState(100 + i, "wolf", 0, 0, 5) for i in range(wolves)]
-    return BoardState(step, ("#",), ((0,),), tuple(animals)).to_json()
+    return BoardState(step, ((0,),), tuple(animals)).to_json()
 
 
 def test_run_summary_counts_by_hand(tmp_path) -> None:
@@ -42,7 +42,9 @@ def test_aggregate_mean_and_sample_std() -> None:
 
 
 def test_sweep_moves_both_seeds_and_reports(tmp_path) -> None:
-    runs = run_sweep(WorldSpec(steps=2), [0, 1], tmp_path, {"species": {"wolf": {"vision": 6}}})
+    runs = run_sweep(
+        WorldSpec(steps=2), [0, 1], tmp_path, {"species": {"wolf": {"vision": 6}}}, "vision6"
+    )
     metas = [json.loads((r / "meta.json").read_text()) for r in runs]
     assert [m["seed"] for m in metas] == [0, 1]
     assert "world_seed: 1" in (runs[1] / "config.yaml").read_text()

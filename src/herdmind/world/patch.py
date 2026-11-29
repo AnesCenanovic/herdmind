@@ -19,6 +19,7 @@ from typing import Any
 from omegaconf import OmegaConf
 
 from herdmind.common.config import load_config
+from herdmind.common.run import check_name_part
 from herdmind.world.spec import WorldSpec
 
 logger = logging.getLogger(__name__)
@@ -104,6 +105,25 @@ def chosen_overrides(
     if not use_local and load_overrides(world, path):
         logger.info("%s: ignoring %s (pass --local to use it)", world, path)
     return merge_overrides(local, variant or {})
+
+
+def variant_name(label: str | None, variant_file: str | Path | None, overrides: Mapping) -> str:
+    """The variant a run is named by, checked before any folder is written.
+
+    ``--label``, else the variant file's stem, else ``local`` for personal overrides
+    alone; empty exactly when there are no overrides, so ``~variant`` in a run name
+    always means "not the current patch".
+
+    Raises:
+        ValueError: If a label is given without overrides, or the name cannot be part
+            of a run name (e.g. a variant file ``my_fix.yaml``: pass ``--label my-fix``).
+    """
+    if not overrides:
+        if label:
+            raise ValueError("--label names a variant, but there are no overrides to name")
+        return ""
+    name = label or (Path(variant_file).stem if variant_file else "local")
+    return check_name_part(name)
 
 
 def patch_record(overrides: Mapping[str, Any], path: str | Path = PATCH_FILE) -> dict[str, Any]:

@@ -10,7 +10,7 @@ from herdmind.brains.registry import brain_record, make_brain, make_brains
 from herdmind.brains.testing import check_brain_contract
 from herdmind.encoding.actions import actions_for
 from herdmind.encoding.engine import encode
-from herdmind.encoding.state import Perception, Sighting
+from herdmind.encoding.state import HERE, Perception, Sighting
 
 PROFILES = Path(__file__).parents[2] / "configs" / "brains"
 
@@ -105,3 +105,27 @@ def test_brain_without_params_needs_no_profile(monkeypatch: pytest.MonkeyPatch) 
     assert record["params"] == {} and record["profile"] == "default"
     with pytest.raises(ValueError, match="no params"):
         make_brain("noparams", profile="calm")
+
+
+def test_sheep_with_a_wolf_here_favours_every_move_and_wolf_with_prey_here_stays():
+    rng = np.random.default_rng(0)
+    sheep = encode(
+        1,
+        Perception("sheep", 5, False, (Sighting("wolf", 0, HERE),)),
+        actions_for("sheep", 1),
+        "",
+        rng,
+    )
+    wolf = encode(
+        2,
+        Perception("wolf", 20, None, (Sighting("sheep", 0, HERE),)),
+        actions_for("wolf", 1),
+        "",
+        rng,
+    )
+    s, w = make_brain("rules").decide_batch([sheep, wolf])
+    top = max(s.probs)
+    assert {o for o, p in zip(sheep.options, s.probs, strict=True) if p == top} == {
+        f"move {d} 1 cell" for d in ("north", "south", "east", "west")
+    }
+    assert wolf.options[int(np.argmax(w.probs))] == "stay in place"
