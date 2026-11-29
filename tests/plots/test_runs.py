@@ -18,8 +18,9 @@ def test_find_runs_loads_name_seed_and_boards(runs_dir):
 
 
 def test_find_runs_reads_one_batch_or_every_batch(runs_dir):
+    batch = _batch(runs_dir)  # before adding a second batch: iterdir order is arbitrary on Linux
     write_run(runs_dir / "20261130-smoke-other", "c", 0, [(1, 0)])
-    assert len(find_runs(_batch(runs_dir))) == 3
+    assert len(find_runs(batch)) == 3
     assert len(find_runs(runs_dir)) == 4
 
 
