@@ -347,7 +347,7 @@ input.who{width:110px}
   ],
   "id": "36",
   "label": "36",
-  "note": "#24 adds the tooling: /balance session, scripts/sweep.py (mean ± std over seeds), docs/balance-log.md with BAL-001 (wolves die out in micro) and BAL-002 (early sheep starvation) as the first evidence. Criteria still to write down. #26 (Jev pilot): wolves starve in pack-hunters under every brain (5/5 seeds, needs a BAL entry); Jev wolves survive micro with unchanged numbers, so BAL-001 is partly a rules-brain weakness. #28 (patch 0.1.1): pack_share predation + grazing order law + new world pack-share; wolves still extinct 5/5 under rules and random (kills too rare, BAL-003 open), BAL-004 grazing proposal only, BAL-005 fixed in pack-share only.",
+  "note": "#24 adds the tooling: /balance session, scripts/sweep.py (mean ± std over seeds), docs/balance-log.md with BAL-001 (wolves die out in micro) and BAL-002 (early sheep starvation) as the first evidence. Criteria still to write down. #26 (Jev pilot): wolves starve in pack-hunters under every brain (5/5 seeds, needs a BAL entry); Jev wolves survive micro with unchanged numbers, so BAL-001 is partly a rules-brain weakness. #28 (patch 0.1.1): pack_share predation + grazing order law + new world pack-share; wolves still extinct 5/5 under rules and random (kills too rare, BAL-003 open), BAL-004 grazing proposal only, BAL-005 fixed in pack-share only. #33 (patch 1.0.0, MAJOR): criterion used = no species extinct by construction under rules and random (5 seeds × 300 steps); behaviour metrics observed, never targets. micro passes (0/5 extinct for both species, both brains) and new world herd passes; pack-hunters and pack-share still fail (wolves 5/5, BAL-003 open). Freeze waits on the Jev check (BAL-007).",
   "order": 36,
   "status": "open",
   "title": "World viability: write the criteria down first (no extinction or explosion in the first steps, energy balance allows survival; nothing about the behaviours we measure), tune laws with the random + rules brains until micro and pack-hunters pass, then freeze those worlds before any model run",
@@ -468,7 +468,7 @@ input.who{width:110px}
   ],
   "id": "24",
   "label": "24",
-  "note": "From the #26 pilot: add mixed-brain runs (Jev wolves + rules sheep and the reverse) to separate the species' effects, and runs of 300+ steps to see whether a cycle forms.",
+  "note": "From the #26 pilot: add mixed-brain runs (Jev wolves + rules sheep and the reverse) to separate the species' effects, and runs of 300+ steps to see whether a cycle forms. #33: Jev confirmation sweep on micro + herd under patch 1.0.0 proposed (5 seeds × 300 steps, ~$10; BAL-007).",
   "order": 24,
   "status": "open",
   "title": "Random vs rules vs Jev experiments (micro + small, ≥5 seeds) with first charts",
@@ -694,6 +694,21 @@ input.who{width:110px}
   "order": 42,
   "status": "done",
   "title": "World mechanics: partial grass (bites per cell) and move-and-eat, both off by default",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "36",
+   "42"
+  ],
+  "id": "43",
+  "label": "43",
+  "note": "Closed by #33: predation kind group_odds (kill chance = predation_success + group_effect × (other wolves − other sheep within pack_radius), clipped; symmetric, stated as fact) in new world herd (micro + group_odds, effect 0.1, base 0.9); micro stays the no-reward control. laws.kill_radius parameter (default 0) adopted nowhere: at reach 1 rules wolves wiped out the sheep 5/5 (BAL-001).",
+  "order": 43,
+  "status": "done",
+  "title": "Herd-defence / pack-bonus law (group_odds), kill reach parameter and the herd world (patch 1.0.0)",
   "type": "code"
  }
 ]
