@@ -39,13 +39,25 @@ def count_near(
     exclude: Animal | None = None,
 ) -> int:
     """Animals of ``species`` within ``radius`` cells (Chebyshev, so diagonals count)."""
+    return len(animals_near(world, species, x, y, radius, exclude))
+
+
+def animals_near(
+    world: WorldModel,
+    species: str,
+    x: int,
+    y: int,
+    radius: int = 1,
+    exclude: Animal | None = None,
+) -> list[Animal]:
+    """The animals ``count_near`` counts, for laws that act on them (a shared kill)."""
     g = world.spec.grid
-    return sum(
-        1
+    return [
+        o
         for o in world.animals(species)
         if o is not exclude
         and max(abs(wrap_delta(x, o.x, g.width)), abs(wrap_delta(y, o.y, g.height))) <= radius
-    )
+    ]
 
 
 def perceive(world: WorldModel, a: Animal) -> Perception:

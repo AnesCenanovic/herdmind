@@ -90,3 +90,10 @@ def test_with_brains_swaps_named_species_only():
         with_brains(spec, ["jev"])
     with pytest.raises(TypeError):
         with_brains(spec, ["cow=jev"])
+
+
+def test_pack_share_world_briefs_its_new_laws_as_facts():
+    text = briefing(load_config(CONFIGS / "pack-share.yaml", WorldSpec), "wolf")
+    assert "20 energy of the kill is split evenly among all wolves within 1 cell" in text
+    assert "chosen at random, gets all of its grass" in text
+    assert "should" not in text.lower()

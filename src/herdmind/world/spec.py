@@ -95,6 +95,7 @@ class LawsConfig:
     contagion_radius: int = 1  # disease: contagious — neighbours this close raise the chance
     metabolism: str = "flat"
     move_cost: int = 1  # metabolism: movement — extra energy per cell moved
+    grazing: str = "acting_order"
 
     def __post_init__(self) -> None:
         if self.pack_size < 1:
