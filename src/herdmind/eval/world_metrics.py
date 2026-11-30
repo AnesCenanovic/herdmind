@@ -116,13 +116,41 @@ def lotka_volterra_fit(
     return 0.5 * (r2_s + r2_w)
 
 
+def _detrend(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Remove the least-squares line, so a trend is not read as a slow cycle."""
+    t = np.arange(x.size, dtype=np.float64)
+    slope, intercept = np.polyfit(t, x, 1)
+    return x - (slope * t + intercept)
+
+
 def population_cycle_metrics(
     boards: Sequence[BoardState],
     *,
     burn_in_frac: float = 0.1,
     min_purity: float = 0.15,
+    min_cycles: int = 2,
 ) -> tuple[float, float, int | None]:
-    """Return ``(cycle_period, spectral_purity, predator_prey_lag)`` after burn-in."""
+    """Return ``(cycle_period, spectral_purity, predator_prey_lag)`` after burn-in.
+
+    Both series are linearly detrended first: two populations that merely rise
+    or fall together correlate strongly and put most FFT power in the lowest
+    frequency, which would otherwise be reported as a cycle spanning the whole
+    window. A period is reported only when the dominant frequency completes at
+    least ``min_cycles`` cycles in the window and its spectral purity reaches
+    ``min_purity``. The lag is reported only when a period is, and only if the
+    best correlation over ``0 < lag < period`` is positive; a period below 2.5
+    leaves no lag to search beyond 1.
+
+    Args:
+        boards: Ledger snapshots of one run, in step order.
+        burn_in_frac: Leading fraction of steps discarded before analysis.
+        min_purity: Minimum share of spectral power in the dominant frequency.
+        min_cycles: Minimum number of full cycles the window must contain.
+
+    Returns:
+        ``(period, purity, lag)``; ``period`` is NaN and ``lag`` is None when
+        no cycle passes both gates.
+    """
     sheep, wolves = population_series(boards)
     t_total = sheep.size
     t0 = int(math.floor(burn_in_frac * t_total))
@@ -132,11 +160,11 @@ def population_cycle_metrics(
     if m < 4:
         return float("nan"), float("nan"), None
 
-    s_centered = s - np.mean(s)
-    if float(np.std(s_centered)) <= 1e-12:
+    s_detrended = _detrend(s)
+    if float(np.std(s_detrended)) <= 1e-12:
         return float("nan"), 0.0, None
 
-    fft_vals = np.fft.rfft(s_centered)
+    fft_vals = np.fft.rfft(s_detrended)
     power = (np.abs(fft_vals[1:]) ** 2) / m
     total_power = float(np.sum(power))
     if total_power <= 1e-12:
@@ -144,18 +172,18 @@ def population_cycle_metrics(
 
     k_star = int(np.argmax(power)) + 1
     purity = float(power[k_star - 1] / total_power)
-    period = float(m / k_star) if purity >= min_purity else float("nan")
+    if purity < min_purity or k_star < min_cycles:
+        return float("nan"), purity, None
+    period = float(m / k_star)
 
-    w_centered = w - np.mean(w)
+    w_detrended = _detrend(w)
     lag: int | None = None
-    if float(np.std(w_centered)) > 1e-12:
-        max_lag = min(m // 2, int(round(period)) if math.isfinite(period) else m // 2)
-        best_corr = -float("inf")
-        for l_step in range(1, max(2, max_lag + 1)):
-            if l_step >= m:
-                break
-            s_seg = s_centered[: m - l_step]
-            w_seg = w_centered[l_step:]
+    if float(np.std(w_detrended)) > 1e-12:
+        max_lag = min(m // 2, int(round(period)) - 1)
+        best_corr = 0.0
+        for l_step in range(1, max_lag + 1):
+            s_seg = s_detrended[: m - l_step]
+            w_seg = w_detrended[l_step:]
             denom = float(np.linalg.norm(s_seg) * np.linalg.norm(w_seg))
             if denom > 1e-12:
                 corr = float(np.dot(s_seg, w_seg) / denom)
