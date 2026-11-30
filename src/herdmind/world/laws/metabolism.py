@@ -13,7 +13,7 @@ def _flat(world, a) -> int:
 
 
 def _movement(world, a) -> int:
-    return world.traits(a.species).metabolism + a.moved
+    return world.traits(a.species).metabolism + world.spec.laws.move_cost * a.moved
 
 
 KINDS = {
@@ -21,7 +21,8 @@ KINDS = {
     "movement": Law(
         _movement,
         lambda s: (
-            "Animals burn their usual energy every step, plus 1 energy for every cell they move."
+            "Animals burn their usual energy every step, plus "
+            f"{s.laws.move_cost} energy for every cell they move."
         ),
     ),
 }

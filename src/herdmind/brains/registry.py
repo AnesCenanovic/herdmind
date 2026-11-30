@@ -1,24 +1,90 @@
-"""Build brains from their config names, so nothing outside ``brains/`` imports one."""
+"""Build brains from config names, so nothing outside ``brains/`` imports one.
+
+A brain is its logic in code plus a *profile*: the numbers that shape its policy,
+in ``configs/brains/<brain>/<profile>.yaml``, loaded into that brain's own frozen
+params dataclass (unknown keys fail). Brains share the slot and interface, not the
+knobs: ``rules`` holds weights and distances; ``jev`` will hold its pinned model id,
+request timeout, retries and cache dir; ``decider`` its checkpoint and device.
+"""
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Mapping
+from dataclasses import asdict
+from pathlib import Path
 
 from herdmind.brains.base import Brain
-from herdmind.brains.rules import RulesBrain
+from herdmind.brains.jev import JevBrain, JevParams
+from herdmind.brains.rules import RulesBrain, RulesParams
+from herdmind.brains.uniform import RandomBrain
+from herdmind.common.config import load_config
 
-# jev and decider register here once they exist.
-_BRAINS = {"rules": RulesBrain}
+DEFAULT_PROFILE = "default"
+# From this file, not the cwd, so scripts and tests work from any directory.
+PROFILES_DIR = Path(__file__).parents[3] / "configs" / "brains"
+HASH_CHARS = 8  # enough to tell profiles apart in a run record
+
+# name -> (brain class, its params schema); jev and decider register here once they exist.
+# A brain with no numbers (e.g. a uniform baseline) registers ``(cls, None)``: it is built
+# as ``cls()``, needs no profile YAML, and records ``params: {}``.
+_BRAINS: dict[str, tuple[type, type | None]] = {
+    "jev": (JevBrain, JevParams),
+    "random": (RandomBrain, None),
+    "rules": (RulesBrain, RulesParams),
+}
 
 
-def make_brain(name: str) -> Brain:
-    """Build the brain registered as ``name``."""
+def make_brain(
+    name: str, profile: str = DEFAULT_PROFILE, profiles_dir: str | Path = PROFILES_DIR
+) -> Brain:
+    """Build the brain registered as ``name`` with the params in its ``profile`` YAML.
+
+    Raises:
+        ValueError: If no brain is registered as ``name``, or a brain without params
+            is asked for a profile other than the default.
+        FileNotFoundError: If the profile YAML does not exist.
+    """
     if name not in _BRAINS:
         raise ValueError(f"unknown brain {name!r}; known: {sorted(_BRAINS)}")
-    return _BRAINS[name]()
+    cls, schema = _BRAINS[name]
+    if schema is None:
+        if profile != DEFAULT_PROFILE:
+            raise ValueError(f"brain {name!r} has no params, so no profile {profile!r}")
+        return cls()
+    path = Path(profiles_dir) / name / f"{profile}.yaml"
+    if not path.is_file():
+        raise FileNotFoundError(f"no profile {profile!r} for brain {name!r} at {path}")
+    return cls(load_config(path, schema), profile)
 
 
-def make_brains(by_species: Mapping[str, str]) -> dict[str, Brain]:
-    """Map species to brains; species naming the same brain share one instance."""
-    built = {name: make_brain(name) for name in set(by_species.values())}
-    return {species: built[name] for species, name in by_species.items()}
+def make_brains(
+    by_species: Mapping[str, str | tuple[str, str]], profiles_dir: str | Path = PROFILES_DIR
+) -> dict[str, Brain]:
+    """Map species to brains, given ``brain`` or ``(brain, profile)`` per species.
+
+    Species naming the same brain and profile share one instance, so it is called
+    once per step.
+    """
+    keys = {
+        s: (v, DEFAULT_PROFILE) if isinstance(v, str) else tuple(v) for s, v in by_species.items()
+    }
+    built = {k: make_brain(*k, profiles_dir=profiles_dir) for k in set(keys.values())}
+    return {species: built[k] for species, k in keys.items()}
+
+
+def brain_record(brain: Brain) -> dict[str, object]:
+    """What a run's meta.json keeps about ``brain`` so the run can be reproduced."""
+    # TODO(verify): not on the Brain protocol; jev/decider must expose these attributes too.
+    # Param-less brains (registered with schema None) have no params or profile attribute.
+    raw = getattr(brain, "params", None)
+    params = asdict(raw) if raw is not None else {}
+    canonical = json.dumps(params, sort_keys=True, separators=(",", ":"))
+    return {
+        "brain": brain.name,
+        "model_version": brain.model_version,  # type: ignore[attr-defined]  # pinned: fail if absent
+        "profile": getattr(brain, "profile", DEFAULT_PROFILE),
+        "params": params,
+        "params_hash": hashlib.sha256(canonical.encode()).hexdigest()[:HASH_CHARS],
+    }

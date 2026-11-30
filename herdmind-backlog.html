@@ -132,10 +132,24 @@ input.who{width:110px}
   ],
   "id": "2",
   "label": "2",
-  "note": "Partly done in #12: soft-weighted heuristic brain (rules-0.2.0, handles distance options) + registry with per-species brains, contract-tested. Ignores the briefing by design. Remaining: its own parameters in config.",
+  "note": "Partly done in #12: soft-weighted heuristic brain (rules-0.2.0, handles distance options) + registry with per-species brains, contract-tested. Ignores the briefing by design. Params moved to configs/brains/rules/default.yaml (RulesParams, profile + hash in meta.json) in #24.",
   "order": 2,
-  "status": "open",
+  "status": "done",
   "title": "Rules brain: hand-written baseline that returns probabilities for wolves and sheep",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "2",
+  "deps": [
+   "1"
+  ],
+  "id": "35",
+  "label": "35",
+  "note": "Closed by #23. `brains/uniform.py`, registered as `random` (random-1.0.0), contract-tested.",
+  "order": 35,
+  "status": "done",
+  "title": "Random brain: equal probability for every offered option. Null baseline: shows what the world produces with no intelligence, separates a broken config from a weak model; emergent behaviour only counts if it clearly beats it",
   "type": "code"
  },
  {
@@ -144,7 +158,7 @@ input.who{width:110px}
   "deps": [],
   "id": "3",
   "label": "3",
-  "note": "Closed by #14",
+  "note": "Closed by #7, #14",
   "order": 3,
   "status": "done",
   "title": "Repo housekeeping: remove stop hook, pin Python 3.12 (`.python-version`), add `.env.example`, Windows + Google-docstring rules in CLAUDE.md, tidy `jev_smoke.py` (wrong filename in docstring, no `main()`)",
@@ -156,9 +170,9 @@ input.who{width:110px}
   "deps": [],
   "id": "4",
   "label": "4",
-  "note": "Partly done in #12: OmegaConf loader into WorldSpec, two seeds (world_seed = layout, seed = run), start_run() (config, seeds, brains + model_version per species, commit, dirty flag, versions), run_experiment(). Remaining: multi-seed sweep / seed override (item 19).",
+  "note": "Partly done in #12: OmegaConf loader into WorldSpec, two seeds (world_seed = layout, seed = run), start_run() (config, seeds, brains + model_version per species, commit, dirty flag, versions), run_experiment(). Closed by #23: the multi-seed sweep / seed override moved to item 19.",
   "order": 4,
-  "status": "open",
+  "status": "done",
   "title": "Config + run folders: YAML/dataclass loader (OmegaConf), `start_run()` writing config snapshot, commit, seed, versions",
   "type": "code"
  },
@@ -170,9 +184,9 @@ input.who{width:110px}
   ],
   "id": "5",
   "label": "5",
-  "note": "Partly done in #12: Mesa torus world split into agents / perception / model; kills, breeding, disease and energy burn come from swappable laws; speed; one batch call per brain; sampled actions; step in phases (move, graze, hunt, upkeep) so turn order does not decide outcomes; a wrong number of probabilities is an error; micro.yaml + pack-hunters.yaml (deliberately not tuned for outcomes). Remaining: balance from real runs, position index for larger worlds.",
+  "note": "Partly done in #12: Mesa torus world split into agents / perception / model; kills, breeding, disease and energy burn come from swappable laws; speed; one batch call per brain; sampled actions; step in phases (move, graze, hunt, upkeep) so turn order does not decide outcomes; a wrong number of probabilities is an error; micro.yaml + pack-hunters.yaml (deliberately not tuned for outcomes). Closed by #23: balancing from real runs moved to item 36, a position index for larger worlds to item 28.",
   "order": 5,
-  "status": "open",
+  "status": "done",
   "title": "Mesa wolf–sheep world: grid, energy, eating, breeding, death; each step asks a Brain and samples the action; micro-scenario config",
   "type": "code"
  },
@@ -215,7 +229,7 @@ input.who{width:110px}
   "note": "Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions.",
   "order": 8,
   "status": "open",
-  "title": "State → question encoding: perceptions only, 3–8 runtime options, shuffle and map back",
+  "title": "State → question encoding: perceptions only, 5–14 runtime options (4 × speed moves + stay, + eat for sheep), shuffle and map back",
   "type": "code"
  },
  {
@@ -227,9 +241,9 @@ input.who{width:110px}
   ],
   "id": "9",
   "label": "9",
-  "note": "",
+  "note": "Closed by #25",
   "order": 9,
-  "status": "open",
+  "status": "done",
   "title": "Jev client + brain on the Decisions API: disk cache, retries/backoff, cost + latency log, fake backend for tests, parallel calls per step",
   "type": "code"
  },
@@ -253,7 +267,7 @@ input.who{width:110px}
   ],
   "id": "11",
   "label": "11",
-  "note": "Closed by #20",
+  "note": "Closed by #20. Follow-up #22: DecisionRecord built with keyword args. Parquet is the future training dataset; the loader switches to it in item 23.",
   "order": 11,
   "status": "done",
   "title": "Decision log schema + logger (state, options, full distribution, chosen action, world/seed ids → parquet)",
@@ -317,11 +331,27 @@ input.who{width:110px}
   ],
   "id": "16",
   "label": "16",
-  "note": "Closed by #17",
+  "note": "Closed by #17. Agreed follow-up in #32: add coexistence steps and the ratio-vs-random baselines (clustering, pack company) to eval/world_metrics.py under distinct names, then remove eval/world.py.",
   "order": 16,
   "status": "done",
   "title": "World + emergence metrics implemented and tested on synthetic trajectories (pop series, extinction, Lotka–Volterra fit, item 14's metrics)",
   "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "5",
+   "16",
+   "35"
+  ],
+  "id": "36",
+  "label": "36",
+  "note": "#24 adds the tooling: /balance session, scripts/sweep.py (mean ± std over seeds), docs/balance-log.md with BAL-001 (wolves die out in micro) and BAL-002 (early sheep starvation) as the first evidence. Criteria still to write down. #26 (Jev pilot): wolves starve in pack-hunters under every brain (5/5 seeds, needs a BAL entry); Jev wolves survive micro with unchanged numbers, so BAL-001 is partly a rules-brain weakness. #28 (patch 0.1.1): pack_share predation + grazing order law + new world pack-share; wolves still extinct 5/5 under rules and random (kills too rare, BAL-003 open), BAL-004 grazing proposal only, BAL-005 fixed in pack-share only.",
+  "order": 36,
+  "status": "open",
+  "title": "World viability: write the criteria down first (no extinction or explosion in the first steps, energy balance allows survival; nothing about the behaviours we measure), tune laws with the random + rules brains until micro and pack-hunters pass, then freeze those worlds before any model run",
+  "type": "experiment"
  },
  {
   "assignee": "",
@@ -342,13 +372,14 @@ input.who{width:110px}
    "6",
    "8",
    "9",
-   "16"
+   "16",
+   "36"
   ],
   "id": "18",
   "label": "18",
-  "note": "",
+  "note": "Closed by #26 (verdict: go, no encoding change; docs/research/jev-pilot.md). Pack-hunting check blocked on pack-hunters balance (item 36).",
   "order": 18,
-  "status": "open",
+  "status": "done",
   "title": "Gate: Jev pilot on micro-scenario. Does pack-like behaviour appear? Write down go / change encoding / fall back.",
   "type": "experiment"
  },
@@ -361,7 +392,7 @@ input.who{width:110px}
   ],
   "id": "19",
   "label": "19",
-  "note": "",
+  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs.",
   "order": 19,
   "status": "open",
   "title": "Multi-seed experiment runner + system metrics (throughput, p50/p95 latency, $/1k decisions, cache hits)",
@@ -375,7 +406,7 @@ input.who{width:110px}
   ],
   "id": "20",
   "label": "20",
-  "note": "Closed by #21",
+  "note": "Closed by #21. Follow-up #22: weights pinned to revision 7614a6c (v12), float16 default, pilot trimmed to what it reports; Hub weight downloads allowed in distill/ (CLAUDE.md).",
   "order": 20,
   "status": "done",
   "title": "Pilot LoRA fine-tune on a small synthetic set: measure time and memory, pick platform",
@@ -389,7 +420,7 @@ input.who{width:110px}
   ],
   "id": "21",
   "label": "21",
-  "note": "",
+  "note": "Partly done in #24: offline replay.html per run (scripts/render_run.py: grid, scrub, population sparkline, events, hover energy). Remaining: live view with per-animal probabilities.",
   "order": 21,
   "status": "open",
   "title": "Live demo view: world render, hover an animal to see its probabilities (rules brain first)",
@@ -432,14 +463,15 @@ input.who{width:110px}
   "deps": [
    "16",
    "18",
-   "19"
+   "19",
+   "35"
   ],
   "id": "24",
   "label": "24",
-  "note": "",
+  "note": "From the #26 pilot: add mixed-brain runs (Jev wolves + rules sheep and the reverse) to separate the species' effects, and runs of 300+ steps to see whether a cycle forms.",
   "order": 24,
   "status": "open",
-  "title": "Rules vs Jev experiments (micro + small, ≥5 seeds) with first charts",
+  "title": "Random vs rules vs Jev experiments (micro + small, ≥5 seeds) with first charts",
   "type": "experiment"
  },
  {
@@ -482,7 +514,7 @@ input.who{width:110px}
   "note": "",
   "order": 27,
   "status": "open",
-  "title": "Three-brain comparison incl. held-out drought scenario",
+  "title": "Brain comparison (random, rules, Jev, Decider) incl. held-out drought scenario",
   "type": "experiment"
  },
  {
@@ -494,7 +526,7 @@ input.who{width:110px}
   ],
   "id": "28",
   "label": "28",
-  "note": "",
+  "note": "From item 5: a position index so perception stays fast on larger worlds.",
   "order": 28,
   "status": "open",
   "title": "Medium showcase world on the local model + demo polish (god-mode buttons, presets, offline fallback)",
@@ -506,7 +538,7 @@ input.who{width:110px}
   "deps": [],
   "id": "29",
   "label": "29",
-  "note": "",
+  "note": "Partly done in #24: README rewritten around what exists (brains, setup, scripts, balance and run docs). Remaining: a docs/ page per part, seeded reproduce script.",
   "order": 29,
   "status": "open",
   "title": "README + `docs/` page per part + seeded reproduce script (start early, update per PR)",
@@ -578,6 +610,49 @@ input.who{width:110px}
   "order": 34,
   "status": "done",
   "title": "World ledger: exact board (grass, regrow timers, every animal's position and energy) after every step, in `ledger.jsonl`, readable back as `BoardState`s for replays, UI and world metrics",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "5"
+  ],
+  "id": "37",
+  "label": "37",
+  "note": "Closed by #24: /balance skill, runner agent, configs/balance/patch.yaml (patch 0.1.0) + docs/patch-notes.md, docs/run-log.md, gitignored configs/local/overrides.yaml merged last, meta.json records patch version + overrides, guard hook asks before edits to balance files. Runs default to the current patch; personal overrides apply only with --local.",
+  "order": 37,
+  "status": "done",
+  "title": "Balance and run infrastructure: balance sessions only via /balance, shared patch sheet with history, personal overrides, shared run log",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "9",
+   "19"
+  ],
+  "id": "39",
+  "label": "39",
+  "note": "Initial research in #29 (docs/research/jev-cost.md): 718 tokens / $0.00003 per decision, ~$45 projected for items 23/24/27, wall time is the real constraint. Next: spend guard (max_cost_usd in the Jev profile) + cost line in meta.json, freeze-then-spend-once plan, item 23 target row count, optional compact-briefing draft (ask first: shared prompt text).",
+  "order": 39,
+  "status": "open",
+  "title": "Jev API calls + cost optimisation: spend guard and cost record per run, spend-once plan (freeze, keep cache, replay), dataset sized to training, compact briefing with the same facts",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "37"
+  ],
+  "id": "38",
+  "label": "38",
+  "note": "Closed by #27",
+  "order": 38,
+  "status": "done",
+  "title": "Balance sessions as isolated worktree subagents (started on request from an everyday session), law code in world/laws/ balance-owned",
   "type": "code"
  }
 ]

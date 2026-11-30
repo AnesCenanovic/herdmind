@@ -3,6 +3,8 @@
 
 Exit 2 = block the tool call; stderr is shown to Claude so it can adjust.
 Exit 0 = allow. Never blocks on internal errors (fails open, but warns).
+Balance-owned files get an "ask": the user confirms each edit, which a /balance
+session expects and an everyday session should take as a cue to stop.
 """
 
 from __future__ import annotations
@@ -18,6 +20,16 @@ PROTECTED_PATHS = [
     (re.compile(r"(^|/)\.env(\..*)?$"), ".env files hold secrets; edit them by hand"),
     (re.compile(r"(^|/)runs/"), "runs/ is produced by scripts, not edited by hand"),
 ]
+
+# World numbers and their records belong to the /balance session (.claude/skills/balance).
+BALANCE_PATHS = re.compile(
+    r"(^|/)(configs/[^/]+\.ya?ml|configs/balance/.*|configs/local/overrides\.ya?ml"
+    r"|docs/balance-log\.md|docs/patch-notes\.md)$"
+)
+BALANCE_ASK = (
+    "{path} holds balance numbers. Approve only in a /balance session or an isolated "
+    "balance subagent; otherwise deny, start a fresh conversation and type /balance."
+)
 
 SECRET_PATTERNS = [
     (re.compile(r"sk-or-v1-[A-Za-z0-9]{20,}"), "OpenRouter API key"),
@@ -41,6 +53,23 @@ DANGEROUS_BASH = [
     (re.compile(r"\bgit\s+add\b.*\.env\b"), "adding .env to git"),
     (re.compile(r"\b(cat|less|head|tail|more)\s+\S*\.env\b"), "printing .env exposes secrets"),
 ]
+
+# The PowerShell tool runs the same git commands, so it gets DANGEROUS_BASH plus these.
+DANGEROUS_POWERSHELL = [
+    (
+        re.compile(
+            # [^;|&] keeps the match inside one command of a chained line
+            r"(?i)\b(remove-item|rm|del|rmdir|rd|ri)\b(?=[^;|&]*\s-r(ecurse)?\b)[^;|&]*?"
+            r"\s['\"]?(/|\\|~|\.{1,2}[/\\]?\*?|\*|[a-z]:\\?|data|src)['\"]?(\s|$|[;|&])"
+        ),
+        "recursive delete of a broad path",
+    ),
+    (
+        re.compile(r"(?i)\b(get-content|gc|type|select-string|sls)\b[^|;]*\.env\b(?!\.example)"),
+        "printing .env exposes secrets",
+    ),
+]
+SHELL_TOOLS = {"Bash", "PowerShell"}
 
 
 CREDIT_PATTERN = re.compile(
@@ -67,6 +96,13 @@ def _unpushed_messages(cwd: str) -> str:
 def _block(msg: str) -> None:
     print(f"Blocked by .claude/hooks/guard.py: {msg}", file=sys.stderr)
     sys.exit(2)
+
+
+def _ask(reason: str) -> None:
+    """Let the user decide instead of blocking, so the /balance session still works."""
+    decision = {"permissionDecision": "ask", "permissionDecisionReason": reason}
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", **decision}}))
+    sys.exit(0)
 
 
 def _rel(path: str, root: str) -> str:
@@ -99,10 +135,13 @@ def main() -> None:
         for pattern, what in SECRET_PATTERNS:
             if pattern.search(text):
                 _block(f"looks like a {what} in {path}. Read it from an env var instead.")
+        if BALANCE_PATHS.search(path):
+            _ask(BALANCE_ASK.format(path=path))
 
-    elif tool == "Bash":
+    elif tool in SHELL_TOOLS:
         cmd = inp.get("command", "")
-        for pattern, why in DANGEROUS_BASH:
+        checks = DANGEROUS_BASH + (DANGEROUS_POWERSHELL if tool == "PowerShell" else [])
+        for pattern, why in checks:
             if pattern.search(cmd):
                 _block(f"{why}. Ask the user to run this themselves if it is intended.")
         if CREDIT_CMD.search(cmd):

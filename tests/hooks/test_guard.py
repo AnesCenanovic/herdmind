@@ -51,3 +51,67 @@ def test_key_in_code_blocked() -> None:
 
 def test_normal_edit_allowed() -> None:
     assert verdict("Write", file_path="src/x.py", content="x = 1\n") == 0
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "configs/micro.yaml",
+        "configs/balance/patch.yaml",
+        "configs/local/overrides.yaml",
+        "docs/balance-log.md",
+        "docs/patch-notes.md",
+    ],
+)
+def test_balance_files_ask_the_user(path: str) -> None:
+    event = json.dumps({"tool_name": "Edit", "tool_input": {"file_path": path}, "cwd": ""})
+    out = subprocess.run([sys.executable, str(GUARD)], input=event, capture_output=True, text=True)
+    decision = json.loads(out.stdout)["hookSpecificOutput"]
+    assert out.returncode == 0 and decision["permissionDecision"] == "ask"
+    assert "/balance" in decision["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["configs/brains/rules/default.yaml", "docs/run-log.md", "configs/local/variants/x.yaml"],
+)
+def test_non_balance_files_pass_silently(path: str) -> None:
+    event = json.dumps({"tool_name": "Write", "tool_input": {"file_path": path}, "cwd": ""})
+    out = subprocess.run([sys.executable, str(GUARD)], input=event, capture_output=True, text=True)
+    assert out.returncode == 0 and out.stdout == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push --force origin feat/x",
+        "git push origin main",
+        "git reset --hard HEAD~1",
+        "Get-Content .env",
+        "gc ./.env",
+        "Remove-Item -Recurse -Force .",
+        "Remove-Item src -Recurse",
+        "Remove-Item -Recurse -Force ./",
+        "Remove-Item -Recurse -Force .\\",
+        "Remove-Item -Recurse -Force C:\\",
+        "rm -r *",
+        'git commit -m "x" -m "Co-Authored-By: Claude <noreply@anthropic.com>"',
+    ],
+)
+def test_powershell_blocked(command: str) -> None:
+    assert verdict("PowerShell", command=command) == 2
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git status",
+        "git push origin feat/x",
+        "Get-Content .env.example",
+        "Remove-Item -Recurse -Force runs/old-run",
+        "Remove-Item -Recurse -Force runs/x; Get-ChildItem .",
+        "Get-ChildItem src",
+    ],
+)
+def test_powershell_allowed(command: str) -> None:
+    assert verdict("PowerShell", command=command) == 0

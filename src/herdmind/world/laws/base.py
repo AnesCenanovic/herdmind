@@ -17,3 +17,8 @@ class Law:
 
 def pct(p: float) -> str:
     return f"{p:.0%}"
+
+
+def cells(n: int) -> str:
+    """``1 cell`` / ``2 cells``, so briefings follow the configured radius."""
+    return f"{n} cell" if n == 1 else f"{n} cells"

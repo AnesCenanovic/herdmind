@@ -1,0 +1,28 @@
+# pack-hunters with two law changes and the same numbers, so a sweep isolates the laws
+# (BAL-003, BAL-005): every wolf in the pack eats from a kill, and sheep sharing a grassy
+# cell are served in random order instead of oldest first.
+name: pack-share
+description: Pack-hunters where the whole pack shares each kill and grazing order is random.
+steps: 100
+seed: 0
+world_seed: 0
+
+species:
+  sheep:
+    count: 50
+    start_energy: 12
+    disease_chance: 0.01
+  wolf:
+    count: 10
+    start_energy: 25
+    speed: 2
+    energy_gain: 20
+    predation_success: 0.7
+
+laws:
+  predation: pack_share   # pack, but energy_gain is split evenly over the wolves in pack_radius
+  pack_size: 2
+  breeding: needs_mate
+  disease: contagious
+  metabolism: movement
+  grazing: random_order   # acting_order (oldest sheep first) | random_order

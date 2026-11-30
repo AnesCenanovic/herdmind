@@ -1,44 +1,66 @@
-"""Predation: what happens when a wolf ends its move on a sheep's cell.
+"""Predation: what happens when a wolf and a sheep share a cell after the moves.
 
-``apply(world, wolf, prey) -> bool``: True if the sheep dies.
+``apply(world, wolf, prey) -> tuple[Animal, ...]``: the wolves that eat the sheep;
+empty if it survives. The world splits the wolf ``energy_gain`` evenly among them.
 """
 
 from __future__ import annotations
 
-from herdmind.world.laws.base import Law, pct
-from herdmind.world.perception import count_near
+from herdmind.world.laws.base import Law, cells, pct
+from herdmind.world.perception import animals_near
 
 
-def _always_kill(world, wolf, prey) -> bool:
-    return True
+def _always_kill(world, wolf, prey) -> tuple:
+    return (wolf,)
 
 
-def _chance(world, wolf, prey) -> bool:
-    return world.rng.random() < world.traits("wolf").predation_success
+def _chance(world, wolf, prey) -> tuple:
+    return (wolf,) if world.rng.random() < world.traits("wolf").predation_success else ()
 
 
-def _pack(world, wolf, prey) -> bool:
-    wolves = count_near(world, "wolf", prey.x, prey.y, radius=1)
-    return wolves >= world.spec.laws.pack_size and _chance(world, wolf, prey)
+def _pack_members(world, prey) -> list:
+    return animals_near(world, "wolf", prey.x, prey.y, radius=world.spec.laws.pack_radius)
+
+
+def _pack(world, wolf, prey) -> tuple:
+    if len(_pack_members(world, prey)) < world.spec.laws.pack_size:
+        return ()
+    return _chance(world, wolf, prey)
+
+
+def _pack_share(world, wolf, prey) -> tuple:
+    """Like ``pack``, but every wolf that counted toward the pack eats; the killer first."""
+    pack = _pack_members(world, prey)
+    if len(pack) < world.spec.laws.pack_size or not _chance(world, wolf, prey):
+        return ()
+    return (wolf, *(o for o in pack if o is not wolf))
+
+
+# Kills happen wherever the two share a cell after moving, whoever moved onto whom.
+_MEET = "A wolf that ends a step on the same cell as a sheep "
+
+
+def _pack_text(s) -> str:
+    return (
+        _MEET + f"can only kill it when at least {s.laws.pack_size} wolves are within "
+        f"{cells(s.laws.pack_radius)} of the sheep, and then succeeds "
+        f"{pct(s.species.wolf.predation_success)} of the time."
+    )
 
 
 KINDS = {
-    "always_kill": Law(
-        _always_kill, lambda s: "A wolf that moves onto a sheep's cell always kills and eats it."
-    ),
+    "always_kill": Law(_always_kill, lambda s: _MEET + "always kills and eats it."),
     "chance": Law(
         _chance,
-        lambda s: (
-            "A wolf that moves onto a sheep's cell kills and eats it "
-            f"{pct(s.species.wolf.predation_success)} of the time."
-        ),
+        lambda s: _MEET + f"kills and eats it {pct(s.species.wolf.predation_success)} of the time.",
     ),
-    "pack": Law(
-        _pack,
+    "pack": Law(_pack, _pack_text),
+    "pack_share": Law(
+        _pack_share,
         lambda s: (
-            "A wolf that moves onto a sheep's cell can only kill it when at least "
-            f"{s.laws.pack_size} wolves are within 1 cell of the sheep, and then succeeds "
-            f"{pct(s.species.wolf.predation_success)} of the time."
+            _pack_text(s) + f" The {s.species.wolf.energy_gain} energy of the kill is split "
+            f"evenly among all wolves within {cells(s.laws.pack_radius)} of the sheep; "
+            "the wolf on the sheep's cell gets any remainder."
         ),
     ),
 }

@@ -5,11 +5,12 @@ Claude reads this file at the start of every session. To change a rule, edit thi
 ## What we are building
 
 A predator–prey simulation (wolves and sheep on a grid) where each animal's
-decisions come from a **decision model**. Three interchangeable "brains":
+decisions come from a **decision model**. Four interchangeable "brains":
 
-1. `rules`   — hand-written baseline
-2. `jev`     — hosted Jev via OpenRouter (the teacher)
-3. `decider` — local Mapika Decider 2B, LoRA-distilled from Jev logs (the student)
+1. `random`  — uniform over the offered options: what the world does with no intelligence
+2. `rules`   — hand-written baseline
+3. `jev`     — hosted Jev via OpenRouter (the teacher; not built yet)
+4. `decider` — local Mapika Decider 2B, LoRA-distilled from Jev logs (the student; not built yet)
 
 The research question: does the distilled local model preserve behaviour
 (population cycles, herding, pack hunting) and calibration at a fraction of
@@ -21,12 +22,19 @@ Add folders as the code needs them; keep new code under `src/herdmind/`.
 
 ```
 src/herdmind/
-  world/      # Mesa model, agents, scenarios
+  world/      # Mesa model, agents, laws/, spec, ledger + run logs, patch, sweep
   encoding/   # state -> Question (perceptions + runtime options)
-  brains/     # Brain protocol + rules / jev / decider
+  brains/     # Brain protocol, registry + one module per brain
   eval/       # metrics
-  common/     # seeding, config loading, logging
-configs/      # one YAML per experiment; experiments are configs, not code
+  distill/    # LoRA distillation dataset + training
+  plots/      # figures and run replays, built only from run folders
+  common/     # seeding, config loading, run folders
+configs/      # one YAML per world (the current patch); experiments are configs, not code
+  brains/     # <brain>/<profile>.yaml — brain numbers
+  balance/    # patch.yaml — current patch version
+  figures/, train/
+  local/      # gitignored personal overrides and sweep variants
+docs/         # research write-ups, balance log, patch notes, run log
 scripts/      # thin CLI entry points only (no logic)
 tests/        # mirrors src/ layout
 ```
@@ -38,7 +46,8 @@ tests/        # mirrors src/ layout
 - `brains/base.py` — the `Brain` protocol and `Decision` result; all brains
   return the same type.
 - `encoding/question.py` — the `Question` (state text + options) passed to brains.
-- `eval/metrics.py` — the only place ECE/Brier/KL etc. are defined.
+- `eval/metrics.py` — the only place decision metrics (ECE/Brier/KL etc.) are defined;
+  world/emergence metrics live in `eval/` too, never in scripts or notebooks.
 
 ## Brain contract
 
@@ -73,11 +82,18 @@ class Brain(Protocol):
 - A brain returns probabilities, never an action. The world samples.
 - Shuffling and un-shuffling happen in `encoding/`, not in brains.
 - A missing probability for an option is an error, not a silent zero.
+- **Logic in code, numbers in config.** Numbers that shape a brain's policy
+  (weights, distances, timeouts, retries) live in
+  `configs/brains/<brain>/<profile>.yaml`, loaded into that brain's own frozen
+  params dataclass; never as constants in brain code. World YAMLs pick brain +
+  profile (`sheep: {brain: rules, profile: default}`; plain `sheep: rules`
+  means `default`). Each run's `meta.json` records profile, params and hash.
 
 ## Metrics
 
-All metrics live in `eval/metrics.py`; scripts and notebooks import them,
-never reimplement them.
+Decision metrics live in `eval/metrics.py`, world/emergence metrics in `eval/`;
+scripts and notebooks import them, never reimplement them. `world/sweep.py` only
+reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
 
 | Metric | Definition |
 |---|---|
@@ -108,14 +124,38 @@ never reimplement them.
   unseeded `torch`. Use a `numpy.random.Generator` from `common/seeding.py`.
   A world has two: `world_seed` (starting layout) and `seed` (everything after).
 - **Worlds are declared, not coded:** one YAML per world (`world/spec.py`).
-- **No network outside `brains/jev.py`.** Tests never call the real API.
+- **No network outside `brains/jev.py`**, except downloading pinned model
+  weights in `distill/` (a fixed Hub `revision`, never a branch). Tests never
+  call the real API or download weights.
 - **Secrets** come from environment variables / `.env`. Never write a key into
   code, configs, logs, notebooks or commit messages.
 - **Pin model versions** (e.g. `jev-1.13.0`) so a run can be reproduced.
 
+## Balance and runs
+
+- **Balance is never decided in an everyday session.** World numbers (traits, laws,
+  grid, counts in `configs/*.yaml`), law code in `world/laws/`, `configs/balance/`,
+  `docs/balance-log.md` and `docs/patch-notes.md` belong to a balance session: either a
+  fresh conversation started with `/balance`, or an **isolated balance subagent** that an
+  everyday session starts when the user asks (Agent tool with `isolation: "worktree"`,
+  told to read and follow `.claude/skills/balance/SKILL.md`). The everyday session never
+  edits those files itself. If asked to change them without asking for a subagent, stop
+  and reply: *"Balance changes happen in a balance session: start a fresh conversation
+  and type `/balance`, or ask me for a balance subagent."* The guard hook asks the user
+  before any Edit/Write to those files; it cannot tell sessions apart or see shell
+  writes, so the rule is yours to keep.
+- The world YAMLs are the current patch; `configs/balance/patch.yaml` names its version
+  and every run's `meta.json` records `patch: {version, overrides}`. Personal overrides
+  go in the gitignored `configs/local/overrides.yaml` (keyed by world name). Runs use the
+  current patch unless told otherwise: overrides apply only with `--local` (or a named
+  `--variant`), and a run with overrides is not a current-patch run.
+- Runs and sweeps go through the `runner` agent, which appends to the committed
+  `docs/run-log.md`; run folders stay local.
+
 ## Code style
 
-- Python via `uv` (`uv sync`, `uv run pytest`, `uv run ruff`); version is set in `pyproject.toml`.
+- Python via `uv` (`uv sync`, `uv run pytest`, `uv run ruff`); the Python version is pinned in
+  `.python-version` (3.12). Hooks run through `uv`, so `uv` must be on PATH.
 - `ruff format` + `ruff check` (run by hook). Type hints on public functions;
   `from __future__ import annotations`.
 - Docstrings on public functions and modules; explain *why*, not what.

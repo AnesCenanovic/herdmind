@@ -1,1 +1,1 @@
-"""Shared helpers: seeding, config loading, logging."""
+"""Shared helpers: seeding, config loading, run folders."""

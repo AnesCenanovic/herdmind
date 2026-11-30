@@ -23,3 +23,12 @@ def test_start_run_writes_snapshot(tmp_path):
     assert isinstance(meta["dirty"], bool)
     assert meta["seed"] == 7 and "mesa" in meta["versions"] and meta["commit"]
     assert (run / "config.yaml").exists()
+
+
+def test_start_run_records_patch_only_when_given(tmp_path):
+    spec = WorldSpec()
+    patch = {"version": "9.9.9", "overrides": {"grid": {"width": 30}}}
+    with_patch = start_run(spec, "a", 0, {}, tmp_path, patch=patch)
+    without = start_run(spec, "b", 0, {}, tmp_path)
+    assert json.loads((with_patch / "meta.json").read_text())["patch"] == patch
+    assert "patch" not in json.loads((without / "meta.json").read_text())
