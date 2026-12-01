@@ -12,10 +12,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+HERE = "here"  # direction of a sighting on the animal's own cell (distance 0)
+
 
 @dataclass(frozen=True)
 class Sighting:
-    """Nearest thing of one kind within vision, e.g. ``wolf 2 cells north``."""
+    """Nearest thing of one kind within vision, e.g. ``wolf 2 cells north`` or ``wolf here``."""
 
     kind: str
     distance: int
@@ -38,12 +40,16 @@ def render(p: Perception) -> str:
     if p.grass_here is not None:
         lines.append(f"grass here: {'yes' if p.grass_here else 'no'}")
     for s in p.sightings:
-        unit = "cell" if s.distance == 1 else "cells"
-        lines.append(f"{s.kind} {s.distance} {unit} {s.direction}")
+        if s.direction == HERE:
+            lines.append(f"{s.kind} {HERE}")
+        else:
+            unit = "cell" if s.distance == 1 else "cells"
+            lines.append(f"{s.kind} {s.distance} {unit} {s.direction}")
     return "\n".join(lines)
 
 
 _SIGHTING = re.compile(r"^(\w+) (\d+) cells? (north|south|east|west)$")
+_SIGHTING_HERE = re.compile(rf"^(\w+) {HERE}$")
 
 
 def parse(text: str) -> Perception:
@@ -58,6 +64,8 @@ def parse(text: str) -> Perception:
             grass = line.removeprefix("grass here: ") == "yes"
         elif m := _SIGHTING.match(line):
             sightings.append(Sighting(m[1], int(m[2]), m[3]))
+        elif m := _SIGHTING_HERE.match(line):
+            sightings.append(Sighting(m[1], 0, HERE))
         else:
             raise ValueError(f"unparseable perception line: {line!r}")
     return Perception(species, energy, grass, tuple(sightings))

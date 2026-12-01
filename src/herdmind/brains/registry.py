@@ -26,7 +26,7 @@ DEFAULT_PROFILE = "default"
 PROFILES_DIR = Path(__file__).parents[3] / "configs" / "brains"
 HASH_CHARS = 8  # enough to tell profiles apart in a run record
 
-# name -> (brain class, its params schema); jev and decider register here once they exist.
+# name -> (brain class, its params schema); decider registers here once it exists.
 # A brain with no numbers (e.g. a uniform baseline) registers ``(cls, None)``: it is built
 # as ``cls()``, needs no profile YAML, and records ``params: {}``.
 _BRAINS: dict[str, tuple[type, type | None]] = {
@@ -72,6 +72,19 @@ def make_brains(
     }
     built = {k: make_brain(*k, profiles_dir=profiles_dir) for k in set(keys.values())}
     return {species: built[k] for species, k in keys.items()}
+
+
+def brain_usage(brains: Mapping[str, Brain]) -> dict[str, dict[str, object]]:
+    """What the run's brains used, keyed ``<brain>/<profile>`` (a shared brain once).
+
+    Only brains that count something (requests, cost) report it; the rest are left out.
+    """
+    out = {}
+    for b in brains.values():
+        usage = getattr(b, "usage", None)
+        if usage is not None:
+            out[f"{b.name}/{getattr(b, 'profile', DEFAULT_PROFILE)}"] = dict(usage)
+    return out
 
 
 def brain_record(brain: Brain) -> dict[str, object]:

@@ -1,4 +1,4 @@
-"""Render a run folder as a replay: ``uv run python scripts/render_run.py runs/<run>``."""
+"""Render a run as a replay: ``uv run python scripts/render_run.py runs/<batch>/<run>``."""
 
 from __future__ import annotations
 

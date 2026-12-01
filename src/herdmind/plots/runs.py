@@ -1,24 +1,24 @@
 """Read finished run folders for plotting.
 
 Figures read runs only through this module, never a live model, so a figure can
-always be rebuilt from ``runs/`` alone.
+always be rebuilt from ``runs/`` alone. ``runs_dir`` may be one batch folder or
+``runs/`` itself (every batch in it); see ``docs/runs.md`` for the layout.
 """
 
 from __future__ import annotations
 
-import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from omegaconf import OmegaConf
 
+from herdmind.common.run import COMPLETE, META_FILE, read_meta
 from herdmind.world.ledger import LEDGER_FILE, BoardState, read_ledger
 
 logger = logging.getLogger(__name__)
 
-META_FILE = "meta.json"
 CONFIG_FILE = "config.yaml"
 
 
@@ -27,7 +27,11 @@ class RunData:
     """What a figure may know about one run."""
 
     path: Path
-    name: str  # world name from config.yaml; runs with the same name are seeds of one world
+    name: str  # world name from config.yaml
+    # Runs with the same group are seeds of one setup in one batch: ``<batch>/<run name
+    # without its seed>``. The batch is part of it, so a rerun of the same setup in
+    # another batch never doubles the seeds. Older folders fall back to the config name.
+    group: str
     seed: int
     commit: str
     dirty: bool
@@ -46,11 +50,16 @@ def load_run(run_dir: str | Path) -> RunData:
         FileNotFoundError: If the folder lacks ``meta.json``, ``config.yaml`` or the ledger.
     """
     run_dir = Path(run_dir)
-    meta = json.loads((run_dir / META_FILE).read_text(encoding="utf-8"))
+    meta = read_meta(run_dir)
     cfg = OmegaConf.load(run_dir / CONFIG_FILE)
     return RunData(
         path=run_dir,
         name=str(cfg.name),
+        group=(
+            f"{run_dir.parent.name}/{meta['run'].rsplit('_', 1)[0]}"
+            if "run" in meta
+            else str(cfg.name)
+        ),
         seed=int(meta["seed"]),
         commit=str(meta["commit"]),
         dirty=bool(meta["dirty"]),
@@ -58,22 +67,35 @@ def load_run(run_dir: str | Path) -> RunData:
     )
 
 
+def _run_dirs(runs_dir: Path) -> Iterator[Path]:
+    """Run folders in ``runs_dir`` and one level down (batches), in name order."""
+    for path in sorted(p for p in runs_dir.iterdir() if p.is_dir()):
+        if is_run_dir(path):
+            yield path
+        else:
+            yield from (p for p in sorted(path.iterdir()) if p.is_dir() and is_run_dir(p))
+
+
 def find_runs(runs_dir: str | Path, names: Sequence[str] = ()) -> list[RunData]:
-    """Load every run folder directly under ``runs_dir``, sorted by folder name.
+    """Load every finished run in ``runs_dir`` (a batch, or ``runs/`` with its batches).
 
     Args:
-        runs_dir: Parent folder of the run folders.
-        names: Keep only runs of these worlds; empty keeps all.
+        runs_dir: A batch folder, or the parent of batch folders.
+        names: Keep only runs whose world name, group, or group without its batch
+            (``micro_rules_100st``) is listed; empty keeps all.
 
     Returns:
-        The loaded runs; empty if none match.
+        The loaded runs; empty if none match. Runs that did not finish are skipped.
     """
     runs = []
-    for path in sorted(Path(runs_dir).iterdir()):
-        if not path.is_dir() or not is_run_dir(path):
+    for path in _run_dirs(Path(runs_dir)):
+        status = read_meta(path)["status"]
+        if status != COMPLETE:
+            logger.warning("%s is %s, not complete (crash or Ctrl-C); skipped", path, status)
             continue
         run = load_run(path)
-        if names and run.name not in names:
+        keys = {run.name, run.group, run.group.rsplit("/", 1)[-1]}
+        if names and not keys & set(names):
             continue
         if run.dirty:
             logger.warning("%s ran from uncommitted code; its commit hash is not the code", path)
@@ -82,8 +104,8 @@ def find_runs(runs_dir: str | Path, names: Sequence[str] = ()) -> list[RunData]:
 
 
 def group_by_name(runs: Sequence[RunData]) -> dict[str, list[RunData]]:
-    """Group runs into worlds (same name, different seeds), keeping input order."""
+    """Group runs into setups (same group, different seeds), keeping input order."""
     groups: dict[str, list[RunData]] = {}
     for run in runs:
-        groups.setdefault(run.name, []).append(run)
+        groups.setdefault(run.group, []).append(run)
     return groups

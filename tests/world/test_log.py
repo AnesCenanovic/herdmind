@@ -5,6 +5,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from herdmind.world.log import (
+    BRIEFINGS_FILE,
     DECISION_SCHEMA,
     DECISIONS_FILE,
     DecisionRecord,
@@ -23,7 +24,6 @@ def _record(step: int) -> DecisionRecord:
         brain="rules",
         model_version="rules-0.2.0",
         state_text="wolf 2 cells north",
-        briefing="You are a sheep.",
         options=("stay", "move north"),
         probs=(0.25, 0.75),
         chosen="move north",
@@ -33,6 +33,7 @@ def _record(step: int) -> DecisionRecord:
 
 
 def _write_log(run_dir, steps: int) -> None:
+    (run_dir / BRIEFINGS_FILE).write_text(json.dumps({"sheep": "You are a sheep."}))
     with RunLog(run_dir) as log:
         for step in range(steps):
             log.decision(_record(step))
@@ -45,8 +46,10 @@ def test_export_keeps_every_field_and_adds_run_ids(tmp_path):
     assert table.to_pylist() == [
         {
             "world": "micro",
+            "variant": "",
             "world_seed": 1,
             "seed": 2,
+            "batch": tmp_path.parent.name,
             "run": tmp_path.name,
             "step": 0,
             "agent_id": 7,
@@ -87,7 +90,10 @@ def test_export_drops_the_cut_off_last_line_of_a_killed_run(tmp_path):
 
 def test_schema_is_the_run_ids_plus_every_record_field():
     fields = [f.name for f in dataclasses.fields(DecisionRecord)]
-    assert DECISION_SCHEMA.names == ["world", "world_seed", "seed", "run", *fields]
+    ids = ["world", "variant", "world_seed", "seed", "batch", "run"]
+    # briefing is added at export from briefings.json, right after the state it goes with
+    at = fields.index("state_text") + 1
+    assert DECISION_SCHEMA.names == [*ids, *fields[:at], "briefing", *fields[at:]]
 
 
 def test_export_fails_on_a_damaged_line_in_the_middle(tmp_path):

@@ -232,3 +232,6 @@ runs/
 .vscode/
 # herdmind: personal balance overrides (configs/local/overrides.yaml), never committed
 configs/local/
+
+# Claude Code: agent worktrees (untracked dirs would mark every run dirty)
+.claude/worktrees/

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from herdmind.brains.base import Decision
 from herdmind.encoding.actions import Action, from_label
 from herdmind.encoding.question import Question
-from herdmind.encoding.state import Perception, parse
+from herdmind.encoding.state import HERE, Perception, parse
 
 _AWAY = {"north": "south", "south": "north", "east": "west", "west": "east"}
 
@@ -42,22 +42,30 @@ class RulesParams:
 
 
 def _weights(p: Perception, actions: Sequence[Action], cfg: RulesParams) -> list[float]:
-    target, reach, eat = None, None, cfg.low_weight  # reach None: any distance toward target
+    # favoured: move directions the heuristic prefers; reach None: any distance that way.
+    favoured: set[str] = set()
+    reach, eat, stay = None, cfg.low_weight, cfg.mid_weight
     if p.species == "sheep":
         wolf, grass = p.nearest("wolf"), p.nearest("grass")
         if wolf and wolf.distance <= cfg.flee_distance:
-            target = _AWAY[wolf.direction]
+            # A wolf on this very cell: every move gets away from it.
+            favoured = set(_AWAY) if wolf.direction == HERE else {_AWAY[wolf.direction]}
         elif p.grass_here and p.energy < cfg.hungry_energy:
             eat = cfg.high_weight
         elif grass:
-            target, reach = grass.direction, grass.distance
+            favoured, reach = {grass.direction}, grass.distance
     elif prey := p.nearest("sheep"):
-        target, reach = prey.direction, prey.distance
+        if prey.direction == HERE:
+            stay = cfg.high_weight  # it survived on this cell; staying keeps the wolf on it
+        else:
+            favoured, reach = {prey.direction}, prey.distance
     out = []
     for a in actions:
         if a.kind == "eat":
             out.append(eat)
-        elif a.direction == target and (reach is None or a.distance <= reach):
+        elif a.kind == "stay":
+            out.append(stay)
+        elif a.direction in favoured and (reach is None or a.distance <= reach):
             out.append(cfg.high_weight)
         else:
             out.append(cfg.mid_weight)
@@ -68,7 +76,7 @@ class RulesBrain:
     """Sheep flee close wolves, eat when hungry, else head for grass; wolves chase."""
 
     name: str = "rules"
-    model_version: str = "rules-0.2.0"
+    model_version: str = "rules-0.3.0"  # 0.3: reacts to animals on its own cell
 
     def __init__(self, params: RulesParams, profile: str) -> None:
         """Build from a loaded profile; ``profile`` is its name, kept for the run record."""

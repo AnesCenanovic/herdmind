@@ -24,6 +24,7 @@ from typing import Any
 
 import requests
 from dotenv import load_dotenv
+from requests.adapters import HTTPAdapter
 
 from herdmind.brains.base import Decision
 from herdmind.encoding.question import Question
@@ -119,13 +120,19 @@ def probs_from(
 def http_backend(p: JevParams) -> Backend:
     """POST to the Decisions API with the key from the environment or ``.env``."""
     load_dotenv()
+    # One session reuses connections instead of a new TLS handshake per request, which
+    # would land in every Decision's latency_s. Pool sized to the parallel workers.
+    session = requests.Session()
+    adapter = HTTPAdapter(pool_maxsize=p.max_workers)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
 
     def post(body: dict[str, Any]) -> dict[str, Any]:
         key = os.environ.get(API_KEY_ENV)
         if not key:
             raise JevError(f"set {API_KEY_ENV} in the environment or .env")
         try:
-            resp = requests.post(
+            resp = session.post(
                 p.endpoint,
                 headers={"Authorization": f"Bearer {key}"},
                 json=body,
@@ -155,6 +162,8 @@ class JevBrain:
         self.model_version = params.model
         self._post = backend or http_backend(params)
         self._cache = REPO_ROOT / params.cache_dir
+        # Running totals for the run record (meta.json "usage"); cost in USD as Jev reports it.
+        self.usage = {"decisions": 0, "requests": 0, "cached": 0, "cost_usd": 0.0}
 
     def decide_batch(self, questions: Sequence[Question]) -> list[Decision]:
         # Identical requests (same perceptions, same option order) are asked once, so two
@@ -167,6 +176,10 @@ class JevBrain:
             done = dict(zip(bodies, answers, strict=True))
         cost = sum(c for _, c in done.values())
         hits = sum(d.cached for d, _ in done.values())
+        self.usage["decisions"] += len(questions)
+        self.usage["requests"] += len(done) - hits
+        self.usage["cached"] += hits
+        self.usage["cost_usd"] += cost
         logger.info(
             "jev: %d decisions, %d requests, %d cached, cost %.6f",
             len(questions),

@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from herdmind.common.config import load_config
-from herdmind.common.run import start_run
+from herdmind.common.run import FAILED, finish_run, run_name, start_run
 from herdmind.common.seeding import make_rng
 from herdmind.distill.dataset import DistillRow, load_rows
 from herdmind.world.experiment import run_experiment
@@ -245,55 +245,74 @@ def summarize(timings: StepTimings, warmup_steps: int) -> dict[str, Any]:
     return out
 
 
-def run_pilot(cfg: PilotConfig, runs_dir: str | Path = "runs") -> Path:
-    """Run the pilot and write ``pilot_report.json`` into a new run folder."""
+def run_pilot(cfg: PilotConfig, batch_dir: str | Path) -> Path:
+    """Run the pilot and write ``pilot_report.json`` into a new run folder in ``batch_dir``.
+
+    With no ``data_run`` the data world runs first, into the same batch. The pilot's
+    own run is named ``<name>_decider_<optimizer steps>st_s<seed>``.
+    """
     import torch
 
     rng = make_rng(cfg.seed)
     torch.manual_seed(cfg.seed)
-    data_run = cfg.data_run or str(run_experiment(load_config(cfg.world, WorldSpec), runs_dir))
+    data_run = cfg.data_run or str(run_experiment(load_config(cfg.world, WorldSpec), batch_dir))
     rows = load_rows(data_run, cfg.max_rows, rng)
     logger.info("pilot rows: %d from %s", len(rows), data_run)
 
     # Created before the model is touched, so a run that dies while loading
     # still leaves its config and seed behind.
     student = {"brain": "decider", "model_version": f"{cfg.model}@{cfg.revision}"}
-    run_dir = start_run(cfg, cfg.name, cfg.seed, {"student": student}, runs_dir)
-    cuda = torch.cuda.is_available()
-    device = torch.device("cuda" if cuda else "cpu")
-    model, items = _load_student(cfg, rows)
-    trainable = add_lora(model.lm, cfg.lora)
-    model.to(device).train()
-    if cuda:
-        torch.cuda.reset_peak_memory_stats()
-    batches = _batches(items, rows, cfg.batch_size, model.tok.pad_token_id, device, rng)
-    params = [p for p in model.parameters() if p.requires_grad]
-    timings = train_steps(model, params, batches, cfg, device)
-
-    env: dict[str, Any] = {"cuda": cuda}
-    if cuda:
-        props = torch.cuda.get_device_properties(0)
-        env.update(
-            gpu=props.name,
-            compute_capability=f"{props.major}.{props.minor}",
-            # True on a T4 even though bfloat16 is the slow path there.
-            bf16_supported=bool(torch.cuda.is_bf16_supported()),
-        )
-    report = {
-        "environment": env,
-        # Single GPU: the pilot never spreads the model over more than one.
-        "memory": {
-            "peak_allocated_gb": torch.cuda.max_memory_allocated() / BYTES_PER_GB if cuda else None
-        },
-        "data": {
-            "run": data_run,
-            "rows": len(rows),
-            "prompt_tokens_max": max(len(it["ids"]) for it in items),
-        },
-        "model": {**student, "trainable_params": trainable},
-        "training": summarize(timings, cfg.warmup_steps),
+    name = run_name(cfg.name, {"student": ("decider", "default")}, cfg.steps, cfg.seed, cfg.seed)
+    meta = {
+        "seed": cfg.seed,
+        "steps": cfg.steps,
+        "data_run": data_run,
+        "brains": {"student": student},
     }
-    (run_dir / REPORT_FILE).write_text(json.dumps(report, indent=2), encoding="utf-8")
+    run_dir = start_run(cfg, batch_dir, name, meta)
+    try:
+        cuda = torch.cuda.is_available()
+        device = torch.device("cuda" if cuda else "cpu")
+        model, items = _load_student(cfg, rows)
+        trainable = add_lora(model.lm, cfg.lora)
+        model.to(device).train()
+        if cuda:
+            torch.cuda.reset_peak_memory_stats()
+        batches = _batches(items, rows, cfg.batch_size, model.tok.pad_token_id, device, rng)
+        params = [p for p in model.parameters() if p.requires_grad]
+        timings = train_steps(model, params, batches, cfg, device)
+
+        env: dict[str, Any] = {"cuda": cuda}
+        if cuda:
+            props = torch.cuda.get_device_properties(0)
+            env.update(
+                gpu=props.name,
+                compute_capability=f"{props.major}.{props.minor}",
+                # True on a T4 even though bfloat16 is the slow path there.
+                bf16_supported=bool(torch.cuda.is_bf16_supported()),
+            )
+        report = {
+            "environment": env,
+            # Single GPU: the pilot never spreads the model over more than one.
+            "memory": {
+                "peak_allocated_gb": torch.cuda.max_memory_allocated() / BYTES_PER_GB
+                if cuda
+                else None
+            },
+            "data": {
+                "run": data_run,
+                "rows": len(rows),
+                "prompt_tokens_max": max(len(it["ids"]) for it in items),
+            },
+            "model": {**student, "trainable_params": trainable},
+            "training": summarize(timings, cfg.warmup_steps),
+        }
+        (run_dir / REPORT_FILE).write_text(json.dumps(report, indent=2), encoding="utf-8")
+    except BaseException:
+        finish_run(run_dir, FAILED)  # a crash, not a result: the report is missing
+        raise
+    # An OOM is a pilot result, not a crash, so the run still completes; its status says it.
+    finish_run(run_dir, steps_done=len(timings.step_seconds), training_status=timings.status)
     logger.info("pilot %s: %s", report["training"]["status"], run_dir / REPORT_FILE)
     return run_dir
 
