@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from herdmind.encoding.state import PLURAL
 from herdmind.world.laws import make_laws
 from herdmind.world.laws.base import cells, pct
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
-PLURAL = {"sheep": "sheep", "wolf": "wolves"}
 _FOOD = {"sheep": "grass", "wolf": "sheep"}
 
 
@@ -27,12 +27,28 @@ def _brain(spec: WorldSpec, species: str) -> str:
     return f"{c.brain} ({c.profile} profile)"
 
 
+def _grazing_fact(spec: WorldSpec) -> str:
+    """How sheep eat; the original sentence when grass is all-or-nothing and eating a choice."""
+    g = spec.grid
+    where = (
+        "Sheep eat the grass on the cell where they end each step, whether they moved or stayed"
+        if spec.laws.eat_on_arrival
+        else "Sheep eat grass on their own cell"
+    )
+    if g.max_bites == 1:
+        return f"{where}; eaten grass grows back after {g.grass_regrow_steps} steps."
+    return (
+        f"{where}. A cell holds up to {g.max_bites} bites of grass; each time a sheep eats "
+        f"it takes one bite, and a cell short of bites grows one back every "
+        f"{g.grass_regrow_steps} steps."
+    )
+
+
 def _world_facts(spec: WorldSpec) -> list[str]:
     g = spec.grid
     return [
         f"The world is a {g.width} by {g.height} grid whose edges wrap around.",
-        f"Sheep eat grass on their own cell; eaten grass grows back after "
-        f"{g.grass_regrow_steps} steps.",
+        _grazing_fact(spec),
         "An animal whose energy reaches 0 dies.",
         "Each step, all animals move at once; then sheep eat, then wolves hunt.",
         'Distances "within N cells" include the diagonal cells.',

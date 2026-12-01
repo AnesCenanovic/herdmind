@@ -14,7 +14,7 @@ from herdmind.world.sweep import aggregate, run_summary, run_sweep, sweep_report
 def _board(step: int, sheep: int, wolves: int) -> str:
     animals = [AnimalState(i, "sheep", 0, 0, 5) for i in range(sheep)]
     animals += [AnimalState(100 + i, "wolf", 0, 0, 5) for i in range(wolves)]
-    return BoardState(step, ((0,),), tuple(animals)).to_json()
+    return BoardState(step, ((0,),), tuple(animals), ((1,),)).to_json()
 
 
 def test_run_summary_counts_by_hand(tmp_path) -> None:

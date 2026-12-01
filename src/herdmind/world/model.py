@@ -38,7 +38,10 @@ class WorldModel(mesa.Model):
         super().__init__(rng=self.rng)
         self.spec, self.brains, self.log = spec, brains, log
         self.laws = make_laws(spec.laws)
-        self.actions = {s: actions_for(s, spec.species.of(s).speed) for s in SPECIES}
+        self.actions = {
+            s: actions_for(s, spec.species.of(s).speed, eat_option=not spec.laws.eat_on_arrival)
+            for s in SPECIES
+        }
         self.briefings = {s: briefing(spec, s) for s in SPECIES}
         self.step_no = 0
         self._lay_out(make_rng(spec.world_seed))
@@ -46,11 +49,11 @@ class WorldModel(mesa.Model):
 
     def _lay_out(self, rng: np.random.Generator) -> None:
         g = self.spec.grid
-        self.grass = rng.random((g.height, g.width)) < g.grass_fraction
-        # Bare cells start mid-regrowth, otherwise they would stay barren forever.
-        self.regrow = np.where(
-            self.grass, 0, rng.integers(1, g.grass_regrow_steps + 1, self.grass.shape)
-        )
+        grassy = rng.random((g.height, g.width)) < g.grass_fraction
+        self.bites = np.where(grassy, g.max_bites, 0)  # grass left on each cell
+        # Steps until the next bite grows; 0 means full. Bare cells start mid-regrowth,
+        # otherwise they would stay barren forever.
+        self.regrow = np.where(grassy, 0, rng.integers(1, g.grass_regrow_steps + 1, grassy.shape))
         for s in SPECIES:
             t = self.traits(s)
             for _ in range(t.count):
@@ -92,7 +95,7 @@ class WorldModel(mesa.Model):
         grazers = [
             a
             for a, action in zip(acting, chosen, strict=True)
-            if a.species == "sheep" and action.kind == "eat"
+            if a.species == "sheep" and (self.spec.laws.eat_on_arrival or action.kind == "eat")
         ]
         for a in self.laws["grazing"].apply(self, grazers):
             self._graze(a)
@@ -100,9 +103,7 @@ class WorldModel(mesa.Model):
         for i in self.rng.permutation(len(wolves)):
             self._hunt(wolves[i])
         self._upkeep()
-        growing = self.regrow > 0
-        self.regrow[growing] -= 1
-        self.grass |= growing & (self.regrow == 0)
+        self._regrow()
         self._write_board()
         if self.log:
             self.log.flush()
@@ -124,10 +125,21 @@ class WorldModel(mesa.Model):
         a.moved = action.distance
 
     def _graze(self, a: Animal) -> None:
-        if self.grass[a.y, a.x]:
-            self.grass[a.y, a.x] = False
-            self.regrow[a.y, a.x] = self.spec.grid.grass_regrow_steps
+        """Take one bite. A full cell starts regrowing; a regrowing one keeps its timer."""
+        if self.bites[a.y, a.x]:
+            if self.regrow[a.y, a.x] == 0:
+                self.regrow[a.y, a.x] = self.spec.grid.grass_regrow_steps
+            self.bites[a.y, a.x] -= 1
             a.energy += self.traits("sheep").energy_gain
+
+    def _regrow(self) -> None:
+        """Every cell short of bites grows one back per ``grass_regrow_steps``."""
+        g = self.spec.grid
+        growing = self.regrow > 0
+        self.regrow[growing] -= 1
+        grown = growing & (self.regrow == 0)
+        self.bites[grown] += 1
+        self.regrow[grown & (self.bites < g.max_bites)] = g.grass_regrow_steps  # the next bite
 
     def _hunt(self, wolf: Animal) -> None:
         """A wolf sharing a cell with sheep tries one of them; the predation law decides.

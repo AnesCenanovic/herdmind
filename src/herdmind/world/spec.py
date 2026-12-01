@@ -24,11 +24,12 @@ class GridParams:
     width: int = 20
     height: int = 20
     grass_fraction: float = 0.5  # share of cells with grass at the start
-    grass_regrow_steps: int = 10
+    grass_regrow_steps: int = 10  # steps for a cell to grow back one bite
+    max_bites: int = 1  # bites a full cell holds; each eat takes one (1 = all-or-nothing)
 
     def __post_init__(self) -> None:
-        if self.width < 1 or self.height < 1 or self.grass_regrow_steps < 1:
-            raise ValueError("width, height and grass_regrow_steps must be at least 1")
+        if min(self.width, self.height, self.grass_regrow_steps, self.max_bites) < 1:
+            raise ValueError("width, height, grass_regrow_steps and max_bites must be at least 1")
         if not 0.0 <= self.grass_fraction <= 1.0:
             raise ValueError(f"grass_fraction must be in [0, 1], got {self.grass_fraction}")
 
@@ -96,6 +97,8 @@ class LawsConfig:
     metabolism: str = "flat"
     move_cost: int = 1  # metabolism: movement — extra energy per cell moved
     grazing: str = "acting_order"
+    # Sheep eat on the cell they end each step on, so there is no "eat" option.
+    eat_on_arrival: bool = False
 
     def __post_init__(self) -> None:
         if self.pack_size < 1:

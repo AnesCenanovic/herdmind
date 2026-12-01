@@ -32,6 +32,9 @@ variants of one question in one batch. Never rename or move run folders.
 - Single run: `uv run python scripts/run_world.py <world.yaml> --batch <purpose>-<slug>
   --why "<reason>" [--local [--label <name>]]`.
 - Replay: `uv run python scripts/render_run.py runs/<batch>/<run>` writes `replay.html`.
+- World metrics for a batch (survival, cycles, cohesion, pack kills; mean ± std per
+  setup): `uv run python scripts/world_metrics.py runs/<batch>`. Report them when the
+  caller asks about behaviour; they are observed, never targets.
 - Figures for a batch: `uv run python scripts/make_figures.py configs/figures/default.yaml
   --runs-dir runs/<batch>` writes `runs/<batch>/figures/`.
 - Runs use the current balance patch unless the caller states otherwise. Pass
