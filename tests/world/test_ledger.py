@@ -13,7 +13,7 @@ def test_snapshot_matches_the_live_world_and_round_trips():
     assert {(a.agent_id, a.x, a.y, a.energy) for a in board.animals} == {
         (a.unique_id, a.x, a.y, a.energy) for a in w.animals()
     }
-    assert sum(row.count(GRASS) for row in board.grass) == int(w.grass.sum())
+    assert sum(row.count(GRASS) for row in board.grass) == int((w.bites > 0).sum())
     assert BoardState.from_json(board.to_json()) == board
 
 
@@ -27,3 +27,9 @@ def test_ledger_has_every_step_and_agrees_with_other_logs(tmp_path):
     for _ in range(5):
         replayed.step()
     assert ledger[-1] == replayed.board()  # same seeds, same board at the end
+
+
+def test_old_ledgers_without_bites_read_as_one_bite_where_regrow_is_zero():
+    old = '{"step": 3, "regrow": [[0, 4]], "animals": []}'
+    board = BoardState.from_json(old)
+    assert board.bites == ((1, 0),) and board.grass == ("#.",)

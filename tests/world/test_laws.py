@@ -51,7 +51,7 @@ def test_pack_needs_enough_wolves():
 def test_needs_mate_breeding():
     eager = SpeciesTraits(count=0, start_energy=10, breed_threshold=5, breed_chance=1.0)
     w = _world(LawsConfig(breeding="needs_mate"), sheep=eager)
-    w.grass[:] = False
+    w.bites[:] = 0
     lone = _place(w, "sheep", 0, 0)
     assert not w.laws["breeding"].apply(w, lone)
     _place(w, "sheep", 1, 0)
@@ -79,7 +79,7 @@ def test_pack_counts_wolves_where_they_end_up():
     """A wolf next to the sheep that walks away is no pack member, whatever the turn order."""
     for b_choice, survives in (("move east 1 cell", True), ("stay in place", False)):
         w = _world(LawsConfig(predation="pack", pack_size=2))
-        w.grass[:] = False
+        w.bites[:] = 0
         sheep = _place(w, "sheep", 5, 5)
         a, b = _place(w, "wolf", 5, 5, 20), _place(w, "wolf", 6, 6, 20)
         w.brains = dict.fromkeys(("sheep", "wolf"), ScriptedBrain({b.unique_id: b_choice}))
@@ -145,7 +145,7 @@ def test_existing_worlds_unchanged_by_new_laws():
             len(m.animals("sheep")),
             len(m.animals("wolf")),
             sum(a.energy for a in m.animals()),
-            int(m.grass.sum()),
+            int((m.bites > 0).sum()),
         )
         assert got == expected, world
 

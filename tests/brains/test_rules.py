@@ -129,3 +129,10 @@ def test_sheep_with_a_wolf_here_favours_every_move_and_wolf_with_prey_here_stays
         f"move {d} 1 cell" for d in ("north", "south", "east", "west")
     }
     assert wolf.options[int(np.argmax(w.probs))] == "stay in place"
+
+
+def test_hungry_sheep_on_grass_without_an_eat_option_heads_for_more_grass():
+    p = Perception("sheep", 5, 2, (Sighting("grass", 1, "west"),), grass_max=3)
+    q = encode(1, p, actions_for("sheep", 1, eat_option=False), "", np.random.default_rng(0))
+    (d,) = make_brain("rules").decide_batch([q])
+    assert q.options[int(np.argmax(d.probs))] == "move west 1 cell"

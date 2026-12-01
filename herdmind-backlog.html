@@ -226,7 +226,7 @@ input.who{width:110px}
   ],
   "id": "8",
   "label": "8",
-  "note": "Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions.",
+  "note": "Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). #32: perception adds 'sheep in sight: N' / 'wolves in sight: N' for both species, and 'grass here: k of n' when grid.max_bites > 1; no 'eat' option when laws.eat_on_arrival. Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions.",
   "order": 8,
   "status": "open",
   "title": "State → question encoding: perceptions only, 5–14 runtime options (4 × speed moves + stay, + eat for sheep), shuffle and map back",
@@ -331,7 +331,7 @@ input.who{width:110px}
   ],
   "id": "16",
   "label": "16",
-  "note": "In #17 (changes requested).",
+  "note": "In #17 (changes requested). #32 overlaps: eval/world.py (survival/coexistence, peak-gated predator lag, same-species cohesion and pack company vs random placement; scripts/world_metrics.py). Reconcile before either merges: #17's definitions (docs/research/emergence-metrics.md) stay canonical; #32's survive only where they add something, renamed so no two metrics share a name.",
   "order": 16,
   "status": "open",
   "title": "World + emergence metrics implemented and tested on synthetic trajectories (pop series, extinction, Lotka–Volterra fit, item 14's metrics)",
@@ -680,6 +680,20 @@ input.who{width:110px}
   "order": 41,
   "status": "done",
   "title": "Run naming convention: batches, run names and one copy of each fact per run folder",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "5"
+  ],
+  "id": "42",
+  "label": "42",
+  "note": "Closed by #32: grid.max_bites (default 1; each eat takes one bite, a cell regrows one bite per grass_regrow_steps) and laws.eat_on_arrival (default false; sheep eat where they end each step, no 'eat' option). Ledger stores bites (older ledgers derived); briefing follows both. Bit-identical at the defaults. Switching worlds onto them is balance work.",
+  "order": 42,
+  "status": "done",
+  "title": "World mechanics: partial grass (bites per cell) and move-and-eat, both off by default",
   "type": "code"
  }
 ]

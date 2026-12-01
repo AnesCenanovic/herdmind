@@ -50,8 +50,11 @@ def _weights(p: Perception, actions: Sequence[Action], cfg: RulesParams) -> list
         if wolf and wolf.distance <= cfg.flee_distance:
             # A wolf on this very cell: every move gets away from it.
             favoured = set(_AWAY) if wolf.direction == HERE else {_AWAY[wolf.direction]}
-        elif p.grass_here and p.energy < cfg.hungry_energy:
+        elif (
+            p.grass_here and p.energy < cfg.hungry_energy and any(a.kind == "eat" for a in actions)
+        ):
             eat = cfg.high_weight
+        # Without an "eat" option (sheep eat where they land) it heads for the next grass.
         elif grass:
             favoured, reach = {grass.direction}, grass.distance
     elif prey := p.nearest("sheep"):
@@ -76,7 +79,9 @@ class RulesBrain:
     """Sheep flee close wolves, eat when hungry, else head for grass; wolves chase."""
 
     name: str = "rules"
-    model_version: str = "rules-0.3.0"  # 0.3: reacts to animals on its own cell
+    # 0.3: reacts to animals on its own cell; 0.4: no dead "eat" branch without an eat
+    # option (same behaviour in every world that offers one).
+    model_version: str = "rules-0.4.0"
 
     def __init__(self, params: RulesParams, profile: str) -> None:
         """Build from a loaded profile; ``profile`` is its name, kept for the run record."""

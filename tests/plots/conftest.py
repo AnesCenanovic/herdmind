@@ -30,7 +30,7 @@ def write_run(batch_dir: Path, name: str, seed: int, counts: Sequence[tuple[int,
     for step, (n_sheep, n_wolf) in enumerate(counts):
         animals = [AnimalState(i, "sheep", 0, 0, 5) for i in range(n_sheep)]
         animals += [AnimalState(100 + i, "wolf", 0, 0, 5) for i in range(n_wolf)]
-        board = BoardState(step=step, regrow=((0,),), animals=tuple(animals))
+        board = BoardState(step=step, regrow=((0,),), animals=tuple(animals), bites=((1,),))
         lines.append(board.to_json())
     (run_dir / LEDGER_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8")
     finish_run(run_dir, steps_done=steps)
