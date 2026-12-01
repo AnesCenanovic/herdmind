@@ -31,10 +31,11 @@ SPECIES = ("sheep", "wolf")
 class FiguresConfig:
     """Which runs to read, which figures to build and where to write them."""
 
-    runs_dir: str = "runs"
-    # Inside runs_dir is safe: find_runs skips folders without meta.json + ledger.
-    out_dir: str = "runs/figures"
-    run_names: tuple[str, ...] = ()  # world names to include; empty = every run found
+    runs_dir: str = "runs"  # a batch folder, or runs/ for every batch
+    # Empty: <runs_dir>/figures, so a batch's figures sit next to its runs. Inside
+    # runs_dir is safe: find_runs skips folders without meta.json + ledger.
+    out_dir: str = ""
+    run_names: tuple[str, ...] = ()  # world names or run groups; empty = every run found
     figures: tuple[str, ...] = ("population",)
     min_seeds: int = 5  # fewer seeds per world than this is logged as a warning
     style: PlotStyle = field(default_factory=PlotStyle)
@@ -128,7 +129,7 @@ def make_figures(cfg: FiguresConfig) -> list[Path]:
         raise FileNotFoundError(f"no run folders in {cfg.runs_dir} matching {cfg.run_names}")
     _check_seeds(runs, cfg.min_seeds)
 
-    out_dir = Path(cfg.out_dir)
+    out_dir = Path(cfg.out_dir) if cfg.out_dir else Path(cfg.runs_dir) / "figures"
     written: list[Path] = []
     figures: dict[str, dict[str, list[str]]] = {}
     with plot_style(cfg.style):
@@ -139,7 +140,8 @@ def make_figures(cfg: FiguresConfig) -> list[Path]:
             # Per figure, so a later figure that reads only some runs stays traceable.
             figures[name] = {
                 "files": [p.name for p in files],
-                "runs": [r.path.name for r in runs],
+                # batch/run: a run name is unique only inside its batch
+                "runs": [f"{r.path.parent.name}/{r.path.name}" for r in runs],
             }
             logger.info("wrote %s", ", ".join(str(p) for p in files))
 
@@ -150,6 +152,7 @@ def make_figures(cfg: FiguresConfig) -> list[Path]:
             {
                 "path": r.path.as_posix(),
                 "name": r.name,
+                "group": r.group,
                 "seed": r.seed,
                 "commit": r.commit,
                 "dirty": r.dirty,

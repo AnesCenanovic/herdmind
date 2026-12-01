@@ -68,6 +68,12 @@ def test_make_figures_writes_files_and_manifest(runs_dir, tmp_path, caplog):
     assert "has 2 seeds" in caplog.text  # below the default min_seeds=5
 
 
+def test_figures_land_in_the_batch_by_default(runs_dir):
+    batch = next(runs_dir.iterdir())
+    make_figures(FiguresConfig(runs_dir=str(batch), style=FAST))
+    assert (batch / "figures" / MANIFEST_FILE).is_file()
+
+
 def test_make_figures_unknown_figure(runs_dir, tmp_path):
     cfg = FiguresConfig(runs_dir=str(runs_dir), out_dir=str(tmp_path), figures=("nope",))
     with pytest.raises(KeyError):

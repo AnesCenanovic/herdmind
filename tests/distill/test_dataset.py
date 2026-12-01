@@ -9,10 +9,11 @@ from herdmind.world.spec import WorldSpec
 
 
 def _write_run(run_dir, records, briefings=None):
+    briefings = {"sheep": "You are a sheep."} if briefings is None else briefings
     run_dir.mkdir()
     text = "".join(json.dumps(r) + "\n" for r in records)
     (run_dir / "decisions.jsonl").write_text(text, encoding="utf-8")
-    if briefings is not None:
+    if briefings:
         (run_dir / "briefings.json").write_text(json.dumps(briefings), encoding="utf-8")
     return run_dir
 
@@ -70,3 +71,10 @@ def test_missing_probability_is_an_error(tmp_path):
 def test_empty_run_is_an_error(tmp_path):
     with pytest.raises(ValueError, match="no decisions"):
         load_rows(_write_run(tmp_path / "run", []), limit=1, rng=make_rng(0))
+
+
+def test_cut_off_last_line_of_a_killed_run_is_dropped(tmp_path):
+    run = _write_run(tmp_path / "run", [_record()])
+    with (run / "decisions.jsonl").open("a", encoding="utf-8") as f:
+        f.write('{"species": "sh')  # the run died mid-write
+    assert len(load_rows(run, limit=10, rng=make_rng(0))) == 1

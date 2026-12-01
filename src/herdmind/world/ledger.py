@@ -32,9 +32,13 @@ class BoardState:
     """The whole board after ``step``. Grid rows are indexed by y (north at the top)."""
 
     step: int
-    grass: tuple[str, ...]  # one string per row: "#" grass, "." bare
     regrow: tuple[tuple[int, ...], ...]  # steps until a bare cell grows back; 0 = has grass
     animals: tuple[AnimalState, ...]  # living animals, sorted by id
+
+    @property
+    def grass(self) -> tuple[str, ...]:
+        """One string per row, "#" grass and "." bare; derived, so the ledger stores it once."""
+        return tuple("".join(GRASS if v == 0 else BARE for v in row) for row in self.regrow)
 
     def count(self, species: str) -> int:
         return sum(a.species == species for a in self.animals)
@@ -44,10 +48,9 @@ class BoardState:
 
     @classmethod
     def from_json(cls, line: str) -> BoardState:
-        d = json.loads(line)
+        d = json.loads(line)  # older ledgers also hold "grass"; it is the same as regrow == 0
         return cls(
             step=d["step"],
-            grass=tuple(d["grass"]),
             regrow=tuple(tuple(r) for r in d["regrow"]),
             animals=tuple(AnimalState(**a) for a in d["animals"]),
         )
@@ -57,7 +60,6 @@ def snapshot(world: WorldModel) -> BoardState:
     """Freeze the world as it is right now."""
     return BoardState(
         step=world.step_no,
-        grass=tuple("".join(GRASS if g else BARE for g in row) for row in world.grass),
         regrow=tuple(tuple(int(v) for v in row) for row in world.regrow),
         animals=tuple(
             AnimalState(a.unique_id, a.species, a.x, a.y, a.energy)

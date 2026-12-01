@@ -392,7 +392,7 @@ input.who{width:110px}
   ],
   "id": "19",
   "label": "19",
-  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs.",
+  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs. #31: runs land in dated batches with batch.json + summary.md (docs/runs.md), and meta.json records Jev requests, cache hits and cost per run.",
   "order": 19,
   "status": "open",
   "title": "Multi-seed experiment runner + system metrics (throughput, p50/p95 latency, $/1k decisions, cache hits)",
@@ -606,7 +606,7 @@ input.who{width:110px}
   ],
   "id": "34",
   "label": "34",
-  "note": "Closed by #12. `world/ledger.py`; the only population record (no separate populations file). ~420 KB per 100 steps on 20x20; may need a delta or binary format for big worlds.",
+  "note": "Closed by #12. `world/ledger.py`; the only population record (no separate populations file). ~420 KB per 100 steps on 20x20; may need a delta or binary format for big worlds. #31: grass is no longer stored, it is derived from the regrow timers.",
   "order": 34,
   "status": "done",
   "title": "World ledger: exact board (grass, regrow timers, every animal's position and energy) after every step, in `ledger.jsonl`, readable back as `BoardState`s for replays, UI and world metrics",
@@ -635,7 +635,7 @@ input.who{width:110px}
   ],
   "id": "39",
   "label": "39",
-  "note": "Initial research in #29 (docs/research/jev-cost.md): 718 tokens / $0.00003 per decision, ~$45 projected for items 23/24/27, wall time is the real constraint. Next: spend guard (max_cost_usd in the Jev profile) + cost line in meta.json, freeze-then-spend-once plan, item 23 target row count, optional compact-briefing draft (ask first: shared prompt text).",
+  "note": "Initial research in #29 (docs/research/jev-cost.md): 718 tokens / $0.00003 per decision, ~$45 projected for items 23/24/27, wall time is the real constraint. Next: spend guard (max_cost_usd in the Jev profile) + cost line in meta.json, freeze-then-spend-once plan, item 23 target row count, optional compact-briefing draft (ask first: shared prompt text). Partly done in #31: cost record per run (meta.json usage: decisions, requests, cached, cost_usd; summed in the sweep report). Spend guard still open.",
   "order": 39,
   "status": "open",
   "title": "Jev API calls + cost optimisation: spend guard and cost record per run, spend-once plan (freeze, keep cache, replay), dataset sized to training, compact briefing with the same facts",
@@ -653,6 +653,33 @@ input.who{width:110px}
   "order": 38,
   "status": "done",
   "title": "Balance sessions as isolated worktree subagents (started on request from an everyday session), law code in world/laws/ balance-owned",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [],
+  "id": "40",
+  "label": "40",
+  "note": "Closed by #31: same-cell perception (\"wolf here\", rules-0.3.0), worktrees gitignored (runs were always dirty), git from repo root, train-extra versions in meta.json, load_rows drops a cut-off last line, perception tests, jev_smoke via the Jev brain, one requests.Session.",
+  "order": 40,
+  "status": "done",
+  "title": "Whole-repo audit fixes: perception blind spot, run records, smoke script, small cleanups",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "19",
+   "37"
+  ],
+  "id": "41",
+  "label": "41",
+  "note": "Closed by #31: docs/runs.md. Batches runs/<yyyymmdd>-<purpose>-<slug>/ with batch.json + summary.md + figures/; runs <world>[~<variant>]_<brains>_<steps>st_s<seed>; meta.json status/times/usage; briefing stored once (briefings.json), parquet gains batch + variant; scripts take --batch/--why/--runs-dir. Open: docs/balance-log.md process notes still name old folders (balance session).",
+  "order": 41,
+  "status": "done",
+  "title": "Run naming convention: batches, run names and one copy of each fact per run folder",
   "type": "code"
  }
 ]

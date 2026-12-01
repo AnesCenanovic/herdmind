@@ -151,6 +151,11 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
   `--variant`), and a run with overrides is not a current-patch run.
 - Runs and sweeps go through the `runner` agent, which appends to the committed
   `docs/run-log.md`; run folders stay local.
+- **Run folders follow `docs/runs.md`:** every run lives in a batch
+  `runs/<yyyymmdd>-<purpose>-<slug>/` (purpose: smoke, balance, pilot, eval, distill)
+  and is named `<world>[~<variant>]_<brains>_<steps>st_s<seed>`. Names are built only
+  by `common/run.py`; scripts take `--batch <purpose>-<slug> --why "..."`. Each fact is
+  written once (e.g. the briefing lives in `briefings.json`, not on every decision).
 
 ## Code style
 

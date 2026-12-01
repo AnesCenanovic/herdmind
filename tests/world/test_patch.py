@@ -14,6 +14,7 @@ from herdmind.world.patch import (
     current_patch,
     load_overrides,
     merge_overrides,
+    variant_name,
 )
 from herdmind.world.spec import WorldSpec
 
@@ -55,7 +56,7 @@ def test_run_records_patch_and_overrides(tmp_path) -> None:
         "overrides": {},
     }
     tweak = {"species": {"wolf": {"speed": 2}}}
-    tweaked = run_experiment(WorldSpec(steps=1), tmp_path, overrides=tweak)
+    tweaked = run_experiment(WorldSpec(steps=1), tmp_path, overrides=tweak, variant="speed")
     assert json.loads((tweaked / "meta.json").read_text())["patch"]["overrides"] == tweak
     assert "speed: 2" in (tweaked / "config.yaml").read_text()
 
@@ -72,3 +73,15 @@ def test_runs_use_the_patch_unless_overrides_are_asked_for(tmp_path) -> None:
     assert chosen_overrides("micro", use_local=True, variant=variant, path=f) == {
         "species": {"wolf": {"speed": 3, "vision": 6}}  # variant wins over local
     }
+
+
+def test_variant_name_marks_exactly_the_runs_with_overrides() -> None:
+    tweak = {"grid": {"width": 30}}
+    assert variant_name(None, None, {}) == ""
+    assert variant_name(None, None, tweak) == "local"
+    assert variant_name(None, "configs/local/variants/flat.yaml", tweak) == "flat"
+    assert variant_name("wide", "flat.yaml", tweak) == "wide"
+    with pytest.raises(ValueError, match="no overrides"):
+        variant_name("wide", None, {})
+    with pytest.raises(ValueError, match="run name part"):
+        variant_name(None, "my_fix.yaml", tweak)

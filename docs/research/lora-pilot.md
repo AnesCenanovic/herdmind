@@ -13,7 +13,8 @@ is fast enough. Platform not formally picked; Kaggle has not been measured.**
    linear layer except the output head), with gradient checkpointing.
 3. Trains 60 optimizer steps at batch 8 against the logged distributions
    (KL loss; `labels: hard` switches to cross-entropy on the argmax).
-4. Writes `runs/pilot-lora-seed0-<time>/pilot_report.json`: median seconds per
+4. Writes `runs/<yyyymmdd>-distill-pilot-lora/pilot-lora_decider_60st_s0/pilot_report.json`
+   (the data run sits in the same batch; `docs/runs.md`): median seconds per
    step, seconds per 1,000 rows, peak GPU memory, the GPU, its compute capability
    and whether it reports bfloat16 support.
 

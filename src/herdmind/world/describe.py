@@ -3,23 +3,19 @@
 from __future__ import annotations
 
 from herdmind.world.laws import make_laws
-from herdmind.world.laws.base import pct
+from herdmind.world.laws.base import cells, pct
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
 PLURAL = {"sheep": "sheep", "wolf": "wolves"}
 _FOOD = {"sheep": "grass", "wolf": "sheep"}
 
 
-def _cells(n: int) -> str:
-    return f"{n} cell" if n == 1 else f"{n} cells"
-
-
 def describe_species(species: str, t: SpeciesTraits) -> list[str]:
     name = PLURAL[species].capitalize()
     return [
         f"{name} start with {t.start_energy} energy and burn {t.metabolism} energy per step.",
-        f"{name} move up to {_cells(t.speed)} per step in a straight line and see up to "
-        f"{_cells(t.vision)} away, counted along rows and columns.",
+        f"{name} move up to {cells(t.speed)} per step in a straight line and see up to "
+        f"{cells(t.vision)} away, counted along rows and columns.",
         f"{name} gain {t.energy_gain} energy for each {_FOOD[species]} they eat.",
         f"{name} with at least {t.breed_threshold} energy breed with a "
         f"{pct(t.breed_chance)} chance per step.",

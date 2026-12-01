@@ -199,9 +199,8 @@ For item 9: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 402
 
 ## Open questions / TODO(verify)
 
-Run `scripts/jev_smoke.py` with a key (it now prints the full `probabilities`
-object; it is a manual script and the one place besides `brains/jev.py` that calls
-the network, never run by tests) and check:
+Run `scripts/jev_smoke.py` with a key (it asks one question through `brains/jev.py`,
+the only network code, and logs the full distribution; never run by tests) and check:
 
 First live check, 2026-11-28: a 2-step `micro` smoke run with Jev for both species
 (`runs/micro-seed0-20261128T214130057246Z`, 95 requests through `brains/jev.py`, 16 in
