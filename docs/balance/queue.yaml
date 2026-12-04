@@ -79,11 +79,12 @@ issues:
     status: fixed
     opened: "2026-11-28"
     closed: "2026-12-04"
-    patch: "1.0.0"
+    patch: "1.0.1"
     evidence: [balance-20261128-pack-grazing, 20261129-balance-patch-0-2-0]
     decision: >-
-      grazing random_order (grazers permuted with the run RNG) in pack-share from 0.1.1 and in micro and
-      herd from 1.0.0. The pack-hunters part ended with its retirement in 1.0.1; acting_order was deleted.
+      grazing random_order (grazers permuted with the run RNG): micro and herd fixed in 1.0.0 (pack-share
+      had it from 0.1.1). The rest, pack-hunters still on acting_order, ended with the retirement of the
+      pack worlds in 1.0.1, which also deleted acting_order.
 
   - id: BAL-006
     title: Eat-on-arrival and bites flood the world with food
