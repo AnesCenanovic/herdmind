@@ -12,6 +12,8 @@ or as an isolated balance subagent in its own git worktree. As a subagent:
   describes.
 - Always pass `--runs-dir` as an absolute path to the main checkout's `runs/` folder,
   so the runs survive the worktree's cleanup.
+- Work only inside the worktree folder you were given: every file you read to change,
+  edit or run from must be under it (the main checkout is someone else's work).
 - Commit to a `balance/<topic>` branch in the worktree, never to `main`, and report
   back what changed and the evidence.
 

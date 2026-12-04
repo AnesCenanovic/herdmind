@@ -139,8 +139,13 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
   `docs/balance/` (the queue and retired worlds), `docs/balance-log.md` (archive) and
   `docs/patch-notes.md` belong to a balance session: either a
   fresh conversation started with `/balance`, or an **isolated balance subagent** that an
-  everyday session starts when the user asks (Agent tool with `isolation: "worktree"`,
-  told to read and follow `.claude/skills/balance/SKILL.md`). The everyday session never
+  everyday session starts when the user asks, told to read and follow
+  `.claude/skills/balance/SKILL.md`. Give the subagent its own worktree by hand:
+  `git worktree add ../herdmind-balance-<topic> -b balance/<topic> <base branch>`, then
+  start it (Agent tool, no `isolation`) told to work only inside that folder, and remove
+  the worktree once its branch is pushed. Not `isolation: "worktree"`: on Windows it
+  fails when the editor opens the repo as `c:\` while git reports `C:/`, and it always
+  branches from `main`. The everyday session never
   edits those files itself. If asked to change them without asking for a subagent, stop
   and reply: *"Balance changes happen in a balance session: start a fresh conversation
   and type `/balance`, or ask me for a balance subagent."* The guard hook asks the user
