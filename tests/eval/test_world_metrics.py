@@ -108,10 +108,10 @@ def test_world_metrics_reports_the_lag_only_for_cycling_runs():
     cycling = [
         _counts_board(t, s, w) for t, (s, w) in enumerate(zip(sheep, [5, 1] * 3 + [5], strict=True))
     ]
-    m = world_metrics(cycling, [], micro_spec(), CFG)
+    m = world_metrics(cycling, [], 1, CFG)
     assert (m["sheep_peaks"], m["wolf_peaks"]) == (3, 2) and m["predator_lag"] >= 0
     flat_wolves = [_counts_board(t, s, 2) for t, s in enumerate(sheep)]
-    m = world_metrics(flat_wolves, [], micro_spec(), CFG)
+    m = world_metrics(flat_wolves, [], 1, CFG)
     assert m["wolf_peaks"] == 0 and math.isnan(m["predator_lag"]) and m["kills"] == 0
 
 
@@ -128,6 +128,13 @@ def test_run_metrics_reads_a_real_run_folder(tmp_path):
     eaten = sum(e.cause == "eaten" for e in read_events(run))
     assert m["coexistence_steps"] <= 30 and m["kills"] == eaten > 0
     assert "| sheep_cohesion |" in metrics_table([run]) and "| lv_r2 |" in metrics_table([run])
+    # A run from an older patch keeps fields today's spec dropped; its metrics still read.
+    config = run / "config.yaml"
+    old = config.read_text(encoding="utf-8").replace(
+        "    metabolism:", "    disease_chance: 0.0\n    metabolism:"
+    )
+    config.write_text(old, encoding="utf-8")
+    assert run_metrics(run, CFG)["kills"] == m["kills"]
 
 
 def _board(step: int, animals: list[AnimalState], size: int = 10) -> BoardState:

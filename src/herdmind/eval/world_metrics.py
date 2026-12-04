@@ -22,12 +22,13 @@ from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
+from omegaconf import OmegaConf
 
 from herdmind.common.config import CONFIGS_DIR, load_config
 from herdmind.world.ledger import AnimalState, BoardState, read_ledger
 from herdmind.world.log import EventRecord, read_events
 from herdmind.world.perception import wrap_delta
-from herdmind.world.spec import SPECIES, WorldSpec
+from herdmind.world.spec import SPECIES
 
 CONFIG_FILE = "config.yaml"  # written by common/run.py next to the ledger
 METRICS_FILE = CONFIGS_DIR / "metrics" / "world.yaml"
@@ -397,7 +398,7 @@ def pack_summary(
 def world_metrics(
     boards: Sequence[BoardState],
     events: Sequence[EventRecord],
-    spec: WorldSpec,
+    radius: int,
     cfg: WorldMetricsConfig,
 ) -> dict[str, float]:
     """Every world metric of one run, flat, so runs aggregate key by key.
@@ -405,7 +406,7 @@ def world_metrics(
     Args:
         boards: Every step's board (step 0 first).
         events: The run's births and deaths.
-        spec: The world the run used; gives the clustering radius.
+        radius: Clustering radius, the run's ``laws.pack_radius``.
         cfg: The metric definitions.
 
     Returns:
@@ -414,7 +415,6 @@ def world_metrics(
     """
     both = [b for b in boards if all(b.count(s) for s in SPECIES)]
     width, height = _grid(boards[0])
-    radius = spec.laws.pack_radius
     kills = pack_kills(boards, events, radius)
     out: dict[str, float] = {"radius": radius, "coexistence_steps": coexistence_steps(boards)}
     for s in SPECIES:
@@ -445,8 +445,9 @@ def world_metrics(
 
 def run_metrics(run_dir: str | Path, cfg: WorldMetricsConfig) -> dict[str, float]:
     """``world_metrics`` of one run folder, from its ledger, events and config."""
-    spec = load_config(Path(run_dir) / CONFIG_FILE, WorldSpec)
-    return world_metrics(read_ledger(run_dir), read_events(run_dir), spec, cfg)
+    # Raw YAML, not WorldSpec: a run from an older patch has fields today's spec dropped.
+    radius = int(OmegaConf.load(Path(run_dir) / CONFIG_FILE).laws.pack_radius)
+    return world_metrics(read_ledger(run_dir), read_events(run_dir), radius, cfg)
 
 
 def aggregate(rows: Sequence[Mapping[str, float]]) -> dict[str, tuple[float, float, int]]:
