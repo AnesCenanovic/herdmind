@@ -7,10 +7,10 @@ from dataclasses import replace
 import pytest
 
 from herdmind.brains.registry import make_brains
+from herdmind.common.config import MIN_SEEDS
 from herdmind.common.run import SUMMARY_FILE
 from herdmind.plots.replay import REPLAY_FILE
 from herdmind.world.catalogue import run_setup, setup_spec, setups
-from herdmind.world.sweep import MIN_SEEDS
 
 SETUPS = setups()
 

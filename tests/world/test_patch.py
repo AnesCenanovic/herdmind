@@ -96,7 +96,7 @@ def test_variant_name_marks_exactly_the_runs_with_overrides() -> None:
 
 
 def test_committed_worlds_match_the_lock() -> None:
-    """A world number, or a spec.py default a world relies on, changed without a patch."""
+    """A world number changed without a patch."""
     if not LOCK_FILE.is_file():
         pytest.skip("no lock yet: the first scripts/patch.py bump writes it")
     changes = world_diff(read_lock(), world_numbers())
