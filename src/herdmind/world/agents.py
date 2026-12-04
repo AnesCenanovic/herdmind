@@ -11,12 +11,8 @@ if TYPE_CHECKING:
 
 
 class Animal(mesa.Agent):
-    """One wolf or sheep.
-
-    ``moved`` is the cells crossed this step, which a metabolism law may charge for.
-    """
+    """One wolf or sheep."""
 
     def __init__(self, model: WorldModel, species: str, x: int, y: int, energy: int) -> None:
         super().__init__(model)
         self.species, self.x, self.y, self.energy = species, x, y, energy
-        self.moved = 0

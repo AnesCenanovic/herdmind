@@ -122,7 +122,6 @@ class WorldModel(mesa.Model):
         g = self.spec.grid
         dx, dy = action.delta
         a.x, a.y = (a.x + dx) % g.width, (a.y + dy) % g.height
-        a.moved = action.distance
 
     def _graze(self, a: Animal) -> None:
         """Take one bite. A full cell starts regrowing; a regrowing one keeps its timer."""
@@ -162,11 +161,10 @@ class WorldModel(mesa.Model):
         """Energy burn, then disease and breeding, judged on one snapshot of the survivors.
 
         Deciding first and applying after means a death or birth earlier in the
-        list cannot change a later animal's mates or contagion neighbours.
+        list cannot change what a later animal's laws see.
         """
         for a in self.animals():
             a.energy -= self.laws["metabolism"].apply(self, a)
-            a.moved = 0
             if a.energy <= 0:
                 self._kill(a, "starved")
         survivors = self.animals()

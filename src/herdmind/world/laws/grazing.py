@@ -10,17 +10,11 @@ from __future__ import annotations
 from herdmind.world.laws.base import Law
 
 
-def _acting_order(world, grazers) -> list:
-    return list(grazers)
-
-
 def _random_order(world, grazers) -> list:
     return [grazers[i] for i in world.rng.permutation(len(grazers))]
 
 
 KINDS = {
-    # The original order (oldest sheep first); unsaid, so existing briefings stay unchanged.
-    "acting_order": Law(_acting_order, lambda s: ""),
     "random_order": Law(
         _random_order,
         lambda s: (

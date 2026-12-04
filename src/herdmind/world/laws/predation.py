@@ -15,28 +15,6 @@ def _always_kill(world, wolf, prey) -> tuple:
     return (wolf,)
 
 
-def _chance(world, wolf, prey) -> tuple:
-    return (wolf,) if world.rng.random() < world.traits("wolf").predation_success else ()
-
-
-def _pack_members(world, prey) -> list:
-    return animals_near(world, "wolf", prey.x, prey.y, radius=world.spec.laws.pack_radius)
-
-
-def _pack(world, wolf, prey) -> tuple:
-    if len(_pack_members(world, prey)) < world.spec.laws.pack_size:
-        return ()
-    return _chance(world, wolf, prey)
-
-
-def _pack_share(world, wolf, prey) -> tuple:
-    """Like ``pack``, but every wolf that counted toward the pack eats; the killer first."""
-    pack = _pack_members(world, prey)
-    if len(pack) < world.spec.laws.pack_size or not _chance(world, wolf, prey):
-        return ()
-    return (wolf, *(o for o in pack if o is not wolf))
-
-
 def _group_odds(world, wolf, prey) -> tuple:
     """Kill chance rises by ``group_effect`` per other wolf, falls by it per other sheep.
 
@@ -58,32 +36,8 @@ def _meet(s) -> str:
     return f"A wolf that ends a step {where} "
 
 
-def _pack_text(s) -> str:
-    return (
-        _meet(s) + f"can only kill it when at least {s.laws.pack_size} wolves are within "
-        f"{cells(s.laws.pack_radius)} of the sheep, and then succeeds "
-        f"{pct(s.species.wolf.predation_success)} of the time."
-    )
-
-
 KINDS = {
     "always_kill": Law(_always_kill, lambda s: _meet(s) + "always kills and eats it."),
-    "chance": Law(
-        _chance,
-        lambda s: (
-            _meet(s) + f"kills and eats it {pct(s.species.wolf.predation_success)} of the time."
-        ),
-    ),
-    "pack": Law(_pack, _pack_text),
-    "pack_share": Law(
-        _pack_share,
-        lambda s: (
-            _pack_text(s) + f" The {s.species.wolf.energy_gain} energy of the kill is split "
-            f"evenly among all wolves within {cells(s.laws.pack_radius)} of the sheep; "
-            + ("the wolf on the sheep's cell" if s.laws.kill_radius == 0 else "the killer")
-            + " gets any remainder."
-        ),
-    ),
     "group_odds": Law(
         _group_odds,
         lambda s: (

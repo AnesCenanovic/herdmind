@@ -37,7 +37,7 @@ def test_overrides_are_per_world_and_missing_file_is_empty(tmp_path) -> None:
     assert load_overrides("micro", f) == {}
     f.write_text("micro:\n  species:\n    wolf:\n      speed: 2\n")
     assert load_overrides("micro", f) == {"species": {"wolf": {"speed": 2}}}
-    assert load_overrides("pack-hunters", f) == {}
+    assert load_overrides("herd", f) == {}
 
 
 def test_apply_overrides_merges_deep_and_validates() -> None:

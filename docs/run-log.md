@@ -109,3 +109,11 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 300 steps ·
   rules: wolf end 0.0±0.0, sheep end 69.0±7.9, wolf extinct 5/5, sheep extinct 0/5, eaten 13.8±3.1; random: wolf end 0.0, sheep end 45.0±19.5, wolf extinct 5/5, sheep extinct 0/5, eaten 10.6±4.2 ·
   `runs/20261129-balance-pack-0-2-0/` on @AnesCenanovic · BAL-006/001/002/004/005 patch 0.2.0 candidate
+- 2026-12-04 · balance session (worktree subagent, via runner) · micro · patch 1.0.0, overrides none (current-patch run) ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–4, 100 steps ·
+  rules: sheep end 91.6±7.3, wolf end 20.4±5.0, extinct 0/5 both, sheep eaten 114.4±24.8, starved 72.4±18.0 ·
+  `runs/20261204-balance-retire-pack-worlds/` on @AnesCenanovic · baseline before deleting pack-world law code
+- 2026-12-04 · balance session (worktree subagent, via runner) · herd · patch 1.0.0, overrides none (current-patch run) ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–4, 100 steps ·
+  rules: sheep end 96.0±13.1, wolf end 11.6±4.3, extinct 0/5 both, sheep eaten 67.2±14.8, starved 102.0±13.3 ·
+  `runs/20261204-balance-retire-pack-worlds/` on @AnesCenanovic · baseline before deleting pack-world law code

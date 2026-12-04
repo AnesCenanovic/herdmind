@@ -17,8 +17,8 @@ runs/
     batch.json                            why it exists and every command that added runs
     summary.md                            the mean ± std table of each sweep, as printed
     figures/                              figures built from this batch only
-    pack-share~flat_rules_300st_s3/       one run
-    pack-share~flat_random_300st_s3/
+    herd~flat_rules_300st_s3/             one run
+    herd~flat_random_300st_s3/
     ...
 ```
 
@@ -54,7 +54,7 @@ call.
 
 | field | meaning | examples |
 |---|---|---|
-| world | the world YAML's `name` | `micro`, `pack-share` |
+| world | the world YAML's `name` | `micro`, `herd` |
 | `~variant` | only when the run is **not** on the current patch: the `--label`, the variant file's name, or `local` for personal overrides | `~flat`, `~local` |
 | brains | one name if both species share the brain, otherwise sheep `+` wolf; a non-default profile is written as `@profile` | `rules`, `rules+jev`, `rules@calm` |
 | steps | steps asked for (a pilot: optimizer steps) | `100st` |
@@ -64,7 +64,7 @@ Fields are separated by `_`, so world names, variants and profiles must not
 contain one. Run names have no timestamp: the batch already dates them, and a
 name that already exists in the batch is an error, never a silent second copy.
 Runs in one batch that differ only in seed are one **group**
-(`<batch>/pack-share~flat_rules_300st`), which is what figures average over. The same
+(`<batch>/herd~flat_rules_300st`), which is what figures average over. The same
 setup rerun in another batch is another group, so no seed is counted twice.
 
 `--label` names a variant and needs overrides (`--variant` or `--local`); without
