@@ -8,24 +8,59 @@ Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
 
 **Rules**
 
-- Any change to a number in a world YAML ships as a new patch, in the same commit:
-  bump `version` and `date` in `configs/balance/patch.yaml`, add an entry here.
+- The lock `configs/balance/worlds.lock.yaml` holds every current world as it resolves,
+  `world/spec.py` defaults included. A test fails as soon as a world no longer matches it,
+  so any changed number, or a changed code default a world relies on, must ship as a patch.
+- `uv run python scripts/patch.py diff` lists what changed since the current patch (one line
+  per key, `<world>: retired` / `new world` for whole worlds). It must show exactly the change
+  you mean before you ship.
+- `uv run python scripts/patch.py bump <major|minor|patch> --fixes BAL-NNN ...` ships it, in
+  the same commit as the change: it writes the new version and date to
+  `configs/balance/patch.yaml`, rewrites the lock and adds an entry here with the Changes
+  filled in and every queue issue not named in `--fixes` listed as Open. Never edit
+  `patch.yaml` or the lock by hand. Then fill in the entry's Summary and Evidence and set the
+  fixed issues in `docs/balance/queue.yaml` to `fixed` with this `patch`.
 - `MAJOR.MINOR.PATCH`: MINOR for a balance change to an existing world, MAJOR when results
   across the change should not be compared at all (e.g. a law changes meaning), PATCH for
-  wording only (`description`, `goal`) or a new world that leaves existing ones untouched.
-- Each change cites the BAL entry and the sweep (run-log line) that justified it.
+  wording only (`description`, `goal`), a new world, or retiring a world, as long as every
+  other world stays untouched (its runs bit-identical).
+- Each change cites the queue issue (BAL-NNN) and the run-log batch that justified it.
+- Keep the `---` line below this header: `bump` inserts new entries right after it.
 
-**Template**
+**Template** (what `bump` writes; you replace the TODOs)
 
 ```
 ## <version> — <date>
+
 - Summary: one line
-- Changes: <world>: <key> old → new (BAL-NNN)
-- Evidence: run-log entries <date / world / label>
+- Changes:
+  - <world>: <key> old → new
+- Evidence: the queue entries (BAL-NNN) and run-log batches behind each change
 - Open: BAL-NNN, ...
 ```
 
 ---
+
+## 1.0.1 — 2026-12-04
+
+- Summary: PATCH. pack-hunters and pack-share retired with the law code only they used; micro and herd
+  unchanged (bit-identical runs). First worlds lock and the balance queue.
+- Changes:
+  - pack-hunters: retired, moved to `docs/balance/retired/` (kept to read, not runnable) (BAL-003).
+  - pack-share: retired, moved to `docs/balance/retired/` (BAL-003).
+  - Law kinds deleted: predation `pack`, `pack_share`, `chance`; breeding `needs_mate`; disease `fatal`,
+    `contagious`; metabolism `movement`; grazing `acting_order`. Parameters deleted: `laws.pack_size`,
+    `laws.mate_radius`, `laws.contagion_radius`, `laws.move_cost`. Default `laws.grazing` acting_order →
+    random_order (micro and herd already set it). `species.*.disease_chance` stays (micro sets it) but no
+    law reads it now.
+  - First `configs/balance/worlds.lock.yaml` (micro and herd as they resolve; bump lists them as "new
+    world" only because there was no lock before). Balance issues move from `docs/balance-log.md` (now a
+    frozen archive) to the queue `docs/balance/queue.yaml`.
+- Evidence: BAL-003 (discarded: pack worlds retired, `pk020` dropped). micro and herd, rules, seeds 0–4,
+  100 steps: batch `runs/20261204-balance-retire-pack-worlds/` (before the deletion) and
+  `runs/20261204-balance-retire-pack-worlds-after/` (after): every run's `ledger.jsonl`, `events.jsonl` and
+  `briefings.json` byte-identical.
+- Open: BAL-007
 
 ## 1.0.0 — 2026-11-29
 

@@ -1,3 +1,8 @@
+# RETIRED in patch 1.0.1. Lesson: BAL-003 in docs/balance/queue.yaml.
+# What it taught: wolves that can only kill in pairs while paying energy per cell moved starve
+# before they make a kill (5/5 seeds under every brain); no single lever fixed the energy budget.
+# Not runnable (its law kinds pack, needs_mate, contagious and movement were deleted); kept to read.
+#
 # Same grid as micro, different laws: wolves can only kill together, and moving costs energy.
 name: pack-hunters
 description: Fast wolves that can only kill together; sheep need a mate and catch disease.

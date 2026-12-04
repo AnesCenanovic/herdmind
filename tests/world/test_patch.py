@@ -29,7 +29,7 @@ from herdmind.world.spec import WorldSpec
 
 def test_committed_patch_loads() -> None:
     patch = current_patch()
-    assert patch.version and patch.date and all(b.startswith("BAL-") for b in patch.open)
+    assert next_version(patch.version, "patch") and patch.date  # a valid MAJOR.MINOR.PATCH
 
 
 def test_overrides_are_per_world_and_missing_file_is_empty(tmp_path) -> None:
@@ -37,7 +37,7 @@ def test_overrides_are_per_world_and_missing_file_is_empty(tmp_path) -> None:
     assert load_overrides("micro", f) == {}
     f.write_text("micro:\n  species:\n    wolf:\n      speed: 2\n")
     assert load_overrides("micro", f) == {"species": {"wolf": {"speed": 2}}}
-    assert load_overrides("pack-hunters", f) == {}
+    assert load_overrides("herd", f) == {}
 
 
 def test_apply_overrides_merges_deep_and_validates() -> None:
@@ -137,7 +137,7 @@ def test_bump_writes_version_lock_and_a_filled_in_note(tmp_path) -> None:
         "lock_path": tmp_path / "worlds.lock.yaml",
         "notes_path": tmp_path / "notes.md",
     }
-    files["patch_path"].write_text('version: "1.0.0"\ndate: "2026-11-29"\nsummary: old\n')
+    files["patch_path"].write_text('version: "1.0.0"\ndate: "2026-11-29"\n')
     files["notes_path"].write_text("# Notes, no separator\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no '---' line"):
         bump("patch", "2026-12-01", [], **files)
@@ -153,7 +153,7 @@ def test_bump_writes_version_lock_and_a_filled_in_note(tmp_path) -> None:
     assert bump("minor", "2026-12-02", ["BAL-003"], **files) == "1.1.0"
 
     patch = current_patch(files["patch_path"])
-    assert (patch.version, patch.date, patch.summary) == ("1.1.0", "2026-12-02", "")
+    assert (patch.version, patch.date) == ("1.1.0", "2026-12-02")
     assert read_lock(files["lock_path"]) == world_numbers(configs)
     notes = files["notes_path"].read_text(encoding="utf-8")
     assert notes.index("## 1.1.0") < notes.index("## 1.0.1") < notes.index("## 1.0.0")

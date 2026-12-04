@@ -46,7 +46,7 @@ class SpeciesTraits:
     energy_gain: int = 6  # per grass eaten (sheep) or sheep eaten (wolf)
     breed_threshold: int = 20  # "eagerness": energy needed before breeding
     breed_chance: float = 0.1  # per step, once over the threshold
-    disease_chance: float = 0.0  # per step; used only by a disease law
+    disease_chance: float = 0.0  # per step; no current disease law reads it (micro sets 0)
     predation_success: float = 1.0  # per kill attempt; used only by predators
     # Shown verbatim to brains: an end ("stay alive"), never a strategy.
     goal: str = "stay alive and have offspring"
@@ -87,37 +87,28 @@ class LawsConfig:
     """Which variant of each law family holds. Kinds live in ``world/laws/``."""
 
     predation: str = "always_kill"
-    pack_size: int = 2  # used by predation: pack
-    # predation: pack, pack_share, group_odds — animals this close to the sheep count
+    # predation: group_odds — animals this close to the sheep count; also the world metrics radius
     pack_radius: int = 1
     # predation: group_odds — kill chance +this per other wolf, -this per other sheep near the prey
     group_effect: float = 0.0
     kill_radius: int = 0  # a wolf can kill a sheep this many cells away (0 = same cell only)
     breeding: str = "split"
-    mate_radius: int = 1  # breeding: needs_mate — a mate must be this close
     child_energy_share: float = 0.5  # share of the parent's energy the offspring takes
     disease: str = "none"
-    contagion_radius: int = 1  # disease: contagious — neighbours this close raise the chance
     metabolism: str = "flat"
-    move_cost: int = 1  # metabolism: movement — extra energy per cell moved
-    grazing: str = "acting_order"
+    grazing: str = "random_order"
     # Sheep eat on the cell they end each step on, so there is no "eat" option.
     eat_on_arrival: bool = False
 
     def __post_init__(self) -> None:
-        if self.pack_size < 1:
-            raise ValueError(f"pack_size must be at least 1, got {self.pack_size}")
-        for name in ("pack_radius", "mate_radius", "contagion_radius"):
-            if getattr(self, name) < 1:
-                raise ValueError(f"{name} must be at least 1, got {getattr(self, name)}")
+        if self.pack_radius < 1:
+            raise ValueError(f"pack_radius must be at least 1, got {self.pack_radius}")
         if self.kill_radius < 0:
             raise ValueError(f"kill_radius must be at least 0, got {self.kill_radius}")
         if not 0.0 <= self.group_effect <= 1.0:
             raise ValueError(f"group_effect must be in [0, 1], got {self.group_effect}")
         if not 0 < self.child_energy_share < 1:
             raise ValueError(f"child_energy_share must be in (0, 1), got {self.child_energy_share}")
-        if self.move_cost < 0:
-            raise ValueError(f"move_cost must be at least 0, got {self.move_cost}")
         for family, kinds in FAMILIES.items():
             kind = getattr(self, family)
             if kind not in kinds:

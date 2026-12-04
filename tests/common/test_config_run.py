@@ -34,7 +34,7 @@ def test_unknown_key_fails(tmp_path):
     ("args", "want"),
     [
         (("micro", SHARED, 100, 0, 0), "micro_rules_100st_s0"),
-        (("pack-share", SHARED, 300, 3, 3, "flat"), "pack-share~flat_rules_300st_s3"),
+        (("herd", SHARED, 300, 3, 3, "flat"), "herd~flat_rules_300st_s3"),
         (
             ("micro", {"sheep": ("rules", "default"), "wolf": ("jev", "default")}, 100, 0, 0),
             "micro_rules+jev_100st_s0",

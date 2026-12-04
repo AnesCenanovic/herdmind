@@ -30,18 +30,6 @@ def direction(dx: int, dy: int) -> str:
     return "east" if dx > 0 else "west"
 
 
-def count_near(
-    world: WorldModel,
-    species: str,
-    x: int,
-    y: int,
-    radius: int = 1,
-    exclude: Animal | None = None,
-) -> int:
-    """Animals of ``species`` within ``radius`` cells (Chebyshev, so diagonals count)."""
-    return len(animals_near(world, species, x, y, radius, exclude))
-
-
 def animals_near(
     world: WorldModel,
     species: str,
@@ -50,7 +38,7 @@ def animals_near(
     radius: int = 1,
     exclude: Animal | None = None,
 ) -> list[Animal]:
-    """The animals ``count_near`` counts, for laws that act on them (a shared kill)."""
+    """Animals of ``species`` within ``radius`` cells (Chebyshev, so diagonals count)."""
     g = world.spec.grid
     return [
         o
@@ -64,7 +52,7 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
     """Nearest thing of each kind, and how many of each species, within vision (Manhattan).
 
     An animal on the same cell is seen as ``here``: sharing a cell is what the
-    predation, mating and contagion laws turn on. Grass on the own cell is
+    predation laws turn on. Grass on the own cell is
     reported by ``grass_here`` instead, so it is not a sighting.
     """
     g, r = world.spec.grid, world.traits(a.species).vision

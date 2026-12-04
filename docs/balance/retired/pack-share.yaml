@@ -1,3 +1,8 @@
+# RETIRED in patch 1.0.1. Lesson: BAL-003 in docs/balance/queue.yaml.
+# What it taught: sharing each kill across the pack is fair but no fix: there were about one
+# kill per run to share, and the wolves still starved 5/5 under every brain.
+# Not runnable (its law kinds pack_share, needs_mate, contagious and movement were deleted); kept to read.
+#
 # pack-hunters with two law changes and the same numbers, so a sweep isolates the laws
 # (BAL-003, BAL-005): every wolf in the pack eats from a kill, and sheep sharing a grassy
 # cell are served in random order instead of oldest first.

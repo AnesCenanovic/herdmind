@@ -200,6 +200,11 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
 ## Git
 
 - Branch per topic; merge to `main` with tests green. Never force-push or push directly to `main` (a hook blocks it).
+- An approval survives later pushes (merging `main` in and rebases keep it). So if you
+  change a PR's code after it was approved, ask the reviewer to look again before merging;
+  updating it from `main` alone does not need a new review.
+- Small related changes (a rule line, a doc fix) go into the open PR they belong with, not
+  a separate PR or backlog item.
 - Never commit `data/`, `runs/`, model checkpoints, `.env`, or notebook outputs.
 - **Every PR updates `herdmind-backlog.html` in the same PR.** Edit the JSON in
   the `data` script tag: set `status` to `done` with `note: "Closed by #N"` for
