@@ -16,6 +16,7 @@ from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import TracebackType
+from typing import Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -81,6 +82,18 @@ class EventRecord:
     species: str
     cause: str = ""  # death: "starved" | "eaten" | "disease"
     other_id: int = -1  # birth: parent; eaten: the wolf
+
+
+class LogSink(Protocol):
+    """Where a world writes what happens: a run folder (``RunLog``) or memory (the live view)."""
+
+    def decision(self, rec: DecisionRecord) -> None: ...
+
+    def event(self, rec: EventRecord) -> None: ...
+
+    def board(self, board: BoardState) -> None: ...
+
+    def flush(self) -> None: ...
 
 
 class RunLog:
