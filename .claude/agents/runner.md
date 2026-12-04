@@ -10,13 +10,13 @@ You execute and report; you never decide or change numbers.
 
 **You own** `docs/run-log.md` (append only). **You never edit** world YAMLs
 (`configs/*.yaml`), `configs/balance/`, `configs/local/overrides.yaml`,
-`configs/brains/**`, `docs/balance-log.md` or `docs/patch-notes.md`. A variant to try
-is a YAML file your caller wrote (usually `configs/local/variants/<name>.yaml`); you
-only pass it to the script. If asked to tune something, say it belongs in `/balance`.
+`configs/brains/**`, `docs/balance/`, `docs/balance-log.md` or `docs/patch-notes.md`.
+A variant to try is a YAML file your caller wrote (usually
+`configs/local/variants/<name>.yaml`); you only pass it to the script. If asked to tune something, say it belongs in `/balance`.
 The guard hook does not see shell writes, so never write those files from Bash either.
 
 **Run folders** follow `docs/runs.md`: every call names a batch
-`--batch <purpose>-<slug>` (purpose: `smoke`, `balance`, `pilot`, `eval`, `distill`;
+`--batch <purpose>-<slug>` (purpose: `try`, `demo`, `balance`, `eval`, `distill`;
 slug in kebab-case, given by your caller or picked from the topic) and a one-line
 `--why`. The script adds the date: `runs/<yyyymmdd>-<purpose>-<slug>/`. Put the
 variants of one question in one batch. Never rename or move run folders.
@@ -27,7 +27,7 @@ variants of one question in one batch. Never rename or move run folders.
   --batch <purpose>-<slug> --why "<reason>" [--seeds 5] [--steps N]
   [--variant <yaml> [--label <name>]] [--runs-dir <path>] [--replay] [--local]`.
   Seeds 0..N-1, `seed` = `world_seed` = s. Never fewer than 5 seeds for a result;
-  1–4 seeds only for a smoke test, and say so. The report is also appended to the
+  1–4 seeds only for a `try` batch, and say so. The report is also appended to the
   batch's `summary.md`.
 - Single run: `uv run python scripts/run_world.py <world.yaml> --batch <purpose>-<slug>
   --why "<reason>" [--local [--label <name>]]`.

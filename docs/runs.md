@@ -9,7 +9,7 @@ makes up a folder name.
 
 ## Layout
 
-Every run lives in a batch, even a single smoke run.
+Every run lives in a batch, even a single `try` run.
 
 ```
 runs/
@@ -24,7 +24,7 @@ runs/
 
 ## Batch names
 
-`<yyyymmdd>-<purpose>-<slug>`, for example `20261128-pilot-jev` or
+`<yyyymmdd>-<purpose>-<slug>`, for example `20261204-try-jev` or
 `20261129-balance-wolf-starve`.
 
 - The date comes first, so batches sort by time. It is the UTC date of the
@@ -33,11 +33,14 @@ runs/
 
   | purpose | for |
   |---|---|
-  | `smoke` | checking that something runs at all (an API, a new law); never a result |
-  | `balance` | sweeps for a BAL entry, run from a balance session |
-  | `pilot` | a first look with a new brain or setup; a lead, not a finding |
+  | `try` | an early look: does it run (an API, a new law), what does a new brain do; never a result |
+  | `demo` | a catalogue setup (`scripts/catalogue.py`), for someone who wants to see the results |
+  | `balance` | sweeps for a balance queue issue, run from a balance session |
   | `eval` | runs that a result or figure in the write-up rests on |
   | `distill` | data runs and training runs for the student model |
+
+  Batches from before 2026-12-04 may say `smoke` or `pilot`; both mean what `try`
+  means now.
 
 - `<slug>` is short kebab-case (`a-z`, `0-9`, `-`) naming the topic.
 
@@ -116,8 +119,9 @@ every row, and their ledgers also store `grass`. Leave them where they are.
 
 ```
 uv run python scripts/sweep.py configs/micro.yaml --batch balance-wolf-starve --why "wolves die by step 70"
-uv run python scripts/sweep.py configs/pack-share.yaml --batch balance-pack-grazing --why "..." --variant configs/local/variants/flat.yaml
-uv run python scripts/run_world.py configs/micro.yaml --batch smoke-jev-api --why "check the key" --steps 2 --brains sheep=jev wolf=jev
+uv run python scripts/sweep.py configs/herd.yaml --batch balance-herd-grazing --why "..." --variant configs/local/variants/flat.yaml
+uv run python scripts/run_world.py configs/micro.yaml --batch try-jev-api --why "check the key" --steps 2 --brains sheep=jev wolf=jev
+uv run python scripts/catalogue.py run micro-rules   # batch demo-micro-rules
 uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir runs/20261129-balance-wolf-starve
 uv run python scripts/render_run.py runs/20261129-balance-wolf-starve/micro_rules_100st_s0
 uv run python scripts/pilot_lora.py configs/train/pilot-lora.yaml   # batch distill-pilot-lora

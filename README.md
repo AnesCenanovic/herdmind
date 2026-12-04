@@ -33,13 +33,22 @@ uv sync --extra train        # only on a GPU / Colab machine, for distillation
 
 ## Running
 
-Worlds are declared in YAML (`configs/micro.yaml`, `configs/pack-hunters.yaml`). Every
-run is written into a batch, e.g. `runs/20261129-smoke-first-look/micro_rules_100st_s0/`
+The quickest way to see results is the catalogue: ready-made setups (world, brains,
+seeds, steps) in `configs/catalogue/`. One command runs a setup and writes its tables,
+population figure and a replay into `runs/<date>-demo-<setup>/`:
+
+```
+uv run python scripts/catalogue.py list               # every setup and what it shows
+uv run python scripts/catalogue.py run micro-rules    # about 40 s
+```
+
+Worlds are declared in YAML (`configs/micro.yaml`, `configs/herd.yaml`). Every
+run is written into a batch, e.g. `runs/20261129-try-first-look/micro_rules_100st_s0/`
 (gitignored); `docs/runs.md` explains the names and what each file holds.
 
 ```
-uv run python scripts/run_world.py configs/micro.yaml --batch smoke-first-look --why "first run"
-uv run python scripts/sweep.py configs/micro.yaml --batch pilot-micro --why "baseline" --seeds 5
+uv run python scripts/run_world.py configs/micro.yaml --batch try-first-look --why "first run"
+uv run python scripts/sweep.py configs/micro.yaml --batch eval-micro --why "baseline" --seeds 5
 uv run python scripts/render_run.py runs/<batch>/<run>         # replay.html for a run
 uv run python scripts/live_view.py configs/micro.yaml           # watch a world live, hover for probabilities
 uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir runs/<batch>
@@ -47,7 +56,8 @@ uv run python scripts/jev_smoke.py                             # check Jev acces
 ```
 
 World balance (traits, laws, counts) is decided only in a dedicated `/balance` Claude
-session; see `docs/balance-log.md` and `docs/patch-notes.md`. Notable runs are listed in
+session; open issues are in `docs/balance/queue.yaml` and the history of the numbers is in
+`docs/patch-notes.md`. Notable runs are listed in
 `docs/run-log.md`. Runs use the current patch; add `--local` to apply your personal
 `configs/local/overrides.yaml`. Research notes are in `docs/research/`.
 

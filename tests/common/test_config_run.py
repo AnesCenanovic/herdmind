@@ -65,18 +65,18 @@ def test_batch_name_puts_the_date_first_and_checks_its_parts():
     with pytest.raises(ValueError):
         batch_name("misc", "x")
     with pytest.raises(ValueError):
-        batch_name("smoke", "Not_Kebab")
+        batch_name("try", "Not_Kebab")
 
 
 def test_open_batch_creates_then_appends_each_call(tmp_path):
-    a = open_batch(tmp_path, "smoke-jev-api", "first", "run_world.py a")
-    b = open_batch(tmp_path, "smoke-jev-api", "second", "run_world.py b")
-    assert a == b and a.name.endswith("-smoke-jev-api")
+    a = open_batch(tmp_path, "try-jev-api", "first", "run_world.py a")
+    b = open_batch(tmp_path, "try-jev-api", "second", "run_world.py b")
+    assert a == b and a.name.endswith("-try-jev-api")
     record = json.loads((a / BATCH_FILE).read_text())
-    assert record["purpose"] == "smoke"
+    assert record["purpose"] == "try"
     assert [c["why"] for c in record["calls"]] == ["first", "second"]
     with pytest.raises(ValueError):
-        open_batch(tmp_path, "smoke-x", "  ", "cmd")
+        open_batch(tmp_path, "try-x", "  ", "cmd")
 
 
 def test_append_summary_adds_sections(tmp_path):

@@ -1,0 +1,8 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run herd-rules
+about: >-
+  herd is micro with one law changed: nearby wolves raise the kill chance and nearby sheep
+  lower it, by the same amount. Played by the rules brain; compare with micro-rules.
+world: herd
+brains: {sheep: rules, wolf: rules}
+seeds: 5
+steps: 300

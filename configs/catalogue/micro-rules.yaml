@@ -1,0 +1,8 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run micro-rules
+about: >-
+  The reference run. micro is the baseline world where no law rewards grouping, played by
+  the hand-written rules brain. Both species should coexist for the whole run.
+world: micro
+brains: {sheep: rules, wolf: rules}
+seeds: 5
+steps: 300

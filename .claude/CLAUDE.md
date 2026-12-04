@@ -31,7 +31,8 @@ src/herdmind/
   common/     # seeding, config loading, run folders
 configs/      # one YAML per world (the current patch); experiments are configs, not code
   brains/     # <brain>/<profile>.yaml — brain numbers
-  balance/    # patch.yaml — current patch version
+  balance/    # patch.yaml (current patch version), worlds.lock.yaml
+  catalogue/  # ready-made setups: world + brains + seeds + steps
   figures/, train/
   local/      # gitignored personal overrides and sweep variants
 docs/         # research write-ups, balance log, patch notes, run log
@@ -135,24 +136,39 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
 
 - **Balance is never decided in an everyday session.** World numbers (traits, laws,
   grid, counts in `configs/*.yaml`), law code in `world/laws/`, `configs/balance/`,
-  `docs/balance-log.md` and `docs/patch-notes.md` belong to a balance session: either a
+  `docs/balance/` (the queue and retired worlds), `docs/balance-log.md` (archive) and
+  `docs/patch-notes.md` belong to a balance session: either a
   fresh conversation started with `/balance`, or an **isolated balance subagent** that an
-  everyday session starts when the user asks (Agent tool with `isolation: "worktree"`,
-  told to read and follow `.claude/skills/balance/SKILL.md`). The everyday session never
+  everyday session starts when the user asks, told to read and follow
+  `.claude/skills/balance/SKILL.md`. Give the subagent its own worktree by hand:
+  `git worktree add ../herdmind-balance-<topic> -b balance/<topic> <base branch>`, then
+  start it (Agent tool, no `isolation`) told to work only inside that folder, and remove
+  the worktree once its branch is pushed. Not `isolation: "worktree"`: on Windows it
+  fails when the editor opens the repo as `c:\` while git reports `C:/`, and it always
+  branches from `main`. The everyday session never
   edits those files itself. If asked to change them without asking for a subagent, stop
   and reply: *"Balance changes happen in a balance session: start a fresh conversation
   and type `/balance`, or ask me for a balance subagent."* The guard hook asks the user
   before any Edit/Write to those files; it cannot tell sessions apart or see shell
   writes, so the rule is yours to keep.
-- The world YAMLs are the current patch; `configs/balance/patch.yaml` names its version
-  and every run's `meta.json` records `patch: {version, overrides}`. Personal overrides
+- The world YAMLs are the current patch, and only the current patch runs; old patches
+  are read in `docs/patch-notes.md`, never rerun. `configs/balance/patch.yaml` names the
+  version, `configs/balance/worlds.lock.yaml` holds every world as it resolves (spec
+  defaults included), and a test fails until a change ships via `scripts/patch.py bump`.
+  Balance problems go in the queue `docs/balance/queue.yaml` (rules in
+  `world/balance_queue.py`); retired worlds move to `docs/balance/retired/`. Every
+  run's `meta.json` records `patch: {version, overrides}`. Personal overrides
   go in the gitignored `configs/local/overrides.yaml` (keyed by world name). Runs use the
   current patch unless told otherwise: overrides apply only with `--local` (or a named
   `--variant`), and a run with overrides is not a current-patch run.
 - Runs and sweeps go through the `runner` agent, which appends to the committed
-  `docs/run-log.md`; run folders stay local.
+  `docs/run-log.md`; run folders stay local. The catalogue (`configs/catalogue/`,
+  `scripts/catalogue.py`) holds ready-made setups of current worlds; it picks worlds
+  and brains, never numbers, so editing it is everyday work. Catalogue runs (`demo`
+  batches) are for looking, not results: anyone runs them directly, not through the
+  `runner`, and they are not logged in `docs/run-log.md`.
 - **Run folders follow `docs/runs.md`:** every run lives in a batch
-  `runs/<yyyymmdd>-<purpose>-<slug>/` (purpose: smoke, balance, pilot, eval, distill)
+  `runs/<yyyymmdd>-<purpose>-<slug>/` (purpose: try, demo, balance, eval, distill)
   and is named `<world>[~<variant>]_<brains>_<steps>st_s<seed>`. Names are built only
   by `common/run.py`; scripts take `--batch <purpose>-<slug> --why "..."`. Each fact is
   written once (e.g. the briefing lives in `briefings.json`, not on every decision).
