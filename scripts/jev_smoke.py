@@ -24,12 +24,12 @@ def main() -> None:
     spec = load_config(CONFIGS_DIR / "micro.yaml", WorldSpec)
     # Shaped like world/perception.perceive output; options as world/model.py offers them.
     seen = Perception(
-        "sheep",
-        10,
-        0,
-        (Sighting("wolf", 2, "north"),),
-        (("sheep", 0), ("wolf", 1)),
-        spec.grid.max_bites,
+        species="sheep",
+        energy=10,
+        grass_here=0,
+        sightings=(Sighting("wolf", 2, "north"),),
+        in_sight=(("sheep", 0), ("wolf", 1)),
+        grass_max=spec.grid.max_bites,
     )
     sheep = spec.species.sheep
     options = actions_for("sheep", sheep.speed, eat_option=not spec.laws.eat_on_arrival)
