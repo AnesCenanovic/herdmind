@@ -38,11 +38,11 @@ species:
     goal: stay alive and have offspring
 
 laws:
-  predation: always_kill   # always_kill | chance | pack
-  breeding: split          # split | needs_mate
-  disease: none            # none | fatal | contagious
-  metabolism: flat         # flat | movement
-  grazing: random_order    # acting_order | random_order
+  predation: always_kill   # always_kill | group_odds
+  breeding: split          # split (the only kind)
+  disease: none            # none (the only kind)
+  metabolism: flat         # flat (the only kind)
+  grazing: random_order    # random_order (the only kind)
   eat_on_arrival: true     # sheep eat where they end each step; no "eat" option
 
 brains:
