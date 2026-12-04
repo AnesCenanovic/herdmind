@@ -710,6 +710,48 @@ input.who{width:110px}
   "status": "done",
   "title": "Herd-defence / pack-bonus law (group_odds), kill reach parameter and the herd world (patch 1.0.0)",
   "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "41"
+  ],
+  "id": "44",
+  "label": "44",
+  "note": "Closed by #35: configs/catalogue/<name>.yaml (world, brains, seeds, steps, about); scripts/catalogue.py list|run sweeps a setup into a demo batch with tables, world metrics, population figure and replay; paid-API setups need --yes. Launch setups: micro-rules, micro-random, herd-rules, herd-random, micro-jev. Batch purposes now try, demo, balance, eval, distill (smoke and pilot merged into try).",
+  "order": 44,
+  "status": "done",
+  "title": "Catalogue of ready-made setups: the quick way to run a world and see its results",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "37"
+  ],
+  "id": "45",
+  "label": "45",
+  "note": "Closed by #35: worlds.lock.yaml + test (a world, or a spec.py default it relies on, cannot change without a patch); scripts/patch.py diff|bump writes version, lock and a pre-filled patch-notes entry; only the current patch runs, patch notes are the archive. Strict balance queue format and rules (world/balance_queue.py). The lock and queue files themselves come with item 46.",
+  "order": 45,
+  "status": "done",
+  "title": "Balance tooling: worlds lock, patch bump script and a strict balance queue format",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "45"
+  ],
+  "id": "46",
+  "label": "46",
+  "note": "Balance session (worktree subagent). Retire pack-hunters and pack-share to docs/balance/retired/, delete law code no current world uses (pack, pack_share, chance, fatal, acting_order), move BAL-001..007 into docs/balance/queue.yaml (pk020 discarded), freeze docs/balance-log.md as archive, update docs/patch-notes.md rules for patch.py bump, first worlds lock via bump.",
+  "order": 46,
+  "status": "open",
+  "title": "Balance cleanup: retire dead-end pack worlds, unused law code, BAL entries into the queue",
+  "type": "code"
  }
 ]
 </script>
