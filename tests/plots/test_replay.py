@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from herdmind.plots.replay import replay_data, write_replay
-from herdmind.world.log import EVENTS_FILE
+from herdmind.world.log import DECISIONS_FILE, EVENTS_FILE
 from tests.plots.conftest import write_run
 
 
@@ -35,3 +35,35 @@ def test_write_replay_escapes_script_close(tmp_path: Path) -> None:
 
     assert html.count("</script>") == 1
     assert "__DATA__" not in html
+
+
+def _decision(step: int, agent_id: int, options: list[str], probs: list[float], chosen: str):
+    return {"step": step, "agent_id": agent_id, "species": "sheep", "brain": "rules",
+            "model_version": "rules-test", "state_text": "", "options": options,
+            "probs": probs, "chosen": chosen, "latency_s": 0.0, "cached": False}  # fmt: skip
+
+
+def test_frame_shows_the_decisions_made_from_its_board(tmp_path: Path) -> None:
+    run_dir = write_run(tmp_path, "a", 0, [(1, 0), (1, 0)])
+    lines = [
+        _decision(1, 0, ["stay in place", "move north 1 cell"], [0.25, 0.75], "stay in place"),
+        _decision(2, 0, ["move north 1 cell", "stay in place"], [1.0, 0.0], "move north 1 cell"),
+    ]
+    (run_dir / DECISIONS_FILE).write_text(
+        "".join(json.dumps(d) + "\n" for d in lines), encoding="utf-8"
+    )
+
+    data = replay_data(run_dir)
+
+    assert data["labels"] == ["stay in place", "move north 1 cell"]
+    # board 0 with step 1's decision (made from board 0); options keep the brain's order
+    assert data["steps"][0]["decisions"] == [[0, [0, 1], [0.25, 0.75], 0]]
+    assert data["steps"][1]["decisions"] == [[0, [1, 0], [1.0, 0.0], 1]]
+
+
+def test_replay_without_decisions_still_renders(tmp_path: Path) -> None:
+    run_dir = write_run(tmp_path, "a", 0, [(1, 0)])
+
+    data = replay_data(run_dir)
+
+    assert data["steps"][0]["decisions"] == [] and data["labels"] == []

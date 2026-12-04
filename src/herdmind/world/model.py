@@ -23,7 +23,7 @@ from herdmind.world.agents import Animal
 from herdmind.world.describe import briefing
 from herdmind.world.laws import make_laws
 from herdmind.world.ledger import BoardState, snapshot
-from herdmind.world.log import DecisionRecord, EventRecord, RunLog
+from herdmind.world.log import DecisionRecord, EventRecord, LogSink
 from herdmind.world.perception import animals_near, perceive
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
@@ -32,7 +32,7 @@ class WorldModel(mesa.Model):
     """One world. With a log, every step's board goes to the ledger (``world/ledger.py``)."""
 
     def __init__(
-        self, spec: WorldSpec, brains: Mapping[str, Brain], log: RunLog | None = None
+        self, spec: WorldSpec, brains: Mapping[str, Brain], log: LogSink | None = None
     ) -> None:
         self.rng = make_rng(spec.seed)
         super().__init__(rng=self.rng)

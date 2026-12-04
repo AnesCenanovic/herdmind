@@ -123,19 +123,25 @@ static equilibria.
 Extract \(N_{\text{sheep}}(t) = \text{boards}[t].\text{count}(\text{"sheep"})\) and
 \(N_{\text{wolf}}(t) = \text{boards}[t].\text{count}(\text{"wolf"})\) for
 \(t = t_0 + 1, \dots, T\) after discarding burn-in \(t_0 = \lfloor 0.1\,T \rfloor\).
-1. Demean: \(x(t) = N_{\text{sheep}}(t) - \bar{N}_{\text{sheep}}\) over
-M = T - t₀ steps.
+1. Detrend: \(x(t) = N_{\text{sheep}}(t) - (a + b\,t)\) over M = T - t₀ steps,
+where \(a + b\,t\) is the least-squares line. Demeaning alone is not enough:
+two populations that only rise or fall together put most power at k = 1 and
+correlate strongly at every lag, which reads as a cycle spanning the window.
 2. Power Spectral Density (FFT): Compute one-sided power at frequencies
 \(f_k = k / M\) for \(k = 1, \dots, \lfloor M/2 \rfloor\):
 \(P(f_{k})=\frac{1}{M}|{}X(f_{k})|{}^{2}\)
 3. Dominant cycle period: With \(k^* = \arg\max_{k \ge 1} P(f_k)\):
 \(T_{\text{cycle}}=\frac{1}{f_{k^{*}}}=\frac{M}{k^{*}}\text{\ steps}\)
+\(T_{\text{cycle}}\) is NaN unless \(\rho_{\text{spec}} \ge 0.15\) and
+\(k^* \ge 2\) (at least two full cycles in the window).
 Report alongside three companion diagnostics:
 - Spectral purity: \(\rho_{\text{spec}} = P(f_{k^*}) / \sum_{k \ge 1} P(f_k) \in (0, 1]\),
 measuring how strongly power concentrates in a single cycle frequency.
-- Predator-prey phase lag (\(\Delta t^*\)): Positive lag \(\ell > 0\) maximizing
-normalized cross-correlation between demeaned \(N_{\text{sheep}}(t)\) and
-\(N_{\text{wolf}}(t + \ell)\) (verifying that wolf peaks lag behind sheep peaks).
+- Predator-prey phase lag (\(\Delta t^*\)): Positive lag
+\(0 < \ell < T_{\text{cycle}}\) maximizing normalized cross-correlation between
+detrended \(N_{\text{sheep}}(t)\) and \(N_{\text{wolf}}(t + \ell)\) (verifying
+that wolf peaks lag behind sheep peaks). Reported only when \(T_{\text{cycle}}\)
+is, and only if that correlation is positive; otherwise None.
 - Extinction indicator & step: Whether \(N_{\text{sheep}}(T) = 0\) or
 \(N_{\text{wolf}}(T) = 0\), and the first step \(t_{\text{ext}}\) at which
 either species hits zero.
@@ -151,7 +157,7 @@ Metric	Symbol	Range	Primary source in world/	NaN condition
 Pack-hunting rate	\(R_{\text{pack}}\)	\([0, 1]\)	events.jsonl (cause="eaten") + BoardState	\(\vert{}\mathcal{K}\vert{} = 0\)
 Herd cohesion	Φ̄	\([0, 1]\)	Consecutive BoardState.animals by agent_id	\(N_t < 2\)
 Alarm-call survival effect	\(\Delta S_{\text{call}}\)	\([-1, 1]\)	BoardState.animals + call log (item 6)	\(\vert{}\mathcal{E}_1\vert{} = 0\) or \(\vert{}\mathcal{E}_0\vert{} = 0\)
-Population cycle period	\(T_{\text{cycle}}\)	\([2, M]\) steps	BoardState.count("sheep")	Extinction before t₀ + 2
+Population cycle period	\(T_{\text{cycle}}\)	\([2, M/2]\) steps	BoardState.count("sheep")	M < 4, sheep series constant or exactly linear, \(\rho_{\text{spec}} < 0.15\), or \(k^* < 2\)
 
 ## Open questions before item 16
 1. Logging call events in item 6: Confirm whether item 6 will emit
@@ -160,3 +166,4 @@ read chosen == "call" from decisions.jsonl joined with boards[step].
 2. Spectral purity cutoff: Decide whether runs with \(\rho_{\text{spec}} < 0.15\)
 (flat or noisy trajectories) should return T_cycle = NaN or report the raw
 argmax period alongside \(\rho _{\text{spec}}\).
+Resolved in #17: return NaN, and report \(\rho_{\text{spec}}\) either way.
