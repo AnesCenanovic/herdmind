@@ -1,7 +1,7 @@
 """Run one world into a batch (``docs/runs.md``).
 
-``uv run python scripts/run_world.py configs/micro.yaml --batch smoke-jev-api --why "..."``
-writes ``runs/<yyyymmdd>-smoke-jev-api/micro_rules_100st_s0/``.
+``uv run python scripts/run_world.py configs/micro.yaml --batch try-jev-api --why "..."``
+writes ``runs/<yyyymmdd>-try-jev-api/micro_rules_100st_s0/``.
 
 ``--brains wolf=jev sheep=rules:default`` swaps brains (not a balance override) and
 ``--steps N`` shortens the run, e.g. for a live-API smoke test.
@@ -27,7 +27,7 @@ from herdmind.world.spec import WorldSpec, with_brains
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("world")
-    p.add_argument("--batch", required=True, metavar="PURPOSE-SLUG", help="e.g. smoke-jev-api")
+    p.add_argument("--batch", required=True, metavar="PURPOSE-SLUG", help="e.g. try-jev-api")
     p.add_argument("--why", required=True, help="one line on why this run exists")
     p.add_argument("--runs-dir", default="runs", help="parent of the batch folders")
     p.add_argument("--local", action="store_true", help="apply configs/local/overrides.yaml")

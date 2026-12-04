@@ -61,6 +61,8 @@ def test_normal_edit_allowed() -> None:
         "configs/local/overrides.yaml",
         "docs/balance-log.md",
         "docs/patch-notes.md",
+        "docs/balance/queue.yaml",
+        "docs/balance/retired/pack-share.yaml",
     ],
 )
 def test_balance_files_ask_the_user(path: str) -> None:
@@ -73,7 +75,12 @@ def test_balance_files_ask_the_user(path: str) -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["configs/brains/rules/default.yaml", "docs/run-log.md", "configs/local/variants/x.yaml"],
+    [
+        "configs/brains/rules/default.yaml",
+        "docs/run-log.md",
+        "configs/local/variants/x.yaml",
+        "configs/catalogue/micro-rules.yaml",
+    ],
 )
 def test_non_balance_files_pass_silently(path: str) -> None:
     event = json.dumps({"tool_name": "Write", "tool_input": {"file_path": path}, "cwd": ""})

@@ -1,0 +1,8 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run micro-random
+about: >-
+  micro with no intelligence: every animal picks uniformly from its options. The floor
+  any brain is compared against; grouping above this is behaviour, not the world.
+world: micro
+brains: {sheep: random, wolf: random}
+seeds: 5
+steps: 300

@@ -26,7 +26,7 @@ OPTIONAL_PACKAGES = ("torch", "peft", "decider-ai")
 # Git runs here, not in the cwd, so a script started elsewhere records this repo.
 REPO_ROOT = Path(__file__).parents[3]
 
-PURPOSES = ("smoke", "balance", "pilot", "eval", "distill")
+PURPOSES = ("try", "demo", "balance", "eval", "distill")  # docs/runs.md says what each is for
 BATCH_FILE = "batch.json"
 SUMMARY_FILE = "summary.md"
 META_FILE = "meta.json"

@@ -24,7 +24,7 @@ PROTECTED_PATHS = [
 # World numbers and their records belong to the /balance session (.claude/skills/balance).
 BALANCE_PATHS = re.compile(
     r"(^|/)(configs/[^/]+\.ya?ml|configs/balance/.*|configs/local/overrides\.ya?ml"
-    r"|docs/balance-log\.md|docs/patch-notes\.md)$"
+    r"|docs/balance/.*|docs/balance-log\.md|docs/patch-notes\.md)$"
 )
 BALANCE_ASK = (
     "{path} holds balance numbers. Approve only in a /balance session or an isolated "

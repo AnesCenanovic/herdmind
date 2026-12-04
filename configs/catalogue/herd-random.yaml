@@ -1,0 +1,8 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run herd-random
+about: >-
+  herd played by the random brain: what the group law does on its own, with no animal
+  choosing to group. Compare with herd-rules and micro-random.
+world: herd
+brains: {sheep: random, wolf: random}
+seeds: 5
+steps: 300
