@@ -133,3 +133,11 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   rules-0.4.0/default@31968a5b, both species · seeds 0–4 (try batch), 500 steps ·
   rules: sheep end 73.4±18.4 (min 40.8±10.8, peak 138.4±15.5), wolf end 31.6±5.4 (min 9.2±2.0, peak 36.0±2.4), extinct 0/5 both, sheep eaten 796.0±64.0, sheep starved 235.6±66.7, wolf starved 99.0±11.8; sheep_peaks 2.2±0.45, wolf_peaks 2.2±0.84, cycle_period 225.5 (4 of 5 runs), spectral_purity 0.56±0.15, lv_r2 0.02±0.01 ·
   `runs/20261204-try-micro-rules-500/` on @AnesCenanovic · do the rules-brain waves in a 500-step live view repeat, damp out or end in extinction; do cycle metrics read them
+- 2026-12-04 · balance session (worktree subagent) · baseline (new world, not yet in the 1.0.2 lock) · patch 1.0.2 + unshipped baseline, overrides none ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
+  rules: sheep end 116.7±6.4 (min 57.0±1.0, peak 149.3±9.1), wolf extinct 3/3 (steps 65, 200, 215), wolf births 0, sheep eaten 29.3±16.9, sheep starved 284.7±7.1, sheep disease 246.0±2.0 ·
+  `runs/20261204-try-baseline/` (in the balance worktree) on @AnesCenanovic · first look at baseline's starting numbers (herd_odds, needs_mate, contagious)
+- 2026-12-04 · balance session (worktree subagent) · baseline (new world, not yet in the 1.0.2 lock) · patch 1.0.2 + unshipped baseline, overrides none ·
+  random-1.0.0/default@44136fa3, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
+  random: sheep end 107.3±11.0 (min 53.7±1.2, peak 130.3±1.5), wolf end 0.7±0.6, wolf extinct 1/3 (step 314), wolf births 0, sheep eaten 69.3±12.1, sheep starved 306.3±22.7, sheep disease 216.0±6.1 ·
+  `runs/20261204-try-baseline/` (in the balance worktree) on @AnesCenanovic · first look at baseline's starting numbers (herd_odds, needs_mate, contagious)
