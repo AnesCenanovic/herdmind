@@ -88,7 +88,11 @@ class LawsConfig:
 
     predation: str = "always_kill"
     pack_size: int = 2  # used by predation: pack
-    pack_radius: int = 1  # predation: pack — wolves this close to the sheep count
+    # predation: pack, pack_share, group_odds — animals this close to the sheep count
+    pack_radius: int = 1
+    # predation: group_odds — kill chance +this per other wolf, -this per other sheep near the prey
+    group_effect: float = 0.0
+    kill_radius: int = 0  # a wolf can kill a sheep this many cells away (0 = same cell only)
     breeding: str = "split"
     mate_radius: int = 1  # breeding: needs_mate — a mate must be this close
     child_energy_share: float = 0.5  # share of the parent's energy the offspring takes
@@ -106,6 +110,10 @@ class LawsConfig:
         for name in ("pack_radius", "mate_radius", "contagion_radius"):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} must be at least 1, got {getattr(self, name)}")
+        if self.kill_radius < 0:
+            raise ValueError(f"kill_radius must be at least 0, got {self.kill_radius}")
+        if not 0.0 <= self.group_effect <= 1.0:
+            raise ValueError(f"group_effect must be in [0, 1], got {self.group_effect}")
         if not 0 < self.child_energy_share < 1:
             raise ValueError(f"child_energy_share must be in (0, 1), got {self.child_energy_share}")
         if self.move_cost < 0:
