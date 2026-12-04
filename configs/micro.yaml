@@ -1,4 +1,5 @@
-# A world declaration. Anything left out takes the default from world/spec.py.
+# A world declaration. Every world number and law kind is stated here: world/spec.py has
+# no defaults for them. Only description and brains may be left out.
 name: micro
 description: Small baseline world. Wolves always kill, breeding needs no mate, no disease, no law rewards grouping.
 steps: 100
@@ -22,7 +23,7 @@ species:
     energy_gain: 3  # per bite
     breed_threshold: 20
     breed_chance: 0.1
-    disease_chance: 0.0
+    predation_success: 1.0  # unused: sheep do not hunt
     goal: stay alive and have offspring
   wolf:
     count: 12
@@ -33,13 +34,16 @@ species:
     energy_gain: 15
     breed_threshold: 40
     breed_chance: 0.05
-    disease_chance: 0.0
     predation_success: 1.0
     goal: stay alive and have offspring
 
 laws:
   predation: always_kill   # always_kill | group_odds
+  pack_radius: 1           # group_odds only; also the world metrics radius
+  group_effect: 0.0        # group_odds only
+  kill_radius: 0           # 0 = same cell only
   breeding: split          # split (the only kind)
+  child_energy_share: 0.5
   disease: none            # none (the only kind)
   metabolism: flat         # flat (the only kind)
   grazing: random_order    # random_order (the only kind)

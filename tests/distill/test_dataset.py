@@ -5,7 +5,7 @@ import pytest
 from herdmind.common.seeding import make_rng
 from herdmind.distill.dataset import DistillRow, load_rows
 from herdmind.world.experiment import run_experiment
-from herdmind.world.spec import WorldSpec
+from tests.specs import micro_spec
 
 
 def _write_run(run_dir, records, briefings=None):
@@ -29,7 +29,7 @@ def _record(**over):
 
 
 def test_rows_from_a_real_run_carry_briefing_state_and_teacher_distribution(tmp_path):
-    run = run_experiment(WorldSpec(steps=3), tmp_path)
+    run = run_experiment(micro_spec(steps=3), tmp_path)
     logged = [json.loads(x) for x in (run / "decisions.jsonl").read_text().splitlines()]
     rows = load_rows(run, limit=10_000, rng=make_rng(0))
     assert len(rows) == len(logged)

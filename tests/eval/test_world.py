@@ -23,7 +23,7 @@ from herdmind.eval.world import (
 from herdmind.world.experiment import run_experiment
 from herdmind.world.ledger import AnimalState, BoardState
 from herdmind.world.log import EventRecord, read_events
-from herdmind.world.spec import WorldSpec
+from tests.specs import micro_spec
 
 W = H = 10
 
@@ -100,10 +100,10 @@ def test_world_metrics_reports_the_lag_only_for_cycling_runs():
     cycling = [
         _counts_board(t, s, w) for t, (s, w) in enumerate(zip(sheep, [5, 1] * 3 + [5], strict=True))
     ]
-    m = world_metrics(cycling, [], WorldSpec())
+    m = world_metrics(cycling, [], micro_spec())
     assert (m["sheep_peaks"], m["wolf_peaks"]) == (3, 2) and m["predator_lag"] >= 0
     flat_wolves = [_counts_board(t, s, 2) for t, s in enumerate(sheep)]
-    m = world_metrics(flat_wolves, [], WorldSpec())
+    m = world_metrics(flat_wolves, [], micro_spec())
     assert m["wolf_peaks"] == 0 and math.isnan(m["predator_lag"]) and m["kills"] == 0
 
 
@@ -115,7 +115,7 @@ def test_aggregate_skips_nan_and_counts_runs():
 
 
 def test_run_metrics_reads_a_real_run_folder(tmp_path):
-    run = run_experiment(WorldSpec(steps=30), tmp_path)
+    run = run_experiment(micro_spec(steps=30), tmp_path)
     m = run_metrics(run)
     eaten = sum(e.cause == "eaten" for e in read_events(run))
     assert m["coexistence_steps"] <= 30 and m["kills"] == eaten > 0

@@ -19,6 +19,7 @@ from herdmind.common.run import (
     start_run,
 )
 from herdmind.world.spec import WorldSpec
+from tests.specs import micro_spec
 
 SHARED = {"sheep": ("rules", "default"), "wolf": ("rules", "default")}
 
@@ -86,7 +87,7 @@ def test_append_summary_adds_sections(tmp_path):
 
 
 def test_start_and_finish_run_write_the_record(tmp_path):
-    spec = WorldSpec(seed=7)
+    spec = micro_spec(seed=7)
     brains = {"sheep": {"brain": "rules", "model_version": "rules-0.3.0"}}
     run = start_run(spec, tmp_path / "b", "micro_rules_100st_s7", {"seed": 7, "brains": brains})
     meta = read_meta(run)
