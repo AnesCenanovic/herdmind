@@ -1,0 +1,108 @@
+# The balance queue: every balance problem noticed, and what became of it. Owned by balance
+# sessions (.claude/skills/balance/SKILL.md); anyone may append a `noticed` issue.
+#
+# One entry per issue, oldest first, with exactly these fields (src/herdmind/world/balance_queue.py,
+# `Issue`; a test runs `check_queue` on this file):
+#   id        BAL-NNN, appended in order, never reused
+#   title     the symptom, one line
+#   worlds    current world names (configs/*.yaml) or retired ones (docs/balance/retired/)
+#   status    noticed → investigating → proposed, then fixed or discarded
+#   opened    "YYYY-MM-DD"
+#   closed    "YYYY-MM-DD", set exactly when fixed or discarded
+#   patch     the patch version that fixed it, set exactly when fixed
+#   evidence  text found verbatim in docs/run-log.md (batch folder names); needed once proposed
+#   decision  what was adopted, or why it was dropped; needed once closed
+# Run tables stay in docs/run-log.md. BAL-001..BAL-007 were migrated from docs/balance-log.md,
+# the frozen archive that holds their full write-ups.
+
+issues:
+  - id: BAL-001
+    title: Wolves die out slowly in micro
+    worlds: [micro]
+    status: fixed
+    opened: "2026-11-28"
+    closed: "2026-11-29"
+    patch: "1.0.0"
+    evidence: [balance-20261128, 20261129-balance-patch-0-2-0]
+    decision: >-
+      Fixed by BAL-006's numbers (bigger grid, bites, eat on arrival): micro wolves 0/5 extinct under
+      rules and random. Raising wolf energy alone only deepened the boom; kill reach 1 wiped out the
+      sheep, so laws.kill_radius stays a default-0 parameter no world uses.
+
+  - id: BAL-002
+    title: Sheep starve while grass is abundant in micro
+    worlds: [micro]
+    status: fixed
+    opened: "2026-11-28"
+    closed: "2026-11-29"
+    patch: "1.0.0"
+    evidence: [balance-20261128, 20261129-balance-patch-0-2-0]
+    decision: >-
+      Sheep start_energy 10 → 15; eat on arrival alone already removed the start-of-run starvation.
+      grass_fraction 0.7 dropped (no measurable effect). The rules brain's weak "eat" weight is a brain
+      property, recorded and not tuned away.
+
+  - id: BAL-003
+    title: Wolves starve in pack-hunters under every brain
+    worlds: [pack-hunters, pack-share]
+    status: discarded
+    opened: "2026-11-28"
+    closed: "2026-12-04"
+    evidence:
+      - pilot-jev-20261128
+      - balance-20261128-pack-grazing
+      - 20261129-balance-pack-0-2-0
+      - 20261204-balance-retire-pack-worlds
+    decision: >-
+      Pack worlds retired in patch 1.0.1 by the user's decision, with their law code; the untried
+      starting point pk020 is discarded too. Lesson: with kills that need two wolves in range and a
+      per-cell move cost, wolves starve before they kill (5/5 seeds under every brain, with or without
+      shared kills, flat metabolism, more wolves, more energy or reach); one lever at a time never fixed
+      the wolf energy budget.
+
+  - id: BAL-004
+    title: Grazing penalises proximity
+    worlds: [micro, herd, pack-hunters, pack-share]
+    status: fixed
+    opened: "2026-11-28"
+    closed: "2026-11-29"
+    patch: "1.0.0"
+    evidence: [20261129-balance-patch-0-2-0]
+    decision: >-
+      Eat on arrival and 3 bites per cell in micro and herd (tuned under BAL-006), and the symmetric
+      predation kind group_odds in the new world herd (group_effect 0.1, base predation_success 0.9);
+      micro stays the control where no law rewards grouping.
+
+  - id: BAL-005
+    title: Grazing order is fixed, so the same sheep always wins a shared cell
+    worlds: [micro, pack-hunters, pack-share]
+    status: fixed
+    opened: "2026-11-28"
+    closed: "2026-12-04"
+    patch: "1.0.0"
+    evidence: [balance-20261128-pack-grazing, 20261129-balance-patch-0-2-0]
+    decision: >-
+      grazing random_order (grazers permuted with the run RNG) in pack-share from 0.1.1 and in micro and
+      herd from 1.0.0. The pack-hunters part ended with its retirement in 1.0.1; acting_order was deleted.
+
+  - id: BAL-006
+    title: Eat-on-arrival and bites flood the world with food
+    worlds: [micro, herd, pack-hunters, pack-share]
+    status: fixed
+    opened: "2026-11-29"
+    closed: "2026-11-29"
+    patch: "1.0.0"
+    evidence: [20261129-balance-patch-0-2-0, 20261129-balance-pack-0-2-0]
+    decision: >-
+      micro p020 adopted: 25x25 grid, max_bites 3, grass_regrow_steps 15, sheep energy_gain 3, counts
+      60 sheep / 12 wolves, eat on arrival, random_order; neither species extinct in 5/5 seeds under
+      rules and random. pk020 for the pack worlds not adopted (see BAL-003).
+
+  - id: BAL-007
+    title: Patch 1.0.0 is confirmed only under rules and random
+    worlds: [micro, herd]
+    status: noticed
+    opened: "2026-11-29"
+    decision: >-
+      An evidence gap, not a symptom: Jev for both species on micro and herd, seeds 0–4, 300 steps,
+      about $10 (TODO(verify)). The user chose not to run it with 1.0.0.

@@ -1,3 +1,7 @@
+> **Frozen archive (2026-12-04, patch 1.0.1).** Superseded by the queue `docs/balance/queue.yaml`,
+> where BAL-001..BAL-007 now live with their final status. Read an entry here when a queue issue
+> points at it; never add to or edit this file.
+
 # Balance log
 
 Every balance problem we hit while tuning wolves vs sheep, and what we did about it.

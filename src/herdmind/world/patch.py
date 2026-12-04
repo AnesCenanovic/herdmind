@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -57,9 +57,6 @@ class Patch:
 
     version: str
     date: str
-    # shortcut: read only from manifests written before bump existed; the next bump drops them
-    summary: str = ""
-    open: list[str] = field(default_factory=list)
 
 
 def current_patch(path: str | Path = PATCH_FILE) -> Patch:

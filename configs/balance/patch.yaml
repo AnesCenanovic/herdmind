@@ -1,10 +1,4 @@
-# The current balance patch. The numbers themselves are the world YAMLs (configs/*.yaml);
-# this file only names them so every run's meta.json can say which patch it ran on.
-# Owned by the /balance session: bump `version` in the same commit as any world-number
-# change and add the entry to docs/patch-notes.md.
-version: "1.0.0"
-date: "2026-11-29"
-summary: >-
-  MAJOR: micro on 25x25 with grass bites, eat on arrival and random grazing order; new world
-  herd (group_odds predation). Runs before 1.0.0 are not comparable. Pack worlds unchanged.
-open: [BAL-003, BAL-005, BAL-007]
+# The current balance patch, written by scripts/patch.py bump; do not edit by hand.
+# The numbers are the world YAMLs (configs/*.yaml); history is docs/patch-notes.md.
+version: 1.0.1
+date: '2026-12-04'
