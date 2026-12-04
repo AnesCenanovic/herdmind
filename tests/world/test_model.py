@@ -6,7 +6,8 @@ from herdmind.brains.base import Decision
 from herdmind.brains.registry import make_brain, make_brains
 from herdmind.brains.uniform import RandomBrain
 from herdmind.world.model import WorldModel
-from herdmind.world.spec import Species, SpeciesTraits, WorldSpec
+from herdmind.world.spec import Species
+from tests.specs import micro_spec
 
 RULES = make_brains({"sheep": "rules", "wolf": "rules"})
 
@@ -50,20 +51,20 @@ def _positions(w):
 
 
 def test_same_seeds_same_board():
-    assert _run(WorldSpec(seed=3)).board() == _run(WorldSpec(seed=3)).board()
+    assert _run(micro_spec(seed=3)).board() == _run(micro_spec(seed=3)).board()
 
 
 def test_world_seed_fixes_the_map_and_seed_the_history():
-    a, b = WorldSpec(world_seed=1, seed=1), WorldSpec(world_seed=1, seed=2)
+    a, b = micro_spec(world_seed=1, seed=1), micro_spec(world_seed=1, seed=2)
     assert _positions(WorldModel(a, RULES)) == _positions(WorldModel(b, RULES))
     assert _run(a).board() != _run(b).board()
-    other_map = WorldSpec(world_seed=2, seed=1)
+    other_map = micro_spec(world_seed=2, seed=1)
     assert _positions(WorldModel(a, RULES)) != _positions(WorldModel(other_map, RULES))
 
 
 def test_board_stays_sane():
-    board = _run(WorldSpec(seed=1)).board()
-    g = WorldSpec().grid
+    board = _run(micro_spec(seed=1)).board()
+    g = micro_spec().grid
     assert board.step == 30 and len(board.grass) == g.height
     assert all(0 <= a.x < g.width and 0 <= a.y < g.height and a.energy > 0 for a in board.animals)
 
@@ -75,12 +76,12 @@ def test_wrong_number_of_probs_is_an_error():
 
     b = ShortBrain()
     with pytest.raises(ValueError, match="2 probs for"):
-        WorldModel(WorldSpec(), {"sheep": b, "wolf": b}).step()
+        WorldModel(micro_spec(), {"sheep": b, "wolf": b}).step()
 
 
 def _solo_sheep(**traits):
-    t = SpeciesTraits(count=1, start_energy=1000, breed_chance=0.0)
-    return WorldSpec(
+    t = dataclasses.replace(micro_spec().species.sheep, count=1, start_energy=1000, breed_chance=0)
+    return micro_spec(
         species=Species(
             sheep=dataclasses.replace(t, **traits), wolf=dataclasses.replace(t, count=0)
         )
@@ -101,12 +102,12 @@ def test_actions_are_sampled_not_argmax():
 
 def test_each_brain_gets_one_batch_per_step():
     sheep_b, wolf_b = UniformBrain(), UniformBrain()
-    w = WorldModel(WorldSpec(), {"sheep": sheep_b, "wolf": wolf_b})
+    w = WorldModel(micro_spec(), {"sheep": sheep_b, "wolf": wolf_b})
     w.step()
-    assert sheep_b.calls == [40] and wolf_b.calls == [8]
+    assert sheep_b.calls == [60] and wolf_b.calls == [12]
     shared = UniformBrain()
-    WorldModel(WorldSpec(), {"sheep": shared, "wolf": shared}).step()
-    assert shared.calls == [48]
+    WorldModel(micro_spec(), {"sheep": shared, "wolf": shared}).step()
+    assert shared.calls == [72]
 
 
 def test_sheep_eats_grass_and_it_regrows():
@@ -116,7 +117,7 @@ def test_sheep_eats_grass_and_it_regrows():
     w.bites[sheep.y, sheep.x] = 1
     w.regrow[sheep.y, sheep.x] = 0
     w._graze(sheep)
-    assert sheep.energy == 1006 and w.bites[sheep.y, sheep.x] == 0
+    assert sheep.energy == 1003 and w.bites[sheep.y, sheep.x] == 0
     assert w.regrow[sheep.y, sheep.x] == w.spec.grid.grass_regrow_steps
 
 
@@ -135,7 +136,7 @@ def test_breeding_splits_energy_and_starvation_kills():
 
 
 def test_bare_cells_regrow():
-    w = WorldModel(WorldSpec(world_seed=2), RULES)
+    w = WorldModel(micro_spec(world_seed=2), RULES)
     bare = w.bites == 0
     assert bare.any() and (w.regrow[bare] > 0).all()
 
@@ -163,7 +164,7 @@ def test_eat_on_arrival_drops_the_eat_option_and_grazes_where_the_sheep_lands():
     assert "eat" not in {a.kind for a in w.actions["sheep"]}
     w.step()
     # Full world, 3 bites a cell: it lands, takes one bite, burns 1 energy.
-    assert w.bites[sheep.y, sheep.x] == 2 and sheep.energy == 1000 + 6 - 1
+    assert w.bites[sheep.y, sheep.x] == 2 and sheep.energy == 1000 + 3 - 1
     assert w.regrow[sheep.y, sheep.x] == w.spec.grid.grass_regrow_steps - 1  # regrew 1 step
 
 
@@ -184,7 +185,8 @@ def test_partial_grass_regrows_one_bite_at_a_time_and_keeps_a_running_timer():
 
 
 def test_briefing_states_how_sheep_eat():
-    default = WorldModel(_solo_sheep(), RULES).briefings["sheep"]
-    assert "Sheep eat grass on their own cell; eaten grass grows back after 10 steps." in default
+    plain = _grazing_world(max_bites=1, eat_on_arrival=False)
+    default = WorldModel(plain, RULES).briefings["sheep"]
+    assert "Sheep eat grass on their own cell; eaten grass grows back after 15 steps." in default
     partial = WorldModel(_grazing_world(), RULES).briefings["sheep"]
     assert "where they end each step" in partial and "up to 3 bites" in partial

@@ -41,6 +41,26 @@ Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
 
 ---
 
+## 1.0.2 — 2026-12-04
+
+- Summary: PATCH. Unused `disease_chance` deleted; every world number is now written in the world YAML,
+  none left as a `world/spec.py` default. micro and herd unchanged (same runs).
+- Changes:
+  - herd, micro: `species.sheep.disease_chance` and `species.wolf.disease_chance` (0.0) deleted: no law
+    reads it since 1.0.1 left disease `none` as the only kind (BAL-008).
+  - `world/spec.py` has no defaults for world numbers or law kinds any more (grid, every trait, every law
+    kind and parameter, `name`, `steps`, `seed`, `world_seed`); only `description` and `brains` keep one.
+    micro and herd now state every value they used to take from code defaults (herd: sheep metabolism,
+    speed, vision, breed numbers, goal; wolf start_energy, metabolism, speed, vision, energy_gain, breed
+    numbers, goal; laws kill_radius, breeding, child_energy_share, disease, metabolism; micro: the law
+    parameters). `patch.py diff` showed only the four lines above, so nothing else moved. A YAML that
+    leaves a number out now fails to load. New range checks: metabolism and energy_gain at least 0,
+    steps at least 1, seeds at least 0 (both worlds pass).
+- Evidence: BAL-008; batch `20261204-balance-retire-pack-worlds-after` ran with the field present and
+  unread. No new runs: the micro and herd golden pins (`tests/world/test_laws.py`, 30 steps, rules)
+  still hold after the deletion.
+- Open: BAL-007
+
 ## 1.0.1 — 2026-12-04
 
 - Summary: PATCH. pack-hunters and pack-share retired with the law code only they used; micro and herd
