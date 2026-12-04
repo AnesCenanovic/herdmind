@@ -10,19 +10,18 @@ change world numbers, so every catalogue run is a current-patch run.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from herdmind.common.config import load_config
+from herdmind.common.config import CONFIGS_DIR, load_config
 from herdmind.common.run import SUMMARY_FILE, append_summary, batch_name, open_batch
-from herdmind.eval.world import metrics_table
-from herdmind.plots.figures import FiguresConfig, make_figures
+from herdmind.eval.world_metrics import metrics_table
+from herdmind.plots.figures import load_figures_config, make_figures
 from herdmind.plots.replay import write_replay
-from herdmind.world.patch import CONFIGS_DIR
 from herdmind.world.spec import WorldSpec, with_brains
-from herdmind.world.sweep import MIN_SEEDS, run_sweep, sweep_report
+from herdmind.world.sweep import run_sweep, sweep_report
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +35,9 @@ class Setup:
 
     about: str  # what the setup shows, in a sentence or two
     world: str  # a world in configs/, by file name without .yaml
-    brains: dict[str, str] = field(default_factory=dict)  # species -> brain[:profile]
-    seeds: int = MIN_SEEDS
-    steps: int = 300
+    brains: dict[str, str]  # species -> brain[:profile]
+    seeds: int  # at least MIN_SEEDS, so the tables have a mean and std
+    steps: int
     costs_money: bool = False  # a brain calls a paid API; running needs explicit consent
 
 
@@ -81,6 +80,6 @@ def run_setup(
     OmegaConf.save(OmegaConf.structured(setup), batch / SETUP_FILE)
     runs = run_sweep(spec, range(setup.seeds), batch)
     write_replay(runs[0])
-    make_figures(FiguresConfig(runs_dir=str(batch), min_seeds=setup.seeds))
+    make_figures(load_figures_config(runs_dir=str(batch), out_dir="", run_names=()))
     append_summary(batch, command, f"{sweep_report(runs)}\n\n{metrics_table(runs)}")
     return batch

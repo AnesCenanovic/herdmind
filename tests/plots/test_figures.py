@@ -1,5 +1,6 @@
 import json
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -9,15 +10,15 @@ from herdmind.common.config import load_config
 from herdmind.plots.figures import (
     MANIFEST_FILE,
     FiguresConfig,
+    load_figures_config,
     make_figures,
     population_band,
 )
 from herdmind.plots.runs import find_runs
-from herdmind.plots.style import PlotStyle
 from tests.plots.conftest import write_run
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"
-FAST = PlotStyle(dpi=50, formats=("png",))
+FAST = replace(load_figures_config().style, dpi=50, formats=("png",))
 
 
 def test_population_band_hand_computed(runs_dir):
@@ -53,7 +54,7 @@ def test_population_band_rejects_empty():
 
 def test_make_figures_writes_files_and_manifest(runs_dir, tmp_path, caplog):
     out = tmp_path / "figs"
-    cfg = FiguresConfig(runs_dir=str(runs_dir), out_dir=str(out), style=FAST)
+    cfg = load_figures_config(runs_dir=str(runs_dir), out_dir=str(out), style=FAST)
     with caplog.at_level(logging.WARNING):
         written = make_figures(cfg)
     assert [p.name for p in written] == ["population.png", MANIFEST_FILE]
@@ -65,23 +66,23 @@ def test_make_figures_writes_files_and_manifest(runs_dir, tmp_path, caplog):
         ("a", 1),
         ("b", 0),
     ]
-    assert "has 2 seeds" in caplog.text  # below the default min_seeds=5
+    assert "has 2 seeds" in caplog.text  # below MIN_SEEDS (5)
 
 
 def test_figures_land_in_the_batch_by_default(runs_dir):
     batch = next(runs_dir.iterdir())
-    make_figures(FiguresConfig(runs_dir=str(batch), style=FAST))
+    make_figures(load_figures_config(runs_dir=str(batch), style=FAST))
     assert (batch / "figures" / MANIFEST_FILE).is_file()
 
 
 def test_make_figures_unknown_figure(runs_dir, tmp_path):
-    cfg = FiguresConfig(runs_dir=str(runs_dir), out_dir=str(tmp_path), figures=("nope",))
+    cfg = load_figures_config(runs_dir=str(runs_dir), out_dir=str(tmp_path), figures=("nope",))
     with pytest.raises(KeyError):
         make_figures(cfg)
 
 
 def test_make_figures_no_matching_runs(runs_dir, tmp_path):
-    cfg = FiguresConfig(runs_dir=str(runs_dir), out_dir=str(tmp_path), run_names=("zzz",))
+    cfg = load_figures_config(runs_dir=str(runs_dir), out_dir=str(tmp_path), run_names=("zzz",))
     with pytest.raises(FileNotFoundError):
         make_figures(cfg)
 

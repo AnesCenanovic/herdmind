@@ -7,8 +7,8 @@ import math
 
 from herdmind.world.ledger import LEDGER_FILE, AnimalState, BoardState
 from herdmind.world.log import EVENTS_FILE
-from herdmind.world.spec import WorldSpec
 from herdmind.world.sweep import aggregate, run_summary, run_sweep, sweep_report
+from tests.specs import micro_spec
 
 
 def _board(step: int, sheep: int, wolves: int) -> str:
@@ -43,7 +43,7 @@ def test_aggregate_mean_and_sample_std() -> None:
 
 def test_sweep_moves_both_seeds_and_reports(tmp_path) -> None:
     runs = run_sweep(
-        WorldSpec(steps=2), [0, 1], tmp_path, {"species": {"wolf": {"vision": 6}}}, "vision6"
+        micro_spec(steps=2), [0, 1], tmp_path, {"species": {"wolf": {"vision": 6}}}, "vision6"
     )
     metas = [json.loads((r / "meta.json").read_text()) for r in runs]
     assert [m["seed"] for m in metas] == [0, 1]

@@ -7,12 +7,16 @@ metrics. It holds the board, not RNG state, so it shows a run but cannot resume 
 from __future__ import annotations
 
 import json
+import logging
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from herdmind.world.model import WorldModel
+
+logger = logging.getLogger(__name__)
 
 GRASS, BARE = "#", "."
 LEDGER_FILE = "ledger.jsonl"
@@ -49,7 +53,10 @@ class BoardState:
 
     @classmethod
     def from_json(cls, line: str) -> BoardState:
-        d = json.loads(line)
+        return cls.from_dict(json.loads(line))
+
+    @classmethod
+    def from_dict(cls, d: dict) -> BoardState:
         regrow = tuple(tuple(r) for r in d["regrow"])
         # Ledgers from before partial grass have no bites: one bite, there when regrow is 0.
         bites = d.get("bites")
@@ -78,5 +85,26 @@ def snapshot(world: WorldModel) -> BoardState:
 
 def read_ledger(run_dir: str | Path) -> list[BoardState]:
     """Every step's board from a run folder, in step order."""
-    lines = (Path(run_dir) / LEDGER_FILE).read_text(encoding="utf-8").splitlines()
-    return [BoardState.from_json(line) for line in lines]
+    return [BoardState.from_dict(d) for d in read_jsonl(Path(run_dir) / LEDGER_FILE)]
+
+
+def read_jsonl(path: Path) -> Iterator[dict]:
+    """Yield the records of a JSON-lines log; a cut-off last line (killed run) is dropped.
+
+    Every run log is read through here, so a killed run reads the same in each of them.
+
+    Raises:
+        json.JSONDecodeError: If a line other than the last is damaged.
+    """
+    with path.open(encoding="utf-8") as f:
+        line = f.readline()
+        while line:
+            following = f.readline()
+            if line.strip():
+                try:
+                    yield json.loads(line)
+                except json.JSONDecodeError:
+                    if following:  # damage in the middle is not a killed run
+                        raise
+                    logger.warning("%s: dropped a cut-off last line", path)
+            line = following
