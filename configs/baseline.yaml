@@ -1,0 +1,61 @@
+# A world declaration. Every world number and law kind is stated here: world/spec.py has
+# no defaults for them. Only description and brains may be left out.
+name: baseline
+description: Micro's numbers with harder laws. Wolves kill half the time, more with other wolves near the sheep, less only for a sheep in a herd; breeding needs a partner; disease spreads among neighbours of a kind.
+steps: 500
+seed: 0        # run seed: option shuffles, action sampling, law rolls
+world_seed: 0  # layout seed: where animals and grass start
+
+grid:
+  width: 25
+  height: 25
+  grass_fraction: 0.5
+  grass_regrow_steps: 15  # per bite
+  max_bites: 3
+
+species:
+  sheep:
+    count: 60
+    start_energy: 15
+    metabolism: 1
+    speed: 1
+    vision: 4
+    energy_gain: 3  # per bite
+    breed_threshold: 20
+    breed_chance: 0.1
+    predation_success: 1.0  # unused: sheep do not hunt
+    goal: stay alive and have offspring
+  wolf:
+    count: 12
+    start_energy: 20
+    metabolism: 1
+    speed: 1
+    vision: 4
+    energy_gain: 15
+    breed_threshold: 40
+    breed_chance: 0.05
+    predation_success: 0.5   # base kill chance
+    goal: stay alive and have offspring
+
+laws:
+  predation: herd_odds     # always_kill | group_odds | herd_odds
+  pack_radius: 1           # who counts as near the prey; also the world metrics radius
+  group_effect: 0.1        # +10% kill chance per other wolf near the prey
+  herd_min_others: 4       # a sheep with 4+ other sheep near it is a herd ...
+  herd_effect: 0.05        # ... which lowers the kill chance by 5% at 4 others,
+  herd_extra_effect: 0.01  # ... and by 1% more per other sheep beyond 4
+  kill_radius: 0           # 0 = same cell only
+  breeding: needs_mate     # split | needs_mate
+  mate_radius: 1           # a partner over its own breed_threshold within this many cells
+  child_energy_share: 0.5
+  disease: contagious      # none | contagious
+  disease_base: 0.001          # per step, alone
+  disease_per_neighbour: 0.002 # per step, per other animal of its kind within contagion_radius
+  contagion_radius: 1
+  metabolism: flat         # flat (the only kind)
+  grazing: random_order    # random_order (the only kind)
+  eat_on_arrival: true     # sheep eat where they end each step; no "eat" option
+
+brains:
+  sheep: rules
+  wolf: rules
