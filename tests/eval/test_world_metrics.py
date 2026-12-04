@@ -24,9 +24,9 @@ from herdmind.world.log import EventRecord
 
 
 def _board(step: int, animals: list[AnimalState], size: int = 10) -> BoardState:
-    grass = tuple("#" * size for _ in range(size))
     regrow = tuple(tuple(0 for _ in range(size)) for _ in range(size))
-    return BoardState(step=step, grass=grass, regrow=regrow, animals=tuple(animals))
+    bites = tuple(tuple(1 for _ in range(size)) for _ in range(size))
+    return BoardState(step=step, regrow=regrow, animals=tuple(animals), bites=bites)
 
 
 def test_population_series_and_extinction() -> None:
