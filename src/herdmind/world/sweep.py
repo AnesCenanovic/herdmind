@@ -15,6 +15,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from herdmind.common.config import MIN_SEEDS
 from herdmind.common.run import read_meta
 from herdmind.world.experiment import run_experiment
 from herdmind.world.ledger import read_ledger
@@ -22,8 +23,6 @@ from herdmind.world.log import read_events
 from herdmind.world.spec import WorldSpec
 
 logger = logging.getLogger(__name__)
-
-MIN_SEEDS = 5  # CLAUDE.md: aggregate over at least 5 seeds
 
 
 def run_sweep(

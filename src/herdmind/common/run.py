@@ -20,18 +20,17 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
+from herdmind.common.config import DEFAULT_PROFILE, REPO_ROOT  # git runs in REPO_ROOT, not the cwd
+
 PACKAGES = ("herdmind", "numpy", "mesa", "omegaconf", "pyarrow", "requests")
 # The train extra: recorded when installed, since training speed depends on them.
 OPTIONAL_PACKAGES = ("torch", "peft", "decider-ai")
-# Git runs here, not in the cwd, so a script started elsewhere records this repo.
-REPO_ROOT = Path(__file__).parents[3]
 
 PURPOSES = ("try", "demo", "balance", "eval", "distill")  # docs/runs.md says what each is for
 BATCH_FILE = "batch.json"
 SUMMARY_FILE = "summary.md"
 META_FILE = "meta.json"
 RUNNING, COMPLETE, FAILED = "running", "complete", "failed"
-DEFAULT_PROFILE = "default"  # same as brains.registry.DEFAULT_PROFILE; common imports no brains
 _KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 _PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9.@-]*")  # no "_" (field separator), no "~" or "/"
 

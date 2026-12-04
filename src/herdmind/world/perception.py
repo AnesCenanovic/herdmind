@@ -11,16 +11,22 @@ from typing import TYPE_CHECKING
 from herdmind.encoding.state import HERE, PLURAL, Perception, Sighting
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from herdmind.world.agents import Animal
     from herdmind.world.model import WorldModel
 
 _KIND_ORDER = {"wolf": 0, "sheep": 1, "grass": 2}
 
 
-def wrap_delta(a: int, b: int, size: int) -> int:
-    """Shortest signed step from a to b on a ring of ``size``."""
-    d = (b - a) % size
-    return d - size if d > size // 2 else d
+def wrap_delta(a: int | np.ndarray, b: int | np.ndarray, size: int) -> int | np.ndarray:
+    """Shortest signed step from a to b on a ring of ``size``; ints or numpy arrays.
+
+    The one torus distance for the whole repo (perception and the world metrics), so
+    "near" means the same everywhere. A tie on an even ring goes the positive way.
+    """
+    half = (size - 1) // 2
+    return (b - a + half) % size - half
 
 
 def direction(dx: int, dy: int) -> str:

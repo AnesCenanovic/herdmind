@@ -11,34 +11,43 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
 from matplotlib.figure import Figure
 from numpy.typing import NDArray
 
+from herdmind.common.config import CONFIGS_DIR, MIN_SEEDS, load_config
 from herdmind.plots.runs import RunData, find_runs, group_by_name
 from herdmind.plots.style import SPECIES_COLORS, PlotStyle, plot_style, save_figure
+from herdmind.world.spec import SPECIES
 
 logger = logging.getLogger(__name__)
 
 MANIFEST_FILE = "manifest.json"
-SPECIES = ("sheep", "wolf")
+FIGURES_FILE = CONFIGS_DIR / "figures" / "default.yaml"
 
 
 @dataclass(frozen=True)
 class FiguresConfig:
-    """Which runs to read, which figures to build and where to write them."""
+    """Which runs to read, which figures to build and where to write them.
 
-    runs_dir: str = "runs"  # a batch folder, or runs/ for every batch
+    ``configs/figures/default.yaml`` holds the values; ``load_figures_config`` reads it.
+    """
+
+    runs_dir: str  # a batch folder, or runs/ for every batch
     # Empty: <runs_dir>/figures, so a batch's figures sit next to its runs. Inside
     # runs_dir is safe: find_runs skips folders without meta.json + ledger.
-    out_dir: str = ""
-    run_names: tuple[str, ...] = ()  # world names or run groups; empty = every run found
-    figures: tuple[str, ...] = ("population",)
-    min_seeds: int = 5  # fewer seeds per world than this is logged as a warning
-    style: PlotStyle = field(default_factory=PlotStyle)
+    out_dir: str
+    run_names: tuple[str, ...]  # world names or run groups; empty = every run found
+    figures: tuple[str, ...]
+    style: PlotStyle
+
+
+def load_figures_config(path: str | Path = FIGURES_FILE, **changes: object) -> FiguresConfig:
+    """The figures YAML, with ``changes`` (e.g. ``runs_dir``) on top."""
+    return replace(load_config(path, FiguresConfig), **changes)
 
 
 FigureFn = Callable[[Sequence[RunData], FiguresConfig], Figure]
@@ -101,11 +110,11 @@ def population_figure(runs: Sequence[RunData], cfg: FiguresConfig) -> Figure:
 FIGURES: Mapping[str, FigureFn] = {"population": population_figure}
 
 
-def _check_seeds(runs: Sequence[RunData], min_seeds: int) -> None:
+def _check_seeds(runs: Sequence[RunData]) -> None:
     """Results must aggregate several seeds; say loudly when a world has too few."""
     for name, group in group_by_name(runs).items():
-        if len(group) < min_seeds:
-            logger.warning("world %r has %d seeds (< %d)", name, len(group), min_seeds)
+        if len(group) < MIN_SEEDS:
+            logger.warning("world %r has %d seeds (< %d)", name, len(group), MIN_SEEDS)
 
 
 def make_figures(cfg: FiguresConfig) -> list[Path]:
@@ -127,7 +136,7 @@ def make_figures(cfg: FiguresConfig) -> list[Path]:
     runs = find_runs(cfg.runs_dir, cfg.run_names)
     if not runs:
         raise FileNotFoundError(f"no run folders in {cfg.runs_dir} matching {cfg.run_names}")
-    _check_seeds(runs, cfg.min_seeds)
+    _check_seeds(runs)
 
     out_dir = Path(cfg.out_dir) if cfg.out_dir else Path(cfg.runs_dir) / "figures"
     written: list[Path] = []

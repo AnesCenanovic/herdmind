@@ -1,0 +1,9 @@
+# World and emergence metric definitions (schema: WorldMetricsConfig in eval/world_metrics.py).
+# These define what a metric means, not how a world plays: changing one changes every
+# reported number, so say so in the run log. metrics_table prints them with the results.
+peak_rise: 0.2       # a peak must rise and fall by this share of the series' highest value
+max_lag: 50          # steps searched for the wolf-follows-sheep lag
+min_cycle_peaks: 2   # predator_lag is reported only when both species peak this often
+burn_in_frac: 0.1    # leading share of steps left out of the spectral cycle and herd metrics
+min_purity: 0.15     # least share of spectral power in the dominant frequency for a cycle
+min_cycles: 2        # least number of full cycles the window must hold for a cycle

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from herdmind.brains.registry import make_brains
@@ -18,6 +19,7 @@ from herdmind.world.spec import GridParams, WorldSpec
 )
 def test_wrap_delta_takes_the_short_way_round(a, b, size, want):
     assert wrap_delta(a, b, size) == want
+    assert wrap_delta(np.array([a]), np.array([b]), size)[0] == want  # metrics use arrays
 
 
 def test_direction_ties_go_vertical():

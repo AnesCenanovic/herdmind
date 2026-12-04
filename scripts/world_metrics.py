@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 
-from herdmind.eval.world import metrics_table
+from herdmind.eval.world_metrics import metrics_table
 from herdmind.plots.runs import find_runs
 
 
