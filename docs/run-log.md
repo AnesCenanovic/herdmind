@@ -29,12 +29,12 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   see BAL-001 table: wolves extinct 2/5 baseline, 4/5 for "both" over 300 steps ·
   `runs/balance-20261128/` on @AnesCenanovic · BAL-001, BAL-002
 
-- 2026-11-28 · session (Jev pilot, backlog item 18) · micro-jev, micro-rules, micro-random · patch 0.1.0, overrides none · dirty ·
+- 2026-11-28 · session (Jev pilot, backlog item 20) · micro-jev, micro-rules, micro-random · patch 0.1.0, overrides none · dirty ·
   jev=typesafe/jev-1.13/default@b368ea47 / rules-0.2.0/default@31968a5b / random-1.0.0/default@44136fa3, both species ·
   seeds 0–4, 100 steps · PILOT, not a result (micro not balance-viable, BAL-001) ·
   jev: sheep end 8.0±7.4, wolf end 9.0±1.4, wolf extinct 0/5, sheep eaten 82.2±7.1; rules: sheep end 50.0±14.2, wolf end 0.8±0.8, wolf extinct 2/5, eaten 14.8±5.8; random: sheep end 0.2±0.4, wolf extinct 5/5, eaten 12.4±2.3 ·
   jev cost $0.448, 15821 decisions, 169 cached, 1129 s · `runs/pilot-jev-20261128/micro-jev-seed0-20261128T214438788646Z` on @AnesCenanovic · first live Jev vs baselines
-- 2026-11-28 · session (Jev pilot, backlog item 18) · pack-hunters-jev, -rules, -random · patch 0.1.0, overrides none · dirty ·
+- 2026-11-28 · session (Jev pilot, backlog item 20) · pack-hunters-jev, -rules, -random · patch 0.1.0, overrides none · dirty ·
   same brains as above · seeds 0–4, 100 steps · PILOT, not a result ·
   jev: sheep end 17.0±8.3, wolf extinct 5/5, sheep eaten 4.2±3.3, disease 38.2±6.0; rules: sheep end 1.2±0.8, wolf extinct 5/5, eaten 1.8±1.3; random: sheep extinct 5/5, wolf extinct 5/5, eaten 1.6±1.1 ·
   jev cost $0.383, 11944 decisions, 36 cached, 829 s · `runs/pilot-jev-20261128/pack-hunters-jev-seed0-20261128T220337123496Z` on @AnesCenanovic · pilot, wolves starve under all brains
@@ -133,3 +133,7 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   rules-0.4.0/default@31968a5b, both species · seeds 0–4 (try batch), 500 steps ·
   rules: sheep end 73.4±18.4 (min 40.8±10.8, peak 138.4±15.5), wolf end 31.6±5.4 (min 9.2±2.0, peak 36.0±2.4), extinct 0/5 both, sheep eaten 796.0±64.0, sheep starved 235.6±66.7, wolf starved 99.0±11.8; sheep_peaks 2.2±0.45, wolf_peaks 2.2±0.84, cycle_period 225.5 (4 of 5 runs), spectral_purity 0.56±0.15, lv_r2 0.02±0.01 ·
   `runs/20261204-try-micro-rules-500/` on @AnesCenanovic · do the rules-brain waves in a 500-step live view repeat, damp out or end in extinction; do cycle metrics read them
+- 2026-12-05 · session (via runner) · SMOKE RUN, not an experiment · micro · patch 1.0.1, overrides none, dirty True (uncommitted decider-brain branch work), so NOT a current-patch run ·
+  decider Mapika/decider-2b@7614a6c7 /default@c4a31784, both species, local GPU (RTX 4050 Laptop, cuda bf16) · seed 0 only, 20 steps ·
+  completed; 1779 decisions, latency_s mean 0.135 / p95 0.136 per decision; sheep 60→97, wolf 12→5 (7 starved), 7 sheep eaten; peak GPU memory 5345 MiB (nvidia-smi) ·
+  `runs/20261205-try-decider-local/` on @fcrncalo1 · smoke run: decider brain on the local GPU (item 40)

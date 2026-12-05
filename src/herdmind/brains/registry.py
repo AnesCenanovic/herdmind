@@ -3,8 +3,8 @@
 A brain is its logic in code plus a *profile*: the numbers that shape its policy,
 in ``configs/brains/<brain>/<profile>.yaml``, loaded into that brain's own frozen
 params dataclass (unknown keys fail). Brains share the slot and interface, not the
-knobs: ``rules`` holds weights and distances; ``jev`` will hold its pinned model id,
-request timeout, retries and cache dir; ``decider`` its checkpoint and device.
+knobs: ``rules`` holds weights and distances; ``jev`` its pinned model id, request
+timeout, retries and cache dir; ``decider`` its pinned weights, device and batch size.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from herdmind.brains.base import Brain
+from herdmind.brains.decider import DeciderBrain, DeciderParams
 from herdmind.brains.jev import JevBrain, JevParams
 from herdmind.brains.rules import RulesBrain, RulesParams
 from herdmind.brains.uniform import RandomBrain
@@ -24,10 +25,11 @@ from herdmind.common.config import CONFIGS_DIR, DEFAULT_PROFILE, load_config
 PROFILES_DIR = CONFIGS_DIR / "brains"
 HASH_CHARS = 8  # enough to tell profiles apart in a run record
 
-# name -> (brain class, its params schema); decider registers here once it exists.
+# name -> (brain class, its params schema).
 # A brain with no numbers (e.g. a uniform baseline) registers ``(cls, None)``: it is built
 # as ``cls()``, needs no profile YAML, and records ``params: {}``.
 _BRAINS: dict[str, tuple[type, type | None]] = {
+    "decider": (DeciderBrain, DeciderParams),
     "jev": (JevBrain, JevParams),
     "random": (RandomBrain, None),
     "rules": (RulesBrain, RulesParams),
@@ -87,7 +89,8 @@ def brain_usage(brains: Mapping[str, Brain]) -> dict[str, dict[str, object]]:
 
 def brain_record(brain: Brain) -> dict[str, object]:
     """What a run's meta.json keeps about ``brain`` so the run can be reproduced."""
-    # TODO(verify): not on the Brain protocol; jev/decider must expose these attributes too.
+    # Not on the Brain protocol: every registered brain exposes model_version (and, with
+    # params, a profile).
     # Param-less brains (registered with schema None) have no params or profile attribute.
     raw = getattr(brain, "params", None)
     params = asdict(raw) if raw is not None else {}

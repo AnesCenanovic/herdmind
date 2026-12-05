@@ -25,6 +25,7 @@ from herdmind.common.config import load_config
 from herdmind.common.run import FAILED, finish_run, run_name, start_run
 from herdmind.common.seeding import make_rng
 from herdmind.distill.dataset import DistillRow, load_rows
+from herdmind.distill.student import PromptRow, build_items, load_student
 from herdmind.world.experiment import run_experiment
 from herdmind.world.spec import WorldSpec
 
@@ -67,8 +68,8 @@ class PilotConfig:
     # Where the rows come from: an existing run folder, or run ``world`` first.
     data_run: str
     world: str
-    # Neutral wording of the choice, never advice. TODO(verify): provisional,
-    # see "Open contract question" in docs/research/decider-2b.md.
+    # Neutral wording of the choice, never advice. Must equal the teacher's question line
+    # (configs/brains/jev/default.yaml ``instructions``); a test checks the shipped config.
     question_text: str
     max_rows: int
     max_ctx_tokens: int
@@ -317,80 +318,13 @@ def run_pilot(cfg: PilotConfig, batch_dir: str | Path) -> Path:
     return run_dir
 
 
-@dataclass(frozen=True)
-class _PromptQuestion:
-    """The shape ``decider.prompt.build`` reads; ``gold`` indexes ``options``."""
-
-    text: str
-    options: tuple[str, ...]
-    gold: int
-
-
-@dataclass(frozen=True)
-class _PromptExample:
-    context: str
-    qs: tuple[_PromptQuestion, ...]
-
-
-class _KeepOrder:
-    """Stands in for the RNG ``decider.prompt.build`` shuffles options with.
-
-    Options were already shuffled by ``encoding/`` when the teacher was asked;
-    keeping that order keeps teacher probabilities aligned with the prompt.
-    """
-
-    def shuffle(self, x: list) -> None:
-        return None
-
-    def sample(self, xs: list, k: int) -> list:
-        return xs[:k]
-
-
-def build_items(rows: Sequence[DistillRow], tok: Any, cfg: PilotConfig, chat: Any = None) -> list:
-    """Tokenize rows into Decider prompts, one question per row, options in logged order.
-
-    Raises:
-        ValueError: If a prompt does not show exactly the row's options in the
-            logged order; the teacher probabilities would then label the wrong options.
-    """
-    from decider.prompt import MAX_OPTIONS, build
-
-    too_wide = [len(r.options) for r in rows if len(r.options) > MAX_OPTIONS]
-    if too_wide:
-        raise ValueError(f"a row has {too_wide[0]} options, the model reads at most {MAX_OPTIONS}")
-    items = [
-        build(
-            _PromptExample(
-                r.context, (_PromptQuestion(cfg.question_text, r.options, r.teacher_argmax),)
-            ),
-            tok,
-            _KeepOrder(),
-            max_options=MAX_OPTIONS,
-            max_ctx_tokens=cfg.max_ctx_tokens,
-            chat=chat,
-        )
-        for r in rows
-    ]
-    for row, item in zip(rows, items, strict=True):
-        if item["perms"] != [list(range(len(row.options)))]:
-            raise ValueError(f"prompt options do not match the logged ones: {item['perms']}")
-    return items
-
-
 def _load_student(cfg: PilotConfig, rows: Sequence[DistillRow]) -> tuple[Any, list]:
     """Fetch the pinned weights, load Decider and tokenize the rows."""
-    import torch
-    from decider.model import DecisionModel
-    from decider.prompt import chat_for_model
-    from huggingface_hub import snapshot_download
-
-    # DecisionModel takes no revision, so it loads the pinned snapshot's folder.
-    path = snapshot_download(cfg.model, revision=cfg.revision)
-    model = DecisionModel(path, dtype=getattr(torch, cfg.dtype), grad_ckpt=False)
+    model, chat = load_student(cfg.model, cfg.revision, cfg.dtype)
     # Non-re-entrant: with a frozen base the re-entrant kind passes no gradient to the adapters.
     model.lm.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-    # The repo id, not the local path: the chat template may be picked by model name.
-    items = build_items(rows, model.tok, cfg, chat=chat_for_model(cfg.model, model.tok))
+    prompts = [PromptRow(r.context, r.options, r.teacher_argmax) for r in rows]
+    items = build_items(prompts, model.tok, cfg.question_text, cfg.max_ctx_tokens, chat=chat)
     return model, items
 
 

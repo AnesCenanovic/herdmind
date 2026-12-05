@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from herdmind.brains.base import PROB_SUM_TOL
+from herdmind.distill.student import make_context
 from herdmind.world.log import DECISIONS_FILE, read_briefings, read_decisions
 
 
@@ -43,16 +44,6 @@ class DistillRow:
     def teacher_argmax(self) -> int:
         """Index of the teacher's top option: the hard label."""
         return int(np.argmax(self.probs))
-
-
-def make_context(briefing: str, state_text: str) -> str:
-    """Join briefing and perceptions into the student's context text.
-
-    TODO(verify): provisional layout for the pilot. How the briefing reaches
-    Decider is settled with the Decider brain (item 22); training and inference
-    must then use the same layout.
-    """
-    return f"{briefing}\n\n{state_text}" if briefing else state_text
 
 
 def load_rows(run_dir: str | Path, limit: int, rng: np.random.Generator) -> list[DistillRow]:

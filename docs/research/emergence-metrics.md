@@ -1,11 +1,11 @@
 > 2026-12-04: written for patch 1.0.0 and earlier. `laws.pack_size`, `count_near` and the `chance`/`pack` laws below were retired in patch 1.0.1; pack company is now measured with `laws.pack_radius` (see `src/herdmind/eval/world_metrics.py`).
 
-# Research: Emergence Metrics (backlog item 14)
+# Research: Emergence Metrics (backlog item 16)
 Status: first pass, 2026-11-10. Defines the four world-level emergence metrics
-for item 16 (src/herdmind/eval/), directly aligned with EventRecord in
+for item 18 (src/herdmind/eval/), directly aligned with EventRecord in
 src/herdmind/world/log.py, BoardState in src/herdmind/world/ledger.py,
 predation laws in src/herdmind/world/laws/predation.py, and upcoming
-signalling (item 6).
+signalling (item 34).
 ## Summary
 - All four metrics can be computed offline from a run folder using events.jsonl
 (EventRecord, src/herdmind/world/log.py) and read_ledger(run_dir)
@@ -19,7 +19,7 @@ sheep displacement vectors \(\Delta \mathbf{x}_i(t)\) tracked by agent_id,
 paired with normalized nearest-neighbour distance (NND).
 - Alarm-call survival effect measures the survival lift \(\Delta S_{\text{call}}\)
 over horizon τ for threatened sheep exposed to a call within radius
-\(R_{\text{call}}\) versus unexposed threatened sheep (requires item 6).
+\(R_{\text{call}}\) versus unexposed threatened sheep (requires item 34).
 - Population cycle period extracts the dominant oscillation period T from
 [b.count("sheep") for b in boards] after burn-in via FFT power spectral
 density, paired with sheep-wolf cross-correlation lag.
@@ -88,7 +88,7 @@ Collective memory and spatial sorting in animal groups. Journal of Theoretical
 Biology, 218(1), 1-11.
 ## 3. Alarm-call survival effect
 ### Intuition
-Once item 6 adds the call action (logged either in decisions.jsonl where
+Once item 34 adds the call action (logged either in decisions.jsonl where
 chosen == "call" or as an EventRecord(kind="call") in events.jsonl) and
 auditory radius \(R_{\text{call}}\), a sheep that spots a wolf can emit an
 alarm call. To test whether signalling has a real survival advantage under
@@ -110,7 +110,7 @@ right-censored steps t > T - τ). The alarm-call survival effect is:
 - Interpretation: \(\Delta S_{\text{call}} > 0\) means hearing an alarm call
 increases survival probability under threat; \(\Delta S_{\text{call}} \approx 0\)
 means calls have no measurable protective effect.
-- Edge case: Before item 6 is implemented (or when \(\vert{}\mathcal{E}_1\vert{} = 0\) or
+- Edge case: Before item 34 is implemented (or when \(\vert{}\mathcal{E}_1\vert{} = 0\) or
 \(\vert{}\mathcal{E}_0\vert{} = 0\)), return NaN.
 ### References
 - Maynard Smith, J., & Harper, D. (2003). Animal Signals. Oxford University Press.
@@ -153,17 +153,17 @@ either species hits zero.
 mathematically. Nature, 118, 558-560.
 - Wilensky, U. (1997). NetLogo Wolf Sheep Predation model. Center for Connected
 Learning and Computer-Based Modeling, Northwestern University.
-## Summary table for item 16
+## Summary table for item 18
 
 Metric	Symbol	Range	Primary source in world/	NaN condition
 Pack-hunting rate	\(R_{\text{pack}}\)	\([0, 1]\)	events.jsonl (cause="eaten") + BoardState	\(\vert{}\mathcal{K}\vert{} = 0\)
 Herd cohesion	Φ̄	\([0, 1]\)	Consecutive BoardState.animals by agent_id	\(N_t < 2\)
-Alarm-call survival effect	\(\Delta S_{\text{call}}\)	\([-1, 1]\)	BoardState.animals + call log (item 6)	\(\vert{}\mathcal{E}_1\vert{} = 0\) or \(\vert{}\mathcal{E}_0\vert{} = 0\)
+Alarm-call survival effect	\(\Delta S_{\text{call}}\)	\([-1, 1]\)	BoardState.animals + call log (item 34)	\(\vert{}\mathcal{E}_1\vert{} = 0\) or \(\vert{}\mathcal{E}_0\vert{} = 0\)
 Population cycle period	\(T_{\text{cycle}}\)	\([2, M/2]\) steps	BoardState.count("sheep")	M < 4, sheep series constant or exactly linear, \(\rho_{\text{spec}} < 0.15\), or \(k^* < 2\)
 
-## Open questions before item 16
-1. Logging call events in item 6: Confirm whether item 6 will emit
-EventRecord(kind="call", ...) in events.jsonl or whether item 16 should
+## Open questions before item 18
+1. Logging call events in item 34: Confirm whether item 34 will emit
+EventRecord(kind="call", ...) in events.jsonl or whether item 18 should
 read chosen == "call" from decisions.jsonl joined with boards[step].
 2. Spectral purity cutoff: Decide whether runs with \(\rho_{\text{spec}} < 0.15\)
 (flat or noisy trajectories) should return T_cycle = NaN or report the raw

@@ -1,4 +1,4 @@
-# Research: Jev Decisions API (backlog item 10)
+# Research: Jev Decisions API (backlog item 12)
 
 Status: first pass, 2026-11-14. Sources are OpenRouter's API reference for
 `POST /api/alpha/decisions`, OpenRouter's Jev tutorial, two OpenRouter blog posts
@@ -13,7 +13,7 @@ otherwise.
 - **The key question has a good answer.** A `choice` answer carries `choice`,
   `confidence` and `probabilities`, an object mapping **every option name to a
   probability**. Every documented example lists all options. Soft-label distillation
-  (item 26) is possible.
+  (item 44) is possible.
 - But the schema marks `probabilities` as optional, and every published value has
   **two decimals** (0.84 / 0.16 / 0). If Jev really rounds, the teacher distribution
   has 0.01 resolution and small probabilities become exact zeros. That matters for
@@ -25,7 +25,7 @@ otherwise.
   page). Assuming about 500 input tokens per decision (not measured yet), one
   decision costs about $0.00002 and a 50k-decision experiment about $1.
 - **Not deterministic.** Probabilities vary slightly from call to call, and there is
-  no seed parameter. Reproducibility has to come from the disk cache (item 9).
+  no seed parameter. Reproducibility has to come from the disk cache (item 13).
 - **The documentation is silent on** rate limits, maximum options per question,
   maximum questions per request, option-order sensitivity and streaming.
 
@@ -92,7 +92,7 @@ Example from the API reference (abridged):
 - The key order inside `probabilities` changes between calls. Index by option name.
 - An answer can be `{"type": "refusal"}` with no probabilities. Other questions in
   the same request are still answered.
-- `scripts/jev_smoke.py` reads only `choice` and `confidence`, which is why item 10's
+- `scripts/jev_smoke.py` reads only `choice` and `confidence`, which is why item 12's
   note suspected a top-1 answer. The docs say otherwise.
 
 ## Pricing
@@ -146,7 +146,7 @@ Documented status codes: 400 (bad request), 401, 402 (out of credits), 403, 404,
 413 (payload too large), 429 (rate limit), 500, 502 and 529 (provider error), 503,
 524 (timeout). The body carries `error.code`, `error.message`, `error.metadata`.
 
-For item 9: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 402,
+For item 13: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 402,
 403, 413; treat a `refusal` answer or missing or unknown option names in
 `probabilities` as an error (our rule: a missing probability is never a silent zero).
 
@@ -158,14 +158,14 @@ For item 9: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 402
 - Probabilities vary slightly between identical calls (a `noul` value of 0.42 and
   then 0.44 in one blog example; variation on `choice` is untested). No seed
   exists. So:
-  - the disk cache in item 9 is what makes a run reproducible, and cached decisions
+  - the disk cache in item 13 is what makes a run reproducible, and cached decisions
     must be marked `cached=True`;
   - the brain's contract test (deterministic under a fixed seed) runs against the
     fake backend, as planned.
 - Option-order sensitivity is not documented. The tutorial warns that rewording one
   option shifts probabilities on the others. We keep shuffling in `encoding/`.
 
-## What this means for item 9 (Jev brain) and item 26 (distillation)
+## What this means for item 13 (Jev brain) and item 44 (distillation)
 
 1. **Read `probabilities`, not `choice`.** Map by option name back to
    `Question.options`. Check that the key set equals the offered options exactly.
@@ -174,7 +174,7 @@ For item 9: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 402
    the brain is a brain detail, not a contract change. Log the raw values too.
 3. **Zeros in the teacher.** Our KL already clips at eps=1e-12, so it stays finite,
    but a teacher zero means the student is never penalised for mass on that option.
-   If rounding is confirmed, item 26 should consider light smoothing of the teacher
+   If rounding is confirmed, item 44 should consider light smoothing of the teacher
    distribution, and the write-up should state the resolution.
 4. **Version pinning.** Send `typesafe/jev-1.13` (as the smoke script does) and
    store the returned dated snapshot (e.g. `typesafe/jev-1.13-20260917`) as
@@ -186,14 +186,14 @@ For item 9: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 402
 5. **Question text and briefing.** `Question` already carries `briefing`
    (`encoding/question.py`), so where the briefing comes from is settled. How the Jev
    brain renders it (inside `state`, e.g. as an object with perceptions and briefing,
-   or inside `instructions`) is a brain detail for item 9. The neutral question line
+   or inside `instructions`) is a brain detail for item 13. The neutral question line
    for Jev's `instructions` field is still open, as for Decider in
    [decider-2b.md](decider-2b.md). Note that its "Open contract question" section
    predates the `briefing` field and says `Question` has only `state_text` and
    `options`, which is no longer true. Both brains must see the same wording.
 6. **Option criteria.** `criteria` values may be `null`. Short neutral descriptions
    ("Step one cell north.") may help Jev, but they are prompt text and must contain
-   no advice. To decide in item 9.
+   no advice. To decide in item 13.
 7. **Parallel calls.** One request per animal, a bounded thread pool, retry with
    backoff. The concurrency limit goes into config once rate limits are known.
 
@@ -208,7 +208,7 @@ parallel; one run, so a lead, not a measurement):
 
 - [x] `probabilities` is present for every option on every call (95/95).
 - [x] Values have **at most two decimals**; **103 of 554 values (19 %) are exact zeros**.
-  Item 26 should smooth the teacher, and the write-up must state the 0.01 resolution.
+  Item 44 should smooth the teacher, and the write-up must state the 0.01 resolution.
 - [x] Sum of `probabilities` is 1 within 1e-6 on all 95 replies.
 - [x] 5- and 6-option choices with our labels (spaces in keys) work. 8+ options not yet
   seen live (`pack-hunters` wolves get 9).

@@ -1,4 +1,4 @@
-# Research: Mapika Decider 2B (backlog item 13)
+# Research: Mapika Decider 2B (backlog item 15)
 
 Status: first pass, 2026-11-08. Sources are the Hugging Face model card, the
 `Mapika/decider` GitHub repo (read directly: `train.py`, `train.sh`,
@@ -14,7 +14,7 @@ laptop. Anything marked `TODO(verify)` is vendor-reported or not yet tested by u
   path, and only at small batch sizes.
 - Training will not fit on that laptop. Plan to train on a cloud GPU.
 - The repo's own training script is a **full fine-tune with hard labels**, not LoRA
-  and not soft labels. Soft-label distillation (our plan for item 26) needs a small
+  and not soft labels. Soft-label distillation (our plan for item 44) needs a small
   custom loss.
 - The model needs a **question text** that our `Question` contract does not
   carry. See "Open contract question".
@@ -93,7 +93,7 @@ What the repo contains (`decider/train.py`, `scripts/train.sh`):
   `dict(ids, slots, golds, nopts, perms)`, where `perms` maps displayed option
   order back to original order.
 
-### What this means for soft vs hard labels (item 26)
+### What this means for soft vs hard labels (item 44)
 
 `DecisionModel` returns raw logits `[N, MAX_OPTIONS]` with invalid options masked
 to `-inf`, and the loss lives outside the module. A KL loss against the teacher
@@ -126,7 +126,7 @@ Python 3.12 `uv` environment outside the repo. PyTorch 2.14.1+cu130,
 The batch-64 slowdown is consistent with Windows spilling into shared system memory.
 That is an inference, not something we measured directly. On this machine the batch
 size should be capped around 32. The probabilities themselves are from a toy prompt
-I wrote and say nothing about model quality; real behaviour is for items 18 and 22.
+I wrote and say nothing about model quality; real behaviour is for items 20 and 40.
 
 Unofficial Triton-for-Windows builds might restore the fast path. Not tested.
 
@@ -158,7 +158,7 @@ Two unresolved risks apply to both free options:
   newer. If true, a T4 would fall back to the slow reference implementation, which is
   slower and more memory-hungry for training. We found no direct statement either
   way. `TODO(verify)`: run a short Gated DeltaNet forward and backward pass on a T4 in
-  Colab and on a Kaggle GPU before choosing a platform. That test belongs to item 20.
+  Colab and on a Kaggle GPU before choosing a platform. That test belongs to item 21.
 
 ## Open contract question: question text (needs a decision)
 
@@ -180,16 +180,16 @@ carry advice. The distilled model must be trained on the same wording it is used
 
 ## Recommendations
 
-1. Item 20 (pilot LoRA): run the T4 check above first. If fla/Triton do not work on
+1. Item 21 (pilot LoRA): run the T4 check above first. If fla/Triton do not work on
    pre-Ampere GPUs, look at an Ampere-or-newer GPU (Colab paid, Kaggle if it offers
    one, or a university or rented GPU) before spending effort on the pilot.
-2. Item 22 (Decider brain): use eager mode on Windows, cap the batch size (around 32 on
+2. Item 40 (Decider brain): use eager mode on Windows, cap the batch size (around 32 on
    a 6 GB card), pass options in the order `encoding/` produced, and use the fitted
    choice temperature.
-3. Item 26: plan two loss variants, stock cross-entropy on the teacher's argmax and
+3. Item 44: plan two loss variants, stock cross-entropy on the teacher's argmax and
    a custom KL loss on the teacher's distribution. Refit temperatures with
    `calibrate.py` on our own logs.
-4. Resolve the open contract question before item 22 starts.
+4. Resolve the open contract question before item 40 starts.
 
 ## Open questions
 

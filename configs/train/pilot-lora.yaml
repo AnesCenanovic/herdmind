@@ -1,4 +1,4 @@
-# Pilot LoRA fine-tune (backlog item 20): time and memory on one machine.
+# Pilot LoRA fine-tune (backlog item 21): time and memory on one machine.
 # Every field is required (schema: PilotConfig in distill/pilot.py).
 # Run the same file on each candidate platform and compare pilot_report.json.
 name: pilot-lora
@@ -10,7 +10,7 @@ revision: 7614a6c7ea5a047aa7d7bcfb1a0015469381c3e3   # v12
 # (rules brain, so no API key is needed for the pilot).
 data_run: ""
 world: configs/micro.yaml
-question_text: What does this animal do next?
+question_text: Which action do you take this step?   # same line as the Jev teacher (test-checked)
 max_rows: 2000
 max_ctx_tokens: 1536
 
