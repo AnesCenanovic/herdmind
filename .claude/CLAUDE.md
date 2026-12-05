@@ -33,7 +33,7 @@ configs/      # one YAML per world (the current patch); experiments are configs,
   brains/     # <brain>/<profile>.yaml — brain numbers
   balance/    # patch.yaml (current patch version), worlds.lock.yaml
   catalogue/  # ready-made setups: world + brains + seeds + steps
-  figures/, train/
+  figures/, train/, metrics/   # figure style, LoRA pilot, world-metric definitions
   local/      # gitignored personal overrides and sweep variants
 docs/         # research write-ups, balance log, patch notes, run log
 scripts/      # thin CLI entry points only (no logic)
@@ -153,8 +153,9 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
   writes, so the rule is yours to keep.
 - The world YAMLs are the current patch, and only the current patch runs; old patches
   are read in `docs/patch-notes.md`, never rerun. `configs/balance/patch.yaml` names the
-  version, `configs/balance/worlds.lock.yaml` holds every world as it resolves (spec
-  defaults included), and a test fails until a change ships via `scripts/patch.py bump`.
+  version, `configs/balance/worlds.lock.yaml` holds every world as it resolves (every
+  number is written in the YAML; `world/spec.py` has no defaults for them), and a test
+  fails until a change ships via `scripts/patch.py bump`.
   Balance problems go in the queue `docs/balance/queue.yaml` (rules in
   `world/balance_queue.py`); retired worlds move to `docs/balance/retired/`. Every
   run's `meta.json` records `patch: {version, overrides}`. Personal overrides
@@ -182,7 +183,10 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
 - Docstrings on public functions and modules; explain *why*, not what.
 - Small pure functions; I/O, API calls and randomness at the edges.
 - Frozen dataclasses for records and configs; no dict soup across modules.
-- Config in YAML + dataclasses; no magic numbers in code.
+- Config in YAML + dataclasses; no magic numbers in code. A config dataclass has no defaults
+  that copy its YAML: the YAML is the one place a number lives, and code loads it.
+  Repo-wide constants (`REPO_ROOT`, `CONFIGS_DIR`, `MIN_SEEDS`, `DEFAULT_PROFILE`) live once
+  in `common/config.py`.
 - `logging` (`logger = logging.getLogger(__name__)`), never `print` in library code.
 - `snake_case` modules/functions, `PascalCase` classes; abbreviations only `cfg`, `rng`, `obs`.
 - Code, comments and docs in English.

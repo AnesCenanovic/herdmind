@@ -10,14 +10,14 @@ import pytest
 from herdmind.common import run as run_module
 from herdmind.common.run import finish_run, run_name, start_run
 from herdmind.world.ledger import LEDGER_FILE, AnimalState, BoardState
-from herdmind.world.spec import WorldSpec
+from tests.specs import micro_spec
 
 RULES = {"sheep": ("rules", "default"), "wolf": ("rules", "default")}
 
 
 def write_run(batch_dir: Path, name: str, seed: int, counts: Sequence[tuple[int, int]]) -> Path:
     """A finished run of world ``name`` whose ledger has ``counts[step] = (sheep, wolves)``."""
-    spec = WorldSpec(name=name, seed=seed)
+    spec = micro_spec(name=name, seed=seed)
     brains = {"sheep": {"brain": "rules", "model_version": "rules-test"}}
     steps = len(counts) - 1
     run_dir = start_run(

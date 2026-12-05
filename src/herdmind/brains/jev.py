@@ -27,11 +27,11 @@ from dotenv import load_dotenv
 from requests.adapters import HTTPAdapter
 
 from herdmind.brains.base import Decision
+from herdmind.common.config import REPO_ROOT
 from herdmind.encoding.question import Question
 
 logger = logging.getLogger(__name__)
 
-REPO_ROOT = Path(__file__).parents[3]
 API_KEY_ENV = "OPENROUTER_API_KEY"
 QUESTION_ID = "action"  # the answer key only; Jev never sees question ids
 # 408/429 timeout and rate limit, 5xx/524/529 provider trouble; None: no usable reply.

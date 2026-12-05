@@ -2,7 +2,8 @@
 
 ``uv run python scripts/world_metrics.py runs/<batch> [--names micro_rules_100st ...]``
 
-Metrics are defined in ``herdmind/eval/world.py``; they are reported, never tuned for.
+Metrics are defined in ``herdmind/eval/world_metrics.py`` (definitions in configs/metrics/world.yaml);
+they are reported, never tuned for.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 
-from herdmind.eval.world import metrics_table
+from herdmind.eval.world_metrics import metrics_table
 from herdmind.plots.runs import find_runs
 
 

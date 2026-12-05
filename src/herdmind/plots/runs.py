@@ -51,20 +51,23 @@ def load_run(run_dir: str | Path) -> RunData:
     """
     run_dir = Path(run_dir)
     meta = read_meta(run_dir)
-    cfg = OmegaConf.load(run_dir / CONFIG_FILE)
+    name, group = _name_and_group(run_dir, meta)
     return RunData(
         path=run_dir,
-        name=str(cfg.name),
-        group=(
-            f"{run_dir.parent.name}/{meta['run'].rsplit('_', 1)[0]}"
-            if "run" in meta
-            else str(cfg.name)
-        ),
+        name=name,
+        group=group,
         seed=int(meta["seed"]),
         commit=str(meta["commit"]),
         dirty=bool(meta["dirty"]),
         boards=tuple(read_ledger(run_dir)),
     )
+
+
+def _name_and_group(run_dir: Path, meta: dict) -> tuple[str, str]:
+    """World name and seed group, read without the ledger so filtering stays cheap."""
+    name = str(OmegaConf.load(run_dir / CONFIG_FILE).name)
+    group = f"{run_dir.parent.name}/{meta['run'].rsplit('_', 1)[0]}" if "run" in meta else name
+    return name, group
 
 
 def _run_dirs(runs_dir: Path) -> Iterator[Path]:
@@ -89,14 +92,16 @@ def find_runs(runs_dir: str | Path, names: Sequence[str] = ()) -> list[RunData]:
     """
     runs = []
     for path in _run_dirs(Path(runs_dir)):
-        status = read_meta(path)["status"]
-        if status != COMPLETE:
-            logger.warning("%s is %s, not complete (crash or Ctrl-C); skipped", path, status)
+        meta = read_meta(path)
+        if meta["status"] != COMPLETE:
+            logger.warning(
+                "%s is %s, not complete (crash or Ctrl-C); skipped", path, meta["status"]
+            )
             continue
+        name, group = _name_and_group(path, meta)
+        if names and not {name, group, group.rsplit("/", 1)[-1]} & set(names):
+            continue  # before load_run: reading every ledger under runs/ is the slow part
         run = load_run(path)
-        keys = {run.name, run.group, run.group.rsplit("/", 1)[-1]}
-        if names and not keys & set(names):
-            continue
         if run.dirty:
             logger.warning("%s ran from uncommitted code; its commit hash is not the code", path)
         runs.append(run)

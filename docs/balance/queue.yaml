@@ -107,3 +107,16 @@ issues:
     decision: >-
       An evidence gap, not a symptom: Jev for both species on micro and herd, seeds 0–4, 300 steps,
       about $10 (TODO(verify)). The user chose not to run it with 1.0.0.
+
+  - id: BAL-008
+    title: species.*.disease_chance is a world number no law reads
+    worlds: [micro, herd]
+    status: fixed
+    opened: "2026-12-04"
+    closed: "2026-12-04"
+    patch: "1.0.2"
+    evidence: [20261204-balance-retire-pack-worlds-after]
+    decision: >-
+      Field deleted from SpeciesTraits and both world YAMLs. The only disease kind left since 1.0.1 is
+      "none", which never read it (both worlds set 0.0), so runs are unchanged: the micro and herd
+      golden pins in tests/world/test_laws.py still hold. A future disease law brings its own number.

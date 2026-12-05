@@ -15,7 +15,7 @@ import json
 import logging
 import time
 from collections.abc import Callable, Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -49,36 +49,36 @@ class LoraParams:
     target modules are our choice, the vendor's LoRA script is not public.
     """
 
-    rank: int = 64
-    alpha: int = 128
+    rank: int
+    alpha: int
     # ("all-linear",) adapts every linear layer except the output head.
-    target_modules: tuple[str, ...] = (ALL_LINEAR,)
+    target_modules: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class PilotConfig:
-    """One pilot run; ``configs/train/pilot-lora.yaml`` holds the values we use."""
+    """One pilot run; ``configs/train/pilot-lora.yaml`` holds the values (every field required)."""
 
-    name: str = "pilot-lora"
-    seed: int = 0
-    model: str = "Mapika/decider-2b"
+    name: str
+    seed: int
+    model: str
     # Hub commit of the weights; a run must name the exact files it trained on.
-    revision: str = "7614a6c7ea5a047aa7d7bcfb1a0015469381c3e3"
+    revision: str
     # Where the rows come from: an existing run folder, or run ``world`` first.
-    data_run: str = ""
-    world: str = "configs/micro.yaml"
+    data_run: str
+    world: str
     # Neutral wording of the choice, never advice. TODO(verify): provisional,
     # see "Open contract question" in docs/research/decider-2b.md.
-    question_text: str = "What does this animal do next?"
-    max_rows: int = 2000
-    max_ctx_tokens: int = 1536
-    batch_size: int = 8
-    steps: int = 60  # optimizer steps
-    warmup_steps: int = 5  # first steps left out of timing (kernel compiles, allocator)
-    lr: float = 1e-4
-    labels: str = "soft"  # soft: KL to the teacher distribution; hard: CE on its argmax
-    dtype: str = "float16"
-    lora: LoraParams = field(default_factory=LoraParams)
+    question_text: str
+    max_rows: int
+    max_ctx_tokens: int
+    batch_size: int
+    steps: int  # optimizer steps
+    warmup_steps: int  # first steps left out of timing (kernel compiles, allocator)
+    lr: float
+    labels: str  # soft: KL to the teacher distribution; hard: CE on its argmax
+    dtype: str
+    lora: LoraParams
 
     def __post_init__(self) -> None:
         if self.labels not in LABEL_KINDS:

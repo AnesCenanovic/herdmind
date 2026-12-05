@@ -30,16 +30,16 @@ _SAVE_METADATA: Mapping[str, Mapping[str, None]] = {
 class PlotStyle:
     """Sizes and output settings shared by all figures.
 
-    The default width fits one column of a two-column paper.
+    The values live under ``style:`` in ``configs/figures/default.yaml``.
     """
 
-    width_in: float = 3.5
-    height_in: float = 2.4
-    font_size: float = 8.0
-    line_width: float = 1.2
-    band_alpha: float = 0.25  # opacity of mean ± std bands
-    dpi: int = 300
-    formats: tuple[str, ...] = ("png", "pdf")
+    width_in: float
+    height_in: float
+    font_size: float
+    line_width: float
+    band_alpha: float  # opacity of mean ± std bands
+    dpi: int
+    formats: tuple[str, ...]
 
 
 def rc_params(style: PlotStyle) -> dict[str, object]:

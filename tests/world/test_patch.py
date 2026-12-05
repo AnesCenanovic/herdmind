@@ -24,7 +24,7 @@ from herdmind.world.patch import (
     world_diff,
     world_numbers,
 )
-from herdmind.world.spec import WorldSpec
+from tests.specs import micro_spec
 
 
 def test_committed_patch_loads() -> None:
@@ -41,12 +41,12 @@ def test_overrides_are_per_world_and_missing_file_is_empty(tmp_path) -> None:
 
 
 def test_apply_overrides_merges_deep_and_validates() -> None:
-    spec = apply_overrides(WorldSpec(), {"species": {"wolf": {"speed": 2}}})
-    assert spec.species.wolf.speed == 2 and spec.species.wolf.count == 8  # rest kept
+    spec = apply_overrides(micro_spec(), {"species": {"wolf": {"speed": 2}}})
+    assert spec.species.wolf.speed == 2 and spec.species.wolf.count == 12  # rest kept
     with pytest.raises(Exception):  # noqa: B017 - omegaconf's error type is internal
-        apply_overrides(WorldSpec(), {"species": {"wolf": {"sped": 2}}})
+        apply_overrides(micro_spec(), {"species": {"wolf": {"sped": 2}}})
     with pytest.raises(ValueError, match="seed"):
-        apply_overrides(WorldSpec(), {"seed": 3})
+        apply_overrides(micro_spec(), {"seed": 3})
 
 
 def test_later_override_layer_wins() -> None:
@@ -58,13 +58,13 @@ def test_later_override_layer_wins() -> None:
 
 def test_run_records_patch_and_overrides(tmp_path) -> None:
     version = current_patch(PATCH_FILE).version
-    plain = run_experiment(WorldSpec(steps=1), tmp_path)
+    plain = run_experiment(micro_spec(steps=1), tmp_path)
     assert json.loads((plain / "meta.json").read_text())["patch"] == {
         "version": version,
         "overrides": {},
     }
     tweak = {"species": {"wolf": {"speed": 2}}}
-    tweaked = run_experiment(WorldSpec(steps=1), tmp_path, overrides=tweak, variant="speed")
+    tweaked = run_experiment(micro_spec(steps=1), tmp_path, overrides=tweak, variant="speed")
     assert json.loads((tweaked / "meta.json").read_text())["patch"]["overrides"] == tweak
     assert "speed: 2" in (tweaked / "config.yaml").read_text()
 
@@ -96,7 +96,7 @@ def test_variant_name_marks_exactly_the_runs_with_overrides() -> None:
 
 
 def test_committed_worlds_match_the_lock() -> None:
-    """A world number, or a spec.py default a world relies on, changed without a patch."""
+    """A world number changed without a patch."""
     if not LOCK_FILE.is_file():
         pytest.skip("no lock yet: the first scripts/patch.py bump writes it")
     changes = world_diff(read_lock(), world_numbers())

@@ -331,7 +331,7 @@ input.who{width:110px}
   ],
   "id": "16",
   "label": "16",
-  "note": "Closed by #17. Agreed follow-up in #32: add coexistence steps and the ratio-vs-random baselines (clustering, pack company) to eval/world_metrics.py under distinct names, then remove eval/world.py.",
+  "note": "Closed by #17. Agreed follow-up in #32: add coexistence steps and the ratio-vs-random baselines (clustering, pack company) to eval/world_metrics.py under distinct names, then remove eval/world.py. Done in #37: one module eval/world_metrics.py, definitions in configs/metrics/world.yaml; duplicate pack metric (newborn bias) and alarm-call metric dropped.",
   "order": 16,
   "status": "done",
   "title": "World + emergence metrics implemented and tested on synthetic trajectories (pop series, extinction, Lotka–Volterra fit, item 14's metrics)",
@@ -751,6 +751,20 @@ input.who{width:110px}
   "order": 46,
   "status": "done",
   "title": "Balance cleanup: retire dead-end pack worlds, unused law code, BAL entries into the queue",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "46"
+  ],
+  "id": "47",
+  "label": "47",
+  "note": "Closed by #37: balance 1.0.2 (every world number in the world YAML, disease_chance dropped, BAL-008); figure, pilot, catalogue and world-metric numbers in YAML only; shared constants in common/config.py; one torus distance and one log reader; world metric modules merged; replay page as an HTML template; find_runs filters before loading; jev_smoke asks a real micro question. Open: guard hook still matches .env.example.",
+  "order": 47,
+  "status": "done",
+  "title": "Config out of code: every number in one YAML place, plus whole-repo audit fixes",
   "type": "code"
  }
 ]

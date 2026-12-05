@@ -14,8 +14,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from herdmind.common.config import load_config
-from herdmind.world.patch import CONFIGS_DIR
+from herdmind.common.config import CONFIGS_DIR, load_config
 
 DOCS_DIR = CONFIGS_DIR.parent / "docs"
 QUEUE_FILE = DOCS_DIR / "balance" / "queue.yaml"

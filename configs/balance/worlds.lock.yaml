@@ -23,7 +23,6 @@ herd:
       energy_gain: 3
       breed_threshold: 20
       breed_chance: 0.1
-      disease_chance: 0.0
       predation_success: 1.0
       goal: stay alive and have offspring
     wolf:
@@ -35,7 +34,6 @@ herd:
       energy_gain: 15
       breed_threshold: 40
       breed_chance: 0.05
-      disease_chance: 0.0
       predation_success: 0.9
       goal: stay alive and have offspring
   laws:
@@ -75,7 +73,6 @@ micro:
       energy_gain: 3
       breed_threshold: 20
       breed_chance: 0.1
-      disease_chance: 0.0
       predation_success: 1.0
       goal: stay alive and have offspring
     wolf:
@@ -87,7 +84,6 @@ micro:
       energy_gain: 15
       breed_threshold: 40
       breed_chance: 0.05
-      disease_chance: 0.0
       predation_success: 1.0
       goal: stay alive and have offspring
   laws:
