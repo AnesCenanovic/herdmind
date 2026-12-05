@@ -1,9 +1,52 @@
 # Research: cutting the cost of Jev calls
 
-Status: **first pass, 2026-11-28. Verdict: Jev is cheap enough that cost is not what
-limits the plan; wall time is. Do the three safe levers below and never trade validity
-for cents.** No live API call was made for this write-up. Token counts come from the
-pilot's local cache, prices from the model pages (read 2026-11-28).
+Status: **closed 2026-12-05 (backlog item 51); see the closing review below. First pass
+2026-11-28. Verdict: Jev is cheap enough that cost is not what limits the plan; wall
+time is. Do the three safe levers below and never trade validity for cents.** No live
+API call was made for this write-up. Token counts come from the pilot's local cache,
+prices from the model pages (read 2026-11-28).
+
+## Closing review (2026-12-05)
+
+**Verdict holds: there is little money left to save. The remaining work is protecting
+what is spent, not spending less.** No new API call was made; the numbers come from
+`docs/run-log.md`.
+
+What changed since the first pass:
+
+- Patch 1.0.1 retired `pack-hunters`, so the current Jev worlds are `micro` and `herd`.
+  The pack-hunters rows below are history.
+- **Measured on patch 1.0.2** (micro, both species on Jev, seed 0, 100 steps;
+  run-log 2026-12-04): 13,242 decisions, 13,197 requests, 40 cached, $0.4268, 357 s.
+  That is **$0.0000322 per decision** (the pilot gave $0.0000302) and **37 decisions
+  per second**, 2.6× the pilot's 14.
+- The next planned spend is the BAL-007 check: micro and herd, both on Jev, seeds 0–4,
+  300 steps. Those runs also become item 41's dataset (spend once). Estimate: about
+  400k decisions, **about $13 and 3 hours**. Herd has not been measured under Jev, so
+  its half assumes it behaves like micro.
+
+Lever status:
+
+| # | Lever | Status |
+|---|---|---|
+| 1 | Spend once | Planned: the BAL-007 runs double as item 41's data. Open risk below. |
+| 2 | Size the dataset to training | Done on branch `jev-dataset`: 50k target rows in `configs/train/dataset-jev.yaml` (about 100k decisions, about $3) |
+| 3 | Compact briefing | Not done. It saves about $2 of the $13, and it changes prompt text every brain sees and needs a paid re-pilot. Not worth it for cost. If it is wanted, it is for shorter Decider prompts and must land before item 41 collects data. |
+| 4 | Spend guard plus cost record | Cost record per run done in #31. Guard (`max_cost_usd`, $2 per run, a fresh cap per run) done on branch `jev-dataset`; it reaches `main` with item 41's PR. A 300-step micro run is about 40k decisions, about $1.30, so the cap leaves room for normal runs. |
+| 5–11 | Rest | Unchanged: rejected or not offered |
+
+Open risks (not cost levers):
+
+- **Until `jev-dataset` merges, `main` has no spend guard.** A paid run from `main`
+  is uncapped. The worst case is a sheep explosion: micro's sheep peaked at 158 in the
+  1.0.2 Jev run above, and decisions grow with the herd.
+- **The only copy of the Jev cache is on one machine** (@AnesCenanovic). `data/cache/jev/`
+  is gitignored and holds answers that cannot be reproduced. Back it up (a zip in shared
+  storage) before the BAL-007 runs. Losing it means every rerun is paid again, and
+  replays are no longer exact.
+- **Wall time is the constraint:** about 3 hours for BAL-007 and about 11 hours for the
+  ~1.5M decisions the first pass projected. The rate limit above 16 workers is still
+  `TODO(verify)`.
 
 ## Summary
 
