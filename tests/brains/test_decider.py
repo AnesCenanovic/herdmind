@@ -12,14 +12,12 @@ from herdmind.brains.decider import DeciderBrain, DeciderError, DeciderParams, p
 from herdmind.brains.jev import JevParams
 from herdmind.brains.registry import PROFILES_DIR, brain_record, make_brain
 from herdmind.brains.testing import check_brain_contract
-from herdmind.common.config import load_config
+from herdmind.common.config import CONFIGS_DIR, load_config
 from herdmind.distill.pilot import PilotConfig
 from herdmind.distill.student import make_context
 from herdmind.encoding.actions import actions_for
 from herdmind.encoding.engine import encode
 from herdmind.encoding.state import Perception, Sighting
-
-REPO = PROFILES_DIR.parents[1]
 
 
 def _qs():
@@ -116,8 +114,4 @@ def test_student_is_asked_the_teachers_question():
     """Teacher and student must read the same question line, or we measure the wording."""
     jev = load_config(PROFILES_DIR / "jev" / "default.yaml", JevParams).instructions
     assert _params().question_text == jev
-    assert (
-        load_config(REPO / "configs" / "train" / "pilot-lora.yaml", PilotConfig).question_text
-        == jev
-    )
-    assert PilotConfig().question_text == jev
+    assert load_config(CONFIGS_DIR / "train" / "pilot-lora.yaml", PilotConfig).question_text == jev

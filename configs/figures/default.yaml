@@ -1,15 +1,16 @@
-# Figures built from finished run folders. Anything left out takes the default
-# from plots/figures.py. Run: uv run python scripts/make_figures.py configs/figures/default.yaml
+# Figures built from finished run folders (schema: FiguresConfig in plots/figures.py);
+# every field is required. Run: uv run python scripts/make_figures.py configs/figures/default.yaml
 # [--runs-dir runs/<batch>] to build one batch's figures (docs/runs.md).
 runs_dir: runs       # a batch folder, or runs/ for every batch
 out_dir: ""          # empty = <runs_dir>/figures, next to the runs it was built from
 run_names: []        # world names or run groups (e.g. micro_rules_100st); empty = all
 figures: [population]
-min_seeds: 5         # warn when a world has fewer seeds than this
 
 style:
   width_in: 3.5      # one column of a two-column paper
   height_in: 2.4     # per panel
   font_size: 8
+  line_width: 1.2
+  band_alpha: 0.25   # opacity of mean ± std bands
   dpi: 300
   formats: [png, pdf]

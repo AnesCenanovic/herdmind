@@ -21,7 +21,7 @@ from typing import Protocol
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from herdmind.world.ledger import LEDGER_FILE, BoardState
+from herdmind.world.ledger import LEDGER_FILE, BoardState, read_jsonl
 
 logger = logging.getLogger(__name__)
 
@@ -139,17 +139,7 @@ class RunLog:
 
 def read_decisions(path: Path) -> Iterator[dict]:
     """Yield the decision records; a cut-off last line (killed run) is dropped."""
-    with path.open(encoding="utf-8") as f:
-        line = f.readline()
-        while line:
-            following = f.readline()
-            try:
-                yield json.loads(line)
-            except json.JSONDecodeError:
-                if following:  # damage in the middle is not a killed run
-                    raise
-                logger.warning("%s: dropped a cut-off last line", path)
-            line = following
+    return read_jsonl(path)
 
 
 def read_briefings(run_dir: str | Path) -> dict[str, str]:
@@ -223,5 +213,4 @@ def read_events(run_dir: str | Path) -> list[EventRecord]:
     path = Path(run_dir) / EVENTS_FILE
     if not path.exists():
         return []
-    lines = path.read_text(encoding="utf-8").splitlines()
-    return [EventRecord(**json.loads(line)) for line in lines if line]
+    return [EventRecord(**d) for d in read_jsonl(path)]

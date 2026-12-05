@@ -7,28 +7,38 @@ importing torch and peft alone takes longer than the fast suite allows.
 
 import json
 import math
-from pathlib import Path
+import re
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from herdmind.common.config import load_config
+from herdmind.common.config import CONFIGS_DIR, load_config
 from herdmind.distill import pilot
 from herdmind.distill.dataset import DistillRow
 from herdmind.distill.pilot import LoraParams, PilotConfig, StepTimings, summarize
 from herdmind.distill.student import PromptRow, build_items
 from herdmind.eval.metrics import kl_divergence
 
-REPO = Path(__file__).resolve().parents[2]
+SHIPPED = CONFIGS_DIR / "train" / "pilot-lora.yaml"
 VOCAB = 256
 HIDDEN = 16
 
 
+def shipped(**changes) -> PilotConfig:
+    """The committed pilot config with ``changes``; PilotConfig has no defaults of its own."""
+    return replace(load_config(SHIPPED, PilotConfig), **changes)
+
+
+def lora(**changes) -> LoraParams:
+    return replace(shipped().lora, **changes)
+
+
 def test_shipped_config_loads_and_matches_the_card_recipe():
-    cfg = load_config(REPO / "configs" / "train" / "pilot-lora.yaml", PilotConfig)
+    cfg = shipped()
     assert (cfg.lora.rank, cfg.lr, cfg.labels) == (64, 1e-4, "soft")
     assert cfg.lora.target_modules == ("all-linear",)
-    assert cfg.revision == PilotConfig().revision  # weights are pinned
+    assert re.fullmatch(r"[0-9a-f]{40}", cfg.revision)  # weights pinned to a commit
 
 
 @pytest.mark.parametrize(
@@ -36,7 +46,7 @@ def test_shipped_config_loads_and_matches_the_card_recipe():
 )
 def test_bad_config_fails_loudly(bad):
     with pytest.raises(ValueError):
-        PilotConfig(**bad)
+        shipped(**bad)
 
 
 def test_summarize_against_a_hand_computed_example():
@@ -165,7 +175,7 @@ def _rows(n=12):
 def test_add_lora_trains_adapters_only_and_leaves_the_head_frozen():
     pytest.importorskip("peft")
     student = _fake_student()
-    n = pilot.add_lora(student.lm, LoraParams(rank=4, alpha=8, target_modules=("proj",)))
+    n = pilot.add_lora(student.lm, lora(rank=4, alpha=8, target_modules=("proj",)))
     assert n == 2 * 4 * HIDDEN  # A: rank x in, B: out x rank
     assert not student.lm.lm_head.weight.requires_grad
     assert not student.lm.emb.weight.requires_grad
@@ -176,7 +186,7 @@ def test_adapters_stay_float32_over_a_half_precision_base():
     torch = pytest.importorskip("torch")
     pytest.importorskip("peft")
     lm = _fake_student().lm.to(torch.bfloat16)
-    pilot.add_lora(lm, LoraParams(rank=4, alpha=8, target_modules=("proj",)))
+    pilot.add_lora(lm, lora(rank=4, alpha=8, target_modules=("proj",)))
     dtypes = {p.dtype for p in lm.parameters() if p.requires_grad}
     assert dtypes == {torch.float32} and lm.proj.weight.dtype == torch.bfloat16
 
@@ -185,14 +195,14 @@ def test_adapters_stay_float32_over_a_half_precision_base():
 def test_an_adapter_on_the_output_head_is_refused():
     pytest.importorskip("peft")
     with pytest.raises(RuntimeError, match="unexpected trainable"):
-        pilot.add_lora(_fake_student().lm, LoraParams(target_modules=("proj", "lm_head")))
+        pilot.add_lora(_fake_student().lm, lora(target_modules=("proj", "lm_head")))
 
 
 @pytest.mark.slow
 def test_add_lora_with_no_matching_module_is_an_error():
     pytest.importorskip("peft")
     with pytest.raises((RuntimeError, ValueError)):
-        pilot.add_lora(_fake_student().lm, LoraParams(target_modules=("no_such_layer",)))
+        pilot.add_lora(_fake_student().lm, lora(target_modules=("no_such_layer",)))
 
 
 @pytest.mark.slow
@@ -200,7 +210,7 @@ def test_build_items_keeps_the_logged_option_order():
     pytest.importorskip("decider")
     rows = [PromptRow("ctx", ("stay", "move north", "eat"), 1)]
     tok = _FakeTok()
-    cfg = PilotConfig()
+    cfg = shipped()
     (item,) = build_items(rows, tok, cfg.question_text, cfg.max_ctx_tokens)
     text = tok.decode(item["ids"])
     assert f"Question: {cfg.question_text}" in text
@@ -214,21 +224,21 @@ def test_build_items_refuses_more_options_than_the_model_reads():
     k = prompt.MAX_OPTIONS + 1
     row = PromptRow("ctx", tuple(f"o{i}" for i in range(k)))
     with pytest.raises(ValueError, match="at most"):
-        build_items([row], _FakeTok(), "q?", PilotConfig().max_ctx_tokens)
+        build_items([row], _FakeTok(), "q?", shipped().max_ctx_tokens)
 
 
 def _run_fake_pilot(tmp_path, monkeypatch, **over):
     pytest.importorskip("peft")
     pytest.importorskip("decider")
     rows = _rows()
-    cfg = PilotConfig(
+    cfg = shipped(
         data_run="unused",
         steps=6,
         warmup_steps=1,
         batch_size=8,
         lr=1e-2,
         dtype="float32",
-        lora=LoraParams(rank=4, alpha=8, target_modules=("proj",)),
+        lora=lora(rank=4, alpha=8, target_modules=("proj",)),
         **over,
     )
     monkeypatch.setattr(pilot, "load_rows", lambda run, limit, rng: rows)
@@ -249,7 +259,7 @@ def test_pilot_end_to_end_with_a_fake_student_writes_a_full_report(tmp_path, mon
     assert training["status"] == "ok" and training["steps_done"] == 6
     assert training["timed_steps"] == 5 and training["step_seconds_median"] > 0
     assert training["losses"][-1] < training["losses"][0]  # the adapters do learn
-    assert report["model"]["model_version"].endswith("@" + PilotConfig().revision)
+    assert report["model"]["model_version"].endswith("@" + shipped().revision)
     assert report["model"]["trainable_params"] == 2 * 4 * HIDDEN
     assert report["data"]["rows"] == 12 and report["data"]["prompt_tokens_max"] > 0
     assert "cuda" in report["environment"]

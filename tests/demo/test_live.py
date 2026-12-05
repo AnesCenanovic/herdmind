@@ -13,9 +13,9 @@ import pytest
 from herdmind.brains.registry import make_brains
 from herdmind.demo.live import LiveWorld, serve
 from herdmind.world.model import WorldModel
-from herdmind.world.spec import WorldSpec
+from tests.specs import micro_spec
 
-SPEC = WorldSpec(steps=3)
+SPEC = micro_spec(steps=3)
 
 
 def _live() -> LiveWorld:

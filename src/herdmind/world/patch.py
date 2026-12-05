@@ -24,14 +24,13 @@ from typing import Any
 
 from omegaconf import OmegaConf
 
-from herdmind.common.config import load_config
+from herdmind.common.config import CONFIGS_DIR, load_config
 from herdmind.common.run import check_name_part
 from herdmind.world.spec import WorldSpec
 
 logger = logging.getLogger(__name__)
 
 # From this file, not the cwd, like the brain profiles.
-CONFIGS_DIR = Path(__file__).parents[3] / "configs"
 PATCH_FILE = CONFIGS_DIR / "balance" / "patch.yaml"
 LOCK_FILE = CONFIGS_DIR / "balance" / "worlds.lock.yaml"
 NOTES_FILE = CONFIGS_DIR.parent / "docs" / "patch-notes.md"

@@ -125,6 +125,14 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   rules-0.4.0/default@31968a5b, both species · seeds 0–4, 100 steps ·
   rules: sheep end 96.0±13.1, wolf end 11.6±4.3, extinct 0/5 both, sheep eaten 67.2±14.8, starved 102.0±13.3 ·
   `runs/20261204-balance-retire-pack-worlds-after/` on @AnesCenanovic · after deleting pack-world law code: must match the baseline (it does, identical)
+- 2026-12-04 · user session (via runner) · micro · patch 1.0.2, overrides none (current-patch run) ·
+  jev typesafe/jev-1.13/default@b368ea47, both species · seed 0 only (try batch, 1 seed: a lead, not a finding), 100 steps ·
+  jev: sheep end 106 (min 60, peak 158), wolf end 11 (min 8, peak 12), extinct 0/1 both, sheep eaten 79, starved 109, wolf starved 8; Jev usage 13242 decisions, 13197 requests, 40 cached, cost $0.4268, 357 s ·
+  `runs/20261204-try-micro-jev/` on @AnesCenanovic · first look at Jev playing micro before deciding on the 5-seed micro-jev catalogue run
+- 2026-12-04 · user session (via runner) · micro · patch 1.0.2, overrides none (current-patch run; dirty=True, uncommitted code) ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–4 (try batch), 500 steps ·
+  rules: sheep end 73.4±18.4 (min 40.8±10.8, peak 138.4±15.5), wolf end 31.6±5.4 (min 9.2±2.0, peak 36.0±2.4), extinct 0/5 both, sheep eaten 796.0±64.0, sheep starved 235.6±66.7, wolf starved 99.0±11.8; sheep_peaks 2.2±0.45, wolf_peaks 2.2±0.84, cycle_period 225.5 (4 of 5 runs), spectral_purity 0.56±0.15, lv_r2 0.02±0.01 ·
+  `runs/20261204-try-micro-rules-500/` on @AnesCenanovic · do the rules-brain waves in a 500-step live view repeat, damp out or end in extinction; do cycle metrics read them
 - 2026-12-05 · session (via runner) · SMOKE RUN, not an experiment · micro · patch 1.0.1, overrides none, dirty True (uncommitted decider-brain branch work), so NOT a current-patch run ·
   decider Mapika/decider-2b@7614a6c7 /default@c4a31784, both species, local GPU (RTX 4050 Laptop, cuda bf16) · seed 0 only, 20 steps ·
   completed; 1779 decisions, latency_s mean 0.135 / p95 0.136 per decision; sheep 60→97, wolf 12→5 (7 starved), 7 sheep eaten; peak GPU memory 5345 MiB (nvidia-smi) ·

@@ -1,4 +1,4 @@
-> 2026-12-04: written for patch 1.0.0 and earlier. `laws.pack_size`, `count_near` and the `chance`/`pack` laws below were retired in patch 1.0.1; pack company is now measured with `laws.pack_radius` (see `src/herdmind/eval/world.py`).
+> 2026-12-04: written for patch 1.0.0 and earlier. `laws.pack_size`, `count_near` and the `chance`/`pack` laws below were retired in patch 1.0.1; pack company is now measured with `laws.pack_radius` (see `src/herdmind/eval/world_metrics.py`).
 
 # Research: Emergence Metrics (backlog item 16)
 Status: first pass, 2026-11-10. Defines the four world-level emergence metrics

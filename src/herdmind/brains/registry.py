@@ -20,11 +20,9 @@ from herdmind.brains.decider import DeciderBrain, DeciderParams
 from herdmind.brains.jev import JevBrain, JevParams
 from herdmind.brains.rules import RulesBrain, RulesParams
 from herdmind.brains.uniform import RandomBrain
-from herdmind.common.config import load_config
+from herdmind.common.config import CONFIGS_DIR, DEFAULT_PROFILE, load_config
 
-DEFAULT_PROFILE = "default"
-# From this file, not the cwd, so scripts and tests work from any directory.
-PROFILES_DIR = Path(__file__).parents[3] / "configs" / "brains"
+PROFILES_DIR = CONFIGS_DIR / "brains"
 HASH_CHARS = 8  # enough to tell profiles apart in a run record
 
 # name -> (brain class, its params schema).
