@@ -16,6 +16,7 @@ from herdmind.common.config import load_config
 from herdmind.distill import pilot
 from herdmind.distill.dataset import DistillRow
 from herdmind.distill.pilot import LoraParams, PilotConfig, StepTimings, summarize
+from herdmind.distill.student import PromptRow, build_items
 from herdmind.eval.metrics import kl_divergence
 
 REPO = Path(__file__).resolve().parents[2]
@@ -142,7 +143,8 @@ def _fake_student():
             hs = h[batch["slot_batch"], batch["slot_idx"]]
             width = batch["targets"].shape[1]
             logits = hs @ self.lm.lm_head.weight[:width].T
-            pad = torch.arange(width)[None, :] >= batch["nopts"][:, None]
+            # On the batch's device: the pilot moves batches to the GPU when there is one.
+            pad = torch.arange(width, device=hs.device)[None, :] >= batch["nopts"][:, None]
             return logits.masked_fill(pad, float("-inf"))
 
     return FakeStudent()
@@ -196,11 +198,12 @@ def test_add_lora_with_no_matching_module_is_an_error():
 @pytest.mark.slow
 def test_build_items_keeps_the_logged_option_order():
     pytest.importorskip("decider")
-    rows = [DistillRow("ctx", ("stay", "move north", "eat"), (0.2, 0.7, 0.1))]
+    rows = [PromptRow("ctx", ("stay", "move north", "eat"), 1)]
     tok = _FakeTok()
-    (item,) = pilot.build_items(rows, tok, PilotConfig())
+    cfg = PilotConfig()
+    (item,) = build_items(rows, tok, cfg.question_text, cfg.max_ctx_tokens)
     text = tok.decode(item["ids"])
-    assert "Question: What does this animal do next?" in text
+    assert f"Question: {cfg.question_text}" in text
     assert "(A) stay\n(B) move north\n(C) eat\nAnswer: (" in text
     assert item["golds"] == [1] and item["nopts"] == [3] and item["perms"] == [[0, 1, 2]]
 
@@ -209,9 +212,9 @@ def test_build_items_keeps_the_logged_option_order():
 def test_build_items_refuses_more_options_than_the_model_reads():
     prompt = pytest.importorskip("decider.prompt")
     k = prompt.MAX_OPTIONS + 1
-    row = DistillRow("ctx", tuple(f"o{i}" for i in range(k)), (1.0,) + (0.0,) * (k - 1))
+    row = PromptRow("ctx", tuple(f"o{i}" for i in range(k)))
     with pytest.raises(ValueError, match="at most"):
-        pilot.build_items([row], _FakeTok(), PilotConfig())
+        build_items([row], _FakeTok(), "q?", PilotConfig().max_ctx_tokens)
 
 
 def _run_fake_pilot(tmp_path, monkeypatch, **over):
@@ -229,9 +232,12 @@ def _run_fake_pilot(tmp_path, monkeypatch, **over):
         **over,
     )
     monkeypatch.setattr(pilot, "load_rows", lambda run, limit, rng: rows)
-    monkeypatch.setattr(
-        pilot, "_load_student", lambda c, r: (_fake_student(), pilot.build_items(r, _FakeTok(), c))
-    )
+
+    def fake_load(c, r):
+        prompts = [PromptRow(x.context, x.options, x.teacher_argmax) for x in r]
+        return _fake_student(), build_items(prompts, _FakeTok(), c.question_text, c.max_ctx_tokens)
+
+    monkeypatch.setattr(pilot, "_load_student", fake_load)
     run_dir = pilot.run_pilot(cfg, tmp_path)
     return json.loads((run_dir / pilot.REPORT_FILE).read_text())
 

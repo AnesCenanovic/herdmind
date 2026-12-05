@@ -1,7 +1,7 @@
 # Jev brain profile. Schema: JevParams in brains/jev.py. API notes: docs/research/jev-decisions-api.md.
 model: typesafe/jev-1.13        # pinned; each decision records the dated snapshot Jev returns
 endpoint: https://openrouter.ai/api/alpha/decisions
-# Neutral question line, no advice. TODO(verify): the decider prompt must use the same wording.
+# Neutral question line, no advice. The decider profile must use the same wording (test-checked).
 instructions: Which action do you take this step?
 timeout_s: 30
 max_retries: 4                  # on 429, 5xx, 524, 529 and connection errors

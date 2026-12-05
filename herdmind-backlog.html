@@ -589,7 +589,7 @@ input.who{width:110px}
   ],
   "id": "40",
   "label": "40",
-  "note": "",
+  "note": "Partly done: brains/decider.py runs the base Decider 2B (pinned v12 commit) locally, registered as `decider`, profile configs/brains/decider/default.yaml; prompt and weights shared with training in distill/student.py. Question line stays in the profile (option A, no Question change) and must equal Jev's; a test checks it. Windows installs CUDA torch (cu132) via `uv sync --extra train`. Smoke run on micro (RTX 4050 6 GB, 20 steps, docs/run-log.md): 0.135 s per decision, peak 5.3 GB. Remaining: loading item 44's fine-tuned adapter.",
   "order": 40,
   "status": "open",
   "title": "Decider brain: local inference of the fine-tuned model behind the `Brain` interface",

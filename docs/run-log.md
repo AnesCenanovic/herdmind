@@ -125,3 +125,7 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   rules-0.4.0/default@31968a5b, both species · seeds 0–4, 100 steps ·
   rules: sheep end 96.0±13.1, wolf end 11.6±4.3, extinct 0/5 both, sheep eaten 67.2±14.8, starved 102.0±13.3 ·
   `runs/20261204-balance-retire-pack-worlds-after/` on @AnesCenanovic · after deleting pack-world law code: must match the baseline (it does, identical)
+- 2026-12-05 · session (via runner) · SMOKE RUN, not an experiment · micro · patch 1.0.1, overrides none, dirty True (uncommitted decider-brain branch work), so NOT a current-patch run ·
+  decider Mapika/decider-2b@7614a6c7 /default@c4a31784, both species, local GPU (RTX 4050 Laptop, cuda bf16) · seed 0 only, 20 steps ·
+  completed; 1779 decisions, latency_s mean 0.135 / p95 0.136 per decision; sheep 60→97, wolf 12→5 (7 starved), 7 sheep eaten; peak GPU memory 5345 MiB (nvidia-smi) ·
+  `runs/20261205-try-decider-local/` on @fcrncalo1 · smoke run: decider brain on the local GPU (item 40)
