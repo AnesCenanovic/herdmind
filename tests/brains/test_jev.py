@@ -3,7 +3,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from herdmind.brains.jev import JevBrain, JevError, JevHTTPError, JevParams
+from herdmind.brains.jev import JevBrain, JevBudgetError, JevError, JevHTTPError, JevParams
 from herdmind.brains.registry import PROFILES_DIR, brain_record
 from herdmind.brains.testing import check_brain_contract
 from herdmind.common.config import load_config
@@ -131,3 +131,36 @@ def test_unpinned_model_rejected(tmp_path):
 def test_run_record(tmp_path):
     rec = brain_record(JevBrain(_params(tmp_path), "default", FakeJev()))
     assert rec["model_version"] == "typesafe/jev-1.13" and rec["params"]["instructions"]
+
+
+def test_spend_cap_stops_the_run_before_more_requests(tmp_path):
+    fake = FakeJev()  # each request reports $0.00002
+    brain = JevBrain(_params(tmp_path, max_cost_usd=0.00003), "default", fake)
+    brain.decide_batch(_qs())  # 2 requests: $0.00004, past the cap
+    calls = fake.calls
+    with pytest.raises(JevBudgetError, match="max_cost_usd"):
+        brain.decide_batch(_qs())
+    assert fake.calls == calls  # nothing more was asked
+
+
+def test_cached_answers_do_not_count_toward_the_cap(tmp_path):
+    JevBrain(_params(tmp_path), "default", FakeJev()).decide_batch(_qs())  # fills the cache
+    brain = JevBrain(_params(tmp_path, max_cost_usd=0.00001), "default", FakeJev())
+    for _ in range(3):
+        brain.decide_batch(_qs())  # all from disk: $0, never stopped
+    assert brain.usage["cost_usd"] == 0.0
+
+
+def test_spend_cap_must_be_positive(tmp_path):
+    with pytest.raises(ValueError, match="max_cost_usd"):
+        _params(tmp_path, max_cost_usd=0.0)
+
+
+def test_a_reply_without_cost_stops_the_run_instead_of_disabling_the_cap(tmp_path):
+    def no_cost(body):
+        reply = FakeJev()(body)
+        del reply["usage"]
+        return reply
+
+    with pytest.raises(JevError, match="usage.cost"):
+        JevBrain(_params(tmp_path), "default", no_cost).decide_batch(_qs())

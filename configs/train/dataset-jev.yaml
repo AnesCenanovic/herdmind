@@ -1,0 +1,11 @@
+# Item 41: the Jev distillation dataset. Schema: DatasetConfig in distill/dataset.py.
+# Build: uv run python scripts/build_dataset.py configs/train/dataset-jev.yaml
+# The batches are the BAL-007 Jev runs (micro + herd, seeds 0-4, 300 steps), which also
+# confirm patch 1.0.1 under Jev; set the folder names once they exist.
+name: jev-v1
+batches: []          # e.g. [20261206-demo-micro-jev-300, 20261206-demo-herd-jev-300]
+teacher: jev
+target_rows: 50000   # item 44 trains on 10k-100k rows (docs/research/jev-cost.md)
+val_seeds: [4]       # seed 4 of each world is validation; never split by row
+rare_share: 0.02     # flag an action that is the top choice in under 2 % of a species' rows
+seed: 0
