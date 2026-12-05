@@ -1,4 +1,4 @@
-# Pilot LoRA fine-tune (backlog item 20): time and memory on one machine.
+# Pilot LoRA fine-tune (backlog item 21): time and memory on one machine.
 # Anything left out takes the default from distill/pilot.py.
 # Run the same file on each candidate platform and compare pilot_report.json.
 name: pilot-lora

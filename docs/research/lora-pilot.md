@@ -1,4 +1,4 @@
-# Pilot LoRA fine-tune (backlog item 20)
+# Pilot LoRA fine-tune (backlog item 21)
 
 Status: **two measurements on Colab free (Tesla T4); a T4 with `dtype: float16`
 is fast enough. Platform not formally picked; Kaggle has not been measured.**
@@ -18,7 +18,7 @@ is fast enough. Platform not formally picked; Kaggle has not been measured.**
    step, seconds per 1,000 rows, peak GPU memory, the GPU, its compute capability
    and whether it reports bfloat16 support.
 
-It answers the two open checks left by item 13 (`decider-2b.md`): whether
+It answers the two open checks left by item 15 (`decider-2b.md`): whether
 bfloat16 and the fla/Triton kernels work on a T4-class GPU. A kernel fallback
 shows up as a warning in the run's log; an out-of-memory run ends with
 `status: "oom"` instead of a crash. (The first reports below were written by an
@@ -87,7 +87,7 @@ What the Colab reports say:
   fixed cost per session, about 5 to 6 minutes.
 - **Losses are not comparable evidence.** The float16 run ended at 0.17 and
   the bfloat16 run at 0.10, with a noisier first ten steps in float16. One
-  seed each and rules-brain labels; item 22 should check float16 training
+  seed each and rules-brain labels; item 40 should check float16 training
   quality over several seeds before relying on it.
 - **Fast kernels: partly.** Triton imports and `flash-linear-attention` is
   installed, but `transformers` warned that `causal_conv1d_fn` fell back to its
@@ -100,20 +100,20 @@ faster than the float16 row.
 
 ## Decision
 
-Open. Rule of thumb for reading the table: the full fine-tune (item 26) costs
+Open. Rule of thumb for reading the table: the full fine-tune (item 44) costs
 about `rows x epochs x (s per 1k rows) / 1000` seconds, and must fit inside one
 session of the platform with room to spare.
 
 One epoch over 10,000 rows on a free Colab T4, plus about 6 minutes of
 start-up: about 7.5 hours in bfloat16 (too slow), about 1.7 hours in float16.
 
-Recommendation: a T4 with `dtype: float16` is enough for item 26 at that
+Recommendation: a T4 with `dtype: float16` is enough for item 44 at that
 scale, so a free platform will do. Colab free is measured and works; Kaggle
 offers the same GPU class with a fixed weekly quota and is unmeasured. Long
 runs must save checkpoints, because a free Colab session can end without
 warning (the first run's session expired shortly after it finished).
 
-## Provisional choices to confirm before item 22
+## Provisional choices to confirm before item 40
 
 - **Question text** is the constant `question_text` in the pilot config
   ("What does this animal do next?"), i.e. option A of the open contract

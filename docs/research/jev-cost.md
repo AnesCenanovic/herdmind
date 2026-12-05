@@ -13,7 +13,7 @@ pilot's local cache, prices from the model pages (read 2026-11-28).
 - **About 48 % of each request is the briefing** and **about 41 % is a fixed
   per-request overhead** we do not write and cannot shorten. The perceptions are 3 %
   and the options 8 %.
-- **Projected spend for items 23, 24 and 27: about $35–60**, and about $70 if runs
+- **Projected spend for items 41, 42 and 45: about $35–60**, and about $70 if runs
   have to be repeated. At the pilot's 14 decisions per second, a million decisions
   takes about 20 hours. **Time is the constraint, not money.**
 - Ranked levers:
@@ -102,10 +102,10 @@ Assumptions:
 
 | Work | Plan assumed | Decisions | Cost |
 |---|---|---|---|
-| Item 24: experiments | micro + small, 300 steps, 5 seeds, 3 Jev arms (both species on Jev, Jev wolves with rules sheep, the reverse) | ≈ 405k | ≈ $12 |
-| Item 24: one full rerun after a balance or encoding change | same | ≈ 405k | ≈ $12 |
-| Item 23: full dataset | 20 seeds × 2 worlds × 300 steps at ≈ 45 per step, plus held-out drought | ≈ 540k–600k | ≈ $16–18 |
-| Item 27: comparison | Jev arm replayed from the item-24 cache (same seeds, patch and profile); new drought runs, 5 seeds × 2 worlds × 300 steps | ≈ 135k new | ≈ $4 |
+| Item 42: experiments | micro + small, 300 steps, 5 seeds, 3 Jev arms (both species on Jev, Jev wolves with rules sheep, the reverse) | ≈ 405k | ≈ $12 |
+| Item 42: one full rerun after a balance or encoding change | same | ≈ 405k | ≈ $12 |
+| Item 41: full dataset | 20 seeds × 2 worlds × 300 steps at ≈ 45 per step, plus held-out drought | ≈ 540k–600k | ≈ $16–18 |
+| Item 45: comparison | Jev arm replayed from the item-42 cache (same seeds, patch and profile); new drought runs, 5 seeds × 2 worlds × 300 steps | ≈ 135k new | ≈ $4 |
 | **Total** | | **≈ 1.5M** | **≈ $45** (range $35–70) |
 
 - **Wall time:** the pilot ran 14.2 decisions per second at 16 workers. 1.5M
@@ -123,9 +123,9 @@ research question: does the student keep the teacher's behaviour and calibration
 | # | Lever | Est. saving | Effort | Validity risk | Verdict |
 |---|---|---|---|---|---|
 | 1 | Spend once: freeze worlds first, keep the cache, replay instead of re-asking | 25–50 % (the avoided reruns; 100 % on any replay) | low (process) | none: cached answers are real answers, flagged | **do now** |
-| 2 | Size the dataset to the training budget | 50–80 % of item 23 | low | low if diversity comes from seeds and worlds | **do now** |
-| 3 | Compact briefing with the same facts | 15–20 % | low–medium | medium: new prompt, needs a re-pilot | **do before item 23** |
-| 4 | Spend guard plus a cost line in `meta.json` | 0 % (caps the worst case) | low | none | **do now (item 19)** |
+| 2 | Size the dataset to the training budget | 50–80 % of item 41 | low | low if diversity comes from seeds and worlds | **do now** |
+| 3 | Compact briefing with the same facts | 15–20 % | low–medium | medium: new prompt, needs a re-pilot | **do before item 41** |
+| 4 | Spend guard plus a cost line in `meta.json` | 0 % (caps the worst case) | low | none | **do now (item 39)** |
 | 5 | Smaller or shorter worlds | ≈ 0 % per decision | low | medium–high | only for coverage reasons |
 | 6 | Model choice, 1.13 vs 1.14 | 0 % | — | — | choose on quality |
 | 7 | Hybrid worlds (a share of animals on Jev) | up to 1 − share | medium | high | **not a saving lever** |
@@ -141,17 +141,17 @@ research question: does the student keep the teacher's behaviour and calibration
 - Every change to the briefing, the perception text, the option labels or the
   `instructions` line changes every request. The cache is then useless, and the
   whole run is paid again.
-- So: freeze worlds (item 36) and the encoding before item 24. Then run item 27's
-  Jev arm with item 24's seeds, so it replays from the cache.
+- So: freeze worlds (item 38) and the encoding before item 42. Then run item 45's
+  Jev arm with item 42's seeds, so it replays from the cache.
 - Never delete `data/cache/jev/`. Back it up: it is gitignored and holds the only
   copy of answers that cannot be reproduced, because Jev has no seed.
 
 ### 2. Size the dataset to the training budget
 
 - The LoRA pilot puts one epoch over 10,000 rows at about 1.7 hours on a free T4
-  ([lora-pilot.md](lora-pilot.md)). Item 26 will probably train on 10⁴–10⁵ rows,
+  ([lora-pilot.md](lora-pilot.md)). Item 44 will probably train on 10⁴–10⁵ rows,
   not millions.
-- Item 23 also dedupes, and about half the pilot's decisions repeat a
+- Item 41 also dedupes, and about half the pilot's decisions repeat a
   (briefing, state) pair. So the raw decisions needed are roughly 2× the target
   rows, not "everything we can collect".
 - Set the target N first, then collect until it is reached, the rare-action check
@@ -171,7 +171,7 @@ research question: does the student keep the teacher's behaviour and calibration
 - Rules:
   - Same facts, as facts, with no advice.
   - The change goes into `world/describe.py`, so teacher and student both get it.
-  - It must be done **before** item 23 collects teacher logs, because a briefing
+  - It must be done **before** item 41 collects teacher logs, because a briefing
     change mid-dataset splits the data.
 - Side benefit: a shorter prompt also makes Decider inference and training faster.
 - Risk: wording changes Jev's behaviour (the Jev tutorial notes that rewording shifts
@@ -182,7 +182,7 @@ research question: does the student keep the teacher's behaviour and calibration
 - The briefing is prompt text that every brain sees, so changing it is a
   shared-contract change. **Ask first.**
 
-### 4. Spend guard (item 19)
+### 4. Spend guard (item 39)
 
 - Add a per-run budget cap in the Jev profile (`max_cost_usd`, a number in config,
   never in code). The run stops cleanly when the summed `usage.cost` passes it.
@@ -212,7 +212,7 @@ research question: does the student keep the teacher's behaviour and calibration
 - Price does not decide the version; the pinned-snapshot question in
   [jev-decisions-api.md](jev-decisions-api.md) does.
 
-### 7. Hybrid worlds (item 7)
+### 7. Hybrid worlds (item 35)
 
 - With a share *s* of animals on Jev, cost falls to *s*. But the world is then a
   mixed population: a Jev sheep's neighbours move by rules.
@@ -227,7 +227,7 @@ research question: does the student keep the teacher's behaviour and calibration
   - hybrid worlds as their own labelled scenario.
 - Neither is a cost saving.
 
-### 8. Query only on change (item 7)
+### 8. Query only on change (item 35)
 
 - **Measured saving: 0 %.** In the pilot, an animal's state never repeated on
   consecutive steps, because the `energy:` line changes every step.
@@ -238,7 +238,7 @@ research question: does the student keep the teacher's behaviour and calibration
   repeat its old distribution, and with "stay in place" the world would be biased
   toward animals freezing.
 - Reject as a cost lever. It may still be a demo-speed option for the local model
-  (item 28).
+  (item 46).
 
 ### 9. Canonical option order (never)
 
@@ -281,13 +281,13 @@ research question: does the student keep the teacher's behaviour and calibration
 
 **Do first:**
 
-1. **Spend guard and cost line in `meta.json`** (item 19). Cheap insurance before
+1. **Spend guard and cost line in `meta.json`** (item 39). Cheap insurance before
    300-step runs.
-2. **Freeze worlds and the encoding, then spend once** (items 36 and 24). Never wipe
-   the cache, and plan item 27's Jev arm as a replay of item 24's seeds.
-3. **Write down item 23's target row count** from item 26's training budget, and
+2. **Freeze worlds and the encoding, then spend once** (items 38 and 42). Never wipe
+   the cache, and plan item 45's Jev arm as a replay of item 42's seeds.
+3. **Write down item 41's target row count** from item 44's training budget, and
    collect to that target.
-4. **Optional, before item 23:** a compact-briefing draft with the same facts,
+4. **Optional, before item 41:** a compact-briefing draft with the same facts,
    token-counted locally and re-piloted on 5 seeds. Adopt it only if behaviour holds.
    Ask first, because it changes prompt text every brain sees.
 
@@ -312,7 +312,7 @@ research question: does the student keep the teacher's behaviour and calibration
   constraint.
 - [ ] The "small" world's population, and decisions per step over 300 steps, to
   firm up the projection.
-- [ ] Item 26's target row count, which sets item 23's size.
+- [ ] Item 44's target row count, which sets item 41's size.
 
 ## Sources
 

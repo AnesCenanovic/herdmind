@@ -1,4 +1,4 @@
-# Jev pilot on micro and pack-hunters (backlog item 18)
+# Jev pilot on micro and pack-hunters (backlog item 20)
 
 Status: **pilot, 2026-11-28. Verdict: go with Jev as the teacher, no encoding change. The
 pack-hunting check is blocked until `pack-hunters` is balanced.**
@@ -6,7 +6,7 @@ pack-hunting check is blocked until `pack-hunters` is balanced.**
 This is a pilot, not a result:
 
 - It ran on patch 0.1.0, and `micro` is not balance-viable (BAL-001).
-- Item 36 asks for frozen worlds before model runs. These runs came before that, on
+- Item 38 asks for frozen worlds before model runs. These runs came before that, on
   purpose, to learn whether Jev is worth building on.
 - The run records say `dirty`, because the sweeps started before the Jev brain was
   committed. The code they ran is what PR #25 commits.
@@ -85,17 +85,17 @@ decision ([jev-decisions-api.md](jev-decisions-api.md)).
    the world until one brain looks good biases the three-brain comparison").
 3. **No population cycle is visible in 100 steps.** Under Jev the sheep fall to about 8
    and the wolves level off at about 9. Whether that recovers into a cycle or ends in
-   sheep extinction needs longer runs (300+ steps) and the cycle metrics of item 16.
+   sheep extinction needs longer runs (300+ steps) and the cycle metrics of item 18.
 4. **Pack hunting could not be tested.** In `pack-hunters` the wolves starve in 5/5 seeds
    under all three brains, so the world, not the brain, is the limit.
    - Jev wolves made a few more pack kills (21 in total vs 9 for rules and 8 for
      random). That is too few to mean anything.
    - Pack size at each kill is not recorded. It can be derived from the ledger's
-     positions, which is item 16's work.
+     positions, which is item 18's work.
 5. **There are signs of herding in sheep.** Breeding in `pack-hunters` needs a mate
    nearby, and Jev sheep breed (25 births vs 0.4 under rules), so they gather.
    - The same closeness spreads the contagious disease (38 deaths vs 12).
-   - That is a lead, not a finding: there is no herd-cohesion metric yet (item 16).
+   - That is a lead, not a finding: there is no herd-cohesion metric yet (item 18).
 
 ## Verdict
 
@@ -105,14 +105,14 @@ decision ([jev-decisions-api.md](jev-decisions-api.md)).
 - **No encoding change.** Perceptions-only state text plus a briefing of laws as facts
   is enough for Jev to hunt, feed and (probably) gather. Nothing suggests it
   misreads the options.
-- **No fallback teacher needed** (item 12 can stay a stretch goal).
+- **No fallback teacher needed** (item 37 can stay a stretch goal).
 
-## Before the real Jev experiments (item 24)
+## Before the real Jev experiments (item 42)
 
 - **Balance:** `pack-hunters` needs its own BAL entry (wolves starve under every
   brain), in a `/balance` session. `micro`'s BAL-001 should be revisited with this
   pilot in mind (reading 2).
-- **Emergence metrics (item 16):** population cycles, pack size at kill and herd
+- **Emergence metrics (item 18):** population cycles, pack size at kill and herd
   cohesion, so items 3–5 above become measurements.
 - **Mixed-brain runs:** Jev wolves with rules sheep and the reverse, to separate the
   two species' effects.
