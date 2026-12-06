@@ -1,0 +1,11 @@
+# Decider brain profile. Schema: DeciderParams in brains/decider.py. Notes: docs/research/decider-2b.md.
+model: Mapika/decider-2b
+revision: 7614a6c7ea5a047aa7d7bcfb1a0015469381c3e3   # v12, the commit the LoRA pilot trained on
+# Neutral question line, no advice. Must equal configs/brains/jev/default.yaml `instructions`
+# (test-checked): teacher and student are asked the same question.
+question_text: Which action do you take this step?
+device: cuda            # RTX 4050 Laptop, 6 GB; eager mode (no Triton on Windows)
+dtype: bfloat16         # 3.8 GB of weights; compute capability 8.9 runs bf16 natively
+batch_size: 16          # TODO(verify): batch 32 fit with a toy prompt; ours carry a ~700-token briefing
+max_ctx_tokens: 1536    # as in training (configs/train/pilot-lora.yaml)
+temperature: 1.0        # raw model; item 44 refits it on our own logs

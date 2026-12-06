@@ -84,7 +84,8 @@ def test_missing_profile_fails(tmp_path):
 @pytest.mark.parametrize("path", sorted(PROFILES.glob("*/*.yaml")), ids=lambda p: p.as_posix())
 def test_every_shipped_profile_loads(path):
     brain = make_brain(path.parent.name, path.stem, PROFILES)
-    if brain.name != "jev":  # live backend: its contract runs on a fake in test_jev.py
+    # Live backends (network, local GPU): their contracts run on fakes in their own tests.
+    if brain.name not in ("jev", "decider"):
         check_brain_contract(brain, _qs())
 
 

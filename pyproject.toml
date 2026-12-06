@@ -15,9 +15,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Fine-tuning only (items 20 and 26). Worlds and the fast tests do not need it;
-# install on the GPU machine with `pip install -e ".[train]"`.
+# The student model: fine-tuning and the local `decider` brain. Worlds and the fast
+# tests do not need it; install with `uv sync --extra train`.
 train = ["decider-ai>=1.10", "peft>=0.13", "torch>=2.5"]
+
+# PyPI's Windows torch is CPU-only, so Windows takes the CUDA 13.2 build (needs an
+# NVIDIA driver that supports CUDA >= 13.2). Linux and Colab keep PyPI's CUDA builds.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]
