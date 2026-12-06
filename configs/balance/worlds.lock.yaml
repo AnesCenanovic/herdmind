@@ -1,5 +1,63 @@
 # Every current world as it resolves, defaults included; written by scripts/patch.py bump.
 # A test fails when a world no longer matches this file: ship the change as a patch.
+baseline:
+  name: baseline
+  description: Micro's numbers with harder laws. Wolves kill half the time, more with
+    other wolves near the sheep, less only for a sheep in a herd; breeding needs a
+    partner in sight; more and better-fed wolves than micro; rare disease spreads
+    among neighbours of a kind.
+  steps: 500
+  seed: 0
+  world_seed: 0
+  grid:
+    width: 25
+    height: 25
+    grass_fraction: 0.5
+    grass_regrow_steps: 15
+    max_bites: 3
+  species:
+    sheep:
+      count: 60
+      start_energy: 15
+      metabolism: 1
+      speed: 1
+      vision: 4
+      energy_gain: 3
+      breed_threshold: 20
+      breed_chance: 0.1
+      predation_success: 1.0
+      goal: stay alive and have offspring
+    wolf:
+      count: 24
+      start_energy: 40
+      metabolism: 1
+      speed: 1
+      vision: 4
+      energy_gain: 20
+      breed_threshold: 30
+      breed_chance: 0.05
+      predation_success: 0.5
+      goal: stay alive and have offspring
+  laws:
+    predation: herd_odds
+    pack_radius: 1
+    group_effect: 0.1
+    kill_radius: 0
+    breeding: needs_mate
+    child_energy_share: 0.5
+    disease: contagious
+    metabolism: flat
+    grazing: random_order
+    eat_on_arrival: true
+    herd_min_others: 4
+    herd_effect: 0.05
+    herd_extra_effect: 0.01
+    disease_base: 0.0005
+    disease_per_neighbour: 0.00025
+    contagion_radius: 1
+  brains:
+    sheep: rules
+    wolf: rules
 herd:
   name: herd
   description: Micro where nearby wolves raise and nearby sheep lower the kill chance,
@@ -47,6 +105,12 @@ herd:
     metabolism: flat
     grazing: random_order
     eat_on_arrival: true
+    herd_min_others: null
+    herd_effect: null
+    herd_extra_effect: null
+    disease_base: null
+    disease_per_neighbour: null
+    contagion_radius: null
   brains:
     sheep: rules
     wolf: rules
@@ -97,6 +161,12 @@ micro:
     metabolism: flat
     grazing: random_order
     eat_on_arrival: true
+    herd_min_others: null
+    herd_effect: null
+    herd_extra_effect: null
+    disease_base: null
+    disease_per_neighbour: null
+    contagion_radius: null
   brains:
     sheep: rules
     wolf: rules

@@ -41,6 +41,35 @@ Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
 
 ---
 
+## 1.1.0 — 2026-12-06
+
+- Summary: MINOR. New world `baseline` with three new law kinds (herd_odds, needs_mate, contagious);
+  micro and herd unchanged (same runs: their golden pins in `tests/world/test_laws.py` still hold).
+  MINOR rather than PATCH at the user's request: the new laws and spec fields are more than a world added.
+- Changes:
+  - baseline: new world. micro's numbers except: wolf `count` 12 → 24, `start_energy` 20 → 40,
+    `energy_gain` 15 → 20, `breed_threshold` 40 → 30, `predation_success` 1.0 → 0.5; `steps` 500.
+  - Law `predation: herd_odds`: kill chance = wolf `predation_success` + `group_effect` × other wolves
+    within `pack_radius` of the sheep − herd protection, clamped to [0, 1]. Protection is 0 below
+    `herd_min_others` other sheep near the prey, else `herd_effect` + `herd_extra_effect` × (others −
+    `herd_min_others`). baseline: 0.5, +0.10, 4, 0.05, 0.01, radius 1.
+  - Law `breeding: needs_mate`: as `split`, but only while another animal of its kind within the
+    species' `vision` (Manhattan, as perception) is also at its `breed_threshold`. The partner pays
+    nothing and may breed on its own roll in the same step.
+  - Law `disease: contagious`: per step, chance = `disease_base` + `disease_per_neighbour` × others of
+    its kind within `contagion_radius`, at most 1; same law for both species. baseline: 0.0005,
+    0.00025, radius 1.
+  - Exception to "no defaults in `world/spec.py`": the law-specific numbers (`herd_min_others`,
+    `herd_effect`, `herd_extra_effect`, `disease_base`, `disease_per_neighbour`, `contagion_radius`)
+    are optional, `None` by default, and required only for worlds that pick the law that reads them
+    (each law lists its `needs`; the spec rejects a world that picks it without them). This keeps
+    micro and herd resolving as before; the lock now lists those keys as `null` for them.
+- Evidence: BAL-009. `20261204-try-baseline` (micro's wolf numbers: wolves never breed, extinct 3/3
+  under rules); `20261206-try-baseline-2` (chosen wolf numbers, rarer disease: both species alive 3/3
+  under rules and random); `20261206-try-baseline-3` (user's disease numbers, seeds 0–4, 500 steps:
+  extinct 0/5 both species under rules and random; disease ~5–6% of sheep deaths).
+- Open: BAL-007
+
 ## 1.0.2 — 2026-12-04
 
 - Summary: PATCH. Unused `disease_chance` deleted; every world number is now written in the world YAML,
