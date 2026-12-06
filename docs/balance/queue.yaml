@@ -127,7 +127,7 @@ issues:
     status: fixed
     opened: "2026-12-04"
     closed: "2026-12-06"
-    patch: "1.1.0"
+    patch: "1.0.3"
     evidence: [20261204-try-baseline, 20261206-try-baseline-2, 20261206-try-baseline-3]
     decision: >-
       New world baseline (micro's numbers as the start). Laws: herd_odds predation (wolf 0.5, +0.10 per

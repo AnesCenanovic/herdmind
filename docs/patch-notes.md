@@ -41,11 +41,11 @@ Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
 
 ---
 
-## 1.1.0 — 2026-12-06
+## 1.0.3 — 2026-12-06
 
-- Summary: MINOR. New world `baseline` with three new law kinds (herd_odds, needs_mate, contagious);
+- Summary: PATCH. New world `baseline` with three new law kinds (herd_odds, needs_mate, contagious);
   micro and herd unchanged (same runs: their golden pins in `tests/world/test_laws.py` still hold).
-  MINOR rather than PATCH at the user's request: the new laws and spec fields are more than a world added.
+  PATCH by the rule above: a new world that leaves every other world untouched (runs bit-identical).
 - Changes:
   - baseline: new world. micro's numbers except: wolf `count` 12 → 24, `start_energy` 20 → 40,
     `energy_gain` 15 → 20, `breed_threshold` 40 → 30, `predation_success` 1.0 → 0.5; `steps` 500.

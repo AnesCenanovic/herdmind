@@ -153,7 +153,7 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   random-1.0.0/default@44136fa3, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
   random: sheep end 99.3±7.6 (min 54.3±5.0), wolf end 20.3±8.1 (min 8.0±1.0), extinct 0/3 both, wolf births 87.0±8.5, sheep eaten 400.0±30.1, starved 337.0±31.2, disease 23.0±2.6 (~3% of sheep deaths) ·
   `runs/20261206-try-baseline-2/` (in the balance worktree) on @AnesCenanovic · viability check of the chosen baseline numbers
-- 2026-12-06 · balance session (worktree subagent) · baseline (disease 0.0005 + 0.00025 per neighbour, otherwise as try-baseline-2; shipped as 1.1.0 right after) · patch 1.0.2 + unshipped baseline, overrides none ·
+- 2026-12-06 · balance session (worktree subagent) · baseline (disease 0.0005 + 0.00025 per neighbour, otherwise as try-baseline-2; shipped as 1.0.3 right after) · patch 1.0.2 + unshipped baseline, overrides none ·
   rules-0.4.0/default@31968a5b, both species · seeds 0–4, 500 steps ·
   rules: sheep end 115.6±12.2 (min 56.8±2.3), wolf end 8.6±2.5 (min 6.0±1.6), extinct 0/5 both, wolf births 67.0±10.3, sheep eaten 345.0±41.3, starved 427.0±17.9, disease 49.6±8.5 (~6% of sheep deaths) ·
   `runs/20261206-try-baseline-3/` (in the balance worktree) on @AnesCenanovic · viability recheck with the user's disease numbers before shipping baseline
