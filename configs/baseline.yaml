@@ -48,8 +48,8 @@ laws:
   breeding: needs_mate     # split | needs_mate (a partner over its own breed_threshold, in sight)
   child_energy_share: 0.5
   disease: contagious      # none | contagious
-  disease_base: 0.0001          # per step, alone
-  disease_per_neighbour: 0.0002 # per step, per other animal of its kind within contagion_radius
+  disease_base: 0.0005          # per step, alone
+  disease_per_neighbour: 0.00025 # per step, per other animal of its kind within contagion_radius
   contagion_radius: 1
   metabolism: flat         # flat (the only kind)
   grazing: random_order    # random_order (the only kind)

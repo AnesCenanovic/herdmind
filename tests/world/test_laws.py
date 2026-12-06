@@ -228,8 +228,8 @@ def test_needs_mate_costs_the_partner_nothing():
 
 
 def test_disease_chance_counts_neighbours_of_the_own_kind():
-    laws = BASELINE.laws  # base 0.0001, 0.0002 per neighbour
-    assert [round(disease_chance(laws, n), 10) for n in (0, 1, 4)] == [0.0001, 0.0003, 0.0009]
+    laws = BASELINE.laws  # base 0.0005, 0.00025 per neighbour
+    assert [round(disease_chance(laws, n), 10) for n in (0, 1, 4)] == [0.0005, 0.00075, 0.0015]
     hot = dataclasses.replace(laws, disease_base=0.0, disease_per_neighbour=0.5)
     assert disease_chance(hot, 3) == 1.0  # clamped
 
@@ -264,5 +264,5 @@ def test_baseline_briefing_states_the_new_laws():
     assert "For a sheep with at least 4 other sheep within 1 cell, that chance is 5% lower" in text
     assert "1% lower again for every other sheep beyond 4" in text
     assert "another animal of its kind that it can see also has enough energy to breed" in text
-    assert "chance of 0.01%, plus 0.02% for every other animal of its kind within 1 cell" in text
+    assert "chance of 0.05%, plus 0.025% for every other animal of its kind within 1 cell" in text
     assert "should" not in text.lower()
