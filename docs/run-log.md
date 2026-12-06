@@ -141,3 +141,11 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   random-1.0.0/default@44136fa3, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
   random: sheep end 107.3±11.0 (min 53.7±1.2, peak 130.3±1.5), wolf end 0.7±0.6, wolf extinct 1/3 (step 314), wolf births 0, sheep eaten 69.3±12.1, sheep starved 306.3±22.7, sheep disease 216.0±6.1 ·
   `runs/20261204-try-baseline/` (in the balance worktree) on @AnesCenanovic · first look at baseline's starting numbers (herd_odds, needs_mate, contagious)
+- 2026-12-06 · balance session (worktree subagent) · baseline (new world, not yet in the 1.0.2 lock; mates in sight, disease 0.0001/0.0002, wolves 24 / start 40 / gain 20 / threshold 30) · patch 1.0.2 + unshipped baseline, overrides none ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
+  rules: sheep end 92.0±33.6 (min 46.0±9.0), wolf end 16.7±9.5 (min 9.7±5.1), extinct 0/3 both, wolf births 99.3±32.6, sheep eaten 446.3±101.3, starved 382.7±31.9, disease 25.7±5.0 (~3% of sheep deaths) ·
+  `runs/20261206-try-baseline-2/` (in the balance worktree) on @AnesCenanovic · viability check of the chosen baseline numbers
+- 2026-12-06 · balance session (worktree subagent) · baseline (same numbers as above) · patch 1.0.2 + unshipped baseline, overrides none ·
+  random-1.0.0/default@44136fa3, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
+  random: sheep end 99.3±7.6 (min 54.3±5.0), wolf end 20.3±8.1 (min 8.0±1.0), extinct 0/3 both, wolf births 87.0±8.5, sheep eaten 400.0±30.1, starved 337.0±31.2, disease 23.0±2.6 (~3% of sheep deaths) ·
+  `runs/20261206-try-baseline-2/` (in the balance worktree) on @AnesCenanovic · viability check of the chosen baseline numbers
