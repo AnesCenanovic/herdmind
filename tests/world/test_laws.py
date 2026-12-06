@@ -199,16 +199,19 @@ def _mate_world():
 
 
 def test_needs_mate_requires_a_partner_over_its_threshold_nearby():
-    """baseline: mate_radius 1, sheep breed_threshold 20; breed_chance 1 here."""
+    """A mate counts within the sheep's vision (4, Manhattan); sheep breed_threshold 20.
+
+    breed_chance is 1 here, so the mate is the only condition.
+    """
     w = _mate_world()
     a = _place(w, "sheep", 5, 5, 25)
     assert not w.laws["breeding"].apply(w, a)  # alone
-    partner = _place(w, "sheep", 6, 6, 19)
+    partner = _place(w, "sheep", 7, 7, 19)  # Manhattan 4: in sight
     assert not w.laws["breeding"].apply(w, a)  # partner below its threshold
-    _place(w, "sheep", 7, 7, 25)
-    assert not w.laws["breeding"].apply(w, a)  # a ready sheep, but 2 cells away
+    _place(w, "sheep", 8, 7, 25)  # Manhattan 5: out of sight
+    assert not w.laws["breeding"].apply(w, a)  # a ready sheep, but not in sight
     partner.energy = 20
-    assert w.laws["breeding"].apply(w, a)  # diagonal neighbour at its threshold
+    assert w.laws["breeding"].apply(w, a)  # partner in sight at its threshold
     a.energy = 19
     assert not w.laws["breeding"].apply(w, a)  # the breeder itself is below
     wolf = _place(w, "wolf", 5, 5, 99)
@@ -225,8 +228,8 @@ def test_needs_mate_costs_the_partner_nothing():
 
 
 def test_disease_chance_counts_neighbours_of_the_own_kind():
-    laws = BASELINE.laws  # base 0.001, 0.002 per neighbour
-    assert [round(disease_chance(laws, n), 10) for n in (0, 1, 4)] == [0.001, 0.003, 0.009]
+    laws = BASELINE.laws  # base 0.0001, 0.0002 per neighbour
+    assert [round(disease_chance(laws, n), 10) for n in (0, 1, 4)] == [0.0001, 0.0003, 0.0009]
     hot = dataclasses.replace(laws, disease_base=0.0, disease_per_neighbour=0.5)
     assert disease_chance(hot, 3) == 1.0  # clamped
 
@@ -247,7 +250,6 @@ def test_new_laws_need_their_numbers():
 
     for change, missing in (
         ({"predation": "herd_odds"}, "herd_min_others"),
-        ({"breeding": "needs_mate"}, "mate_radius"),
         ({"disease": "contagious"}, "disease_base"),
     ):
         with pytest.raises(ValueError, match=missing):
@@ -261,6 +263,6 @@ def test_baseline_briefing_states_the_new_laws():
     assert "with a chance of 50%, plus 10% for every other wolf within 1 cell" in text
     assert "For a sheep with at least 4 other sheep within 1 cell, that chance is 5% lower" in text
     assert "1% lower again for every other sheep beyond 4" in text
-    assert "another animal of its kind within 1 cell also has enough energy to breed" in text
-    assert "chance of 0.1%, plus 0.2% for every other animal of its kind within 1 cell" in text
+    assert "another animal of its kind that it can see also has enough energy to breed" in text
+    assert "chance of 0.01%, plus 0.02% for every other animal of its kind within 1 cell" in text
     assert "should" not in text.lower()

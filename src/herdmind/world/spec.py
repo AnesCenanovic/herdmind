@@ -101,8 +101,6 @@ class LawsConfig:
     herd_effect: float | None = None
     # and by this more for every other sheep beyond herd_min_others
     herd_extra_effect: float | None = None
-    # breeding: needs_mate — a mate (also over its breed_threshold) must be this close
-    mate_radius: int | None = None
     # disease: contagious — chance to die per step = disease_base + disease_per_neighbour
     # × (others of its kind within contagion_radius), at most 1
     disease_base: float | None = None
@@ -129,7 +127,7 @@ class LawsConfig:
             value = getattr(self, name)
             if value is not None and not 0.0 <= value <= 1.0:
                 raise ValueError(f"{name} must be in [0, 1], got {value}")
-        for name in ("herd_min_others", "mate_radius", "contagion_radius"):
+        for name in ("herd_min_others", "contagion_radius"):
             value = getattr(self, name)
             if value is not None and value < 0:
                 raise ValueError(f"{name} must be at least 0, got {value}")

@@ -6,8 +6,8 @@ of the parent's energy.
 
 from __future__ import annotations
 
-from herdmind.world.laws.base import Law, cells, pct
-from herdmind.world.perception import animals_near
+from herdmind.world.laws.base import Law, pct
+from herdmind.world.perception import wrap_delta
 
 
 def _split(world, a) -> bool:
@@ -16,8 +16,8 @@ def _split(world, a) -> bool:
 
 
 def _needs_mate(world, a) -> bool:
-    """Like ``split``, but only with a mate: another of its kind within ``mate_radius``
-    that is itself at its ``breed_threshold``.
+    """Like ``split``, but only with a mate: another of its kind it can see (within its
+    ``vision``, Manhattan, as perception counts) that is itself at its ``breed_threshold``.
 
     The mate pays nothing and may breed in the same step on its own roll: there are no
     sexes and no cooldown, so a mate is a condition, not a cost.
@@ -25,8 +25,13 @@ def _needs_mate(world, a) -> bool:
     t = world.traits(a.species)
     if a.energy < t.breed_threshold:
         return False
-    near = animals_near(world, a.species, a.x, a.y, radius=world.spec.laws.mate_radius, exclude=a)
-    has_mate = any(o.energy >= t.breed_threshold for o in near)
+    g = world.spec.grid
+    has_mate = any(
+        o is not a
+        and o.energy >= t.breed_threshold
+        and abs(wrap_delta(a.x, o.x, g.width)) + abs(wrap_delta(a.y, o.y, g.height)) <= t.vision
+        for o in world.animals(a.species)
+    )
     return has_mate and world.rng.random() < t.breed_chance
 
 
@@ -43,10 +48,9 @@ KINDS = {
         _needs_mate,
         lambda s: (
             "An animal with enough energy may have one offspring only while another animal "
-            f"of its kind within {cells(s.laws.mate_radius)} also has enough energy to breed. "
+            "of its kind that it can see also has enough energy to breed. "
             "That partner loses no energy and may have its own offspring in the same step. "
             + _child(s)
         ),
-        needs=("mate_radius",),
     ),
 }
