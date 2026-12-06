@@ -82,7 +82,8 @@ class LawsConfig:
     predation: str
     # predation: group_odds — animals this close to the sheep count; also the world metrics radius
     pack_radius: int
-    # predation: group_odds — kill chance +this per other wolf, -this per other sheep near the prey
+    # predation: group_odds and herd_odds — kill chance +this per other wolf near the prey;
+    # group_odds also -this per other sheep near the prey
     group_effect: float
     kill_radius: int  # a wolf can kill a sheep this many cells away (0 = same cell only)
     breeding: str
@@ -92,6 +93,19 @@ class LawsConfig:
     grazing: str
     # Sheep eat on the cell they end each step on, so there is no "eat" option.
     eat_on_arrival: bool
+    # Numbers only some laws read (each law's ``needs``); a world whose laws do not read
+    # one leaves it out, so adding a law here never changes how other worlds resolve.
+    # predation: herd_odds — a sheep with at least this many other sheep near it is a herd
+    herd_min_others: int | None = None
+    # predation: herd_odds — a herd lowers the kill chance by this at herd_min_others others,
+    herd_effect: float | None = None
+    # and by this more for every other sheep beyond herd_min_others
+    herd_extra_effect: float | None = None
+    # disease: contagious — chance to die per step = disease_base + disease_per_neighbour
+    # × (others of its kind within contagion_radius), at most 1
+    disease_base: float | None = None
+    disease_per_neighbour: float | None = None
+    contagion_radius: int | None = None
 
     def __post_init__(self) -> None:
         if self.pack_radius < 1:
@@ -106,6 +120,17 @@ class LawsConfig:
             kind = getattr(self, family)
             if kind not in kinds:
                 raise ValueError(f"unknown {family} law {kind!r}; known: {sorted(kinds)}")
+            missing = [n for n in kinds[kind].needs if getattr(self, n) is None]
+            if missing:
+                raise ValueError(f"{family} law {kind!r} needs {missing}")
+        for name in ("herd_effect", "herd_extra_effect", "disease_base", "disease_per_neighbour"):
+            value = getattr(self, name)
+            if value is not None and not 0.0 <= value <= 1.0:
+                raise ValueError(f"{name} must be in [0, 1], got {value}")
+        for name in ("herd_min_others", "contagion_radius"):
+            value = getattr(self, name)
+            if value is not None and value < 0:
+                raise ValueError(f"{name} must be at least 0, got {value}")
 
 
 @dataclass(frozen=True)

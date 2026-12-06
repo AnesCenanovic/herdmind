@@ -1,4 +1,4 @@
 # The current balance patch, written by scripts/patch.py bump; do not edit by hand.
 # The numbers are the world YAMLs (configs/*.yaml); history is docs/patch-notes.md.
-version: 1.0.2
-date: '2026-12-04'
+version: 1.0.3
+date: '2026-12-06'

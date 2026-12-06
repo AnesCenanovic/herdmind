@@ -120,3 +120,20 @@ issues:
       Field deleted from SpeciesTraits and both world YAMLs. The only disease kind left since 1.0.1 is
       "none", which never read it (both worlds set 0.0), so runs are unchanged: the micro and herd
       golden pins in tests/world/test_laws.py still hold. A future disease law brings its own number.
+
+  - id: BAL-009
+    title: No world has asymmetric predation, mate-finding and disease together (a true baseline)
+    worlds: [baseline]
+    status: fixed
+    opened: "2026-12-04"
+    closed: "2026-12-06"
+    patch: "1.0.3"
+    evidence: [20261204-try-baseline, 20261206-try-baseline-2, 20261206-try-baseline-3]
+    decision: >-
+      New world baseline (micro's numbers as the start). Laws: herd_odds predation (wolf 0.5, +0.10 per
+      other wolf within 1 cell of the sheep, -0.05 for a sheep with 4 other sheep near it and -0.01 per
+      sheep beyond 4), needs_mate breeding (a partner over its own breed_threshold within the species'
+      vision) and contagious disease (0.05% + 0.025% per same-species neighbour within 1 cell). With
+      micro's wolf numbers wolves never bred (try-baseline); for viability only: wolf count 12 -> 24,
+      start_energy 20 -> 40, energy_gain 15 -> 20, breed_threshold 40 -> 30. Neither species extinct in
+      5/5 seeds under rules and random over 500 steps (try-baseline-3). micro and herd unchanged.

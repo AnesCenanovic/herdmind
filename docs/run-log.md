@@ -137,3 +137,31 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   decider Mapika/decider-2b@7614a6c7 /default@c4a31784, both species, local GPU (RTX 4050 Laptop, cuda bf16) · seed 0 only, 20 steps ·
   completed; 1779 decisions, latency_s mean 0.135 / p95 0.136 per decision; sheep 60→97, wolf 12→5 (7 starved), 7 sheep eaten; peak GPU memory 5345 MiB (nvidia-smi) ·
   `runs/20261205-try-decider-local/` on @fcrncalo1 · smoke run: decider brain on the local GPU (item 40)
+- 2026-12-04 · balance session (worktree subagent) · baseline (new world, not yet in the 1.0.2 lock) · patch 1.0.2 + unshipped baseline, overrides none ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
+  rules: sheep end 116.7±6.4 (min 57.0±1.0, peak 149.3±9.1), wolf extinct 3/3 (steps 65, 200, 215), wolf births 0, sheep eaten 29.3±16.9, sheep starved 284.7±7.1, sheep disease 246.0±2.0 ·
+  `runs/20261204-try-baseline/` (in the balance worktree) on @AnesCenanovic · first look at baseline's starting numbers (herd_odds, needs_mate, contagious)
+- 2026-12-04 · balance session (worktree subagent) · baseline (new world, not yet in the 1.0.2 lock) · patch 1.0.2 + unshipped baseline, overrides none ·
+  random-1.0.0/default@44136fa3, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
+  random: sheep end 107.3±11.0 (min 53.7±1.2, peak 130.3±1.5), wolf end 0.7±0.6, wolf extinct 1/3 (step 314), wolf births 0, sheep eaten 69.3±12.1, sheep starved 306.3±22.7, sheep disease 216.0±6.1 ·
+  `runs/20261204-try-baseline/` (in the balance worktree) on @AnesCenanovic · first look at baseline's starting numbers (herd_odds, needs_mate, contagious)
+- 2026-12-06 · balance session (worktree subagent) · baseline (new world, not yet in the 1.0.2 lock; mates in sight, disease 0.0001/0.0002, wolves 24 / start 40 / gain 20 / threshold 30) · patch 1.0.2 + unshipped baseline, overrides none ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
+  rules: sheep end 92.0±33.6 (min 46.0±9.0), wolf end 16.7±9.5 (min 9.7±5.1), extinct 0/3 both, wolf births 99.3±32.6, sheep eaten 446.3±101.3, starved 382.7±31.9, disease 25.7±5.0 (~3% of sheep deaths) ·
+  `runs/20261206-try-baseline-2/` (in the balance worktree) on @AnesCenanovic · viability check of the chosen baseline numbers
+- 2026-12-06 · balance session (worktree subagent) · baseline (same numbers as above) · patch 1.0.2 + unshipped baseline, overrides none ·
+  random-1.0.0/default@44136fa3, both species · seeds 0–2 (try batch, 3 seeds: a lead, not a finding), 500 steps ·
+  random: sheep end 99.3±7.6 (min 54.3±5.0), wolf end 20.3±8.1 (min 8.0±1.0), extinct 0/3 both, wolf births 87.0±8.5, sheep eaten 400.0±30.1, starved 337.0±31.2, disease 23.0±2.6 (~3% of sheep deaths) ·
+  `runs/20261206-try-baseline-2/` (in the balance worktree) on @AnesCenanovic · viability check of the chosen baseline numbers
+- 2026-12-06 · balance session (worktree subagent) · baseline (disease 0.0005 + 0.00025 per neighbour, otherwise as try-baseline-2; shipped as 1.0.3 right after) · patch 1.0.2 + unshipped baseline, overrides none ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–4, 500 steps ·
+  rules: sheep end 115.6±12.2 (min 56.8±2.3), wolf end 8.6±2.5 (min 6.0±1.6), extinct 0/5 both, wolf births 67.0±10.3, sheep eaten 345.0±41.3, starved 427.0±17.9, disease 49.6±8.5 (~6% of sheep deaths) ·
+  `runs/20261206-try-baseline-3/` (in the balance worktree) on @AnesCenanovic · viability recheck with the user's disease numbers before shipping baseline
+- 2026-12-06 · balance session (worktree subagent) · baseline (same numbers as above) · patch 1.0.2 + unshipped baseline, overrides none ·
+  random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps ·
+  random: sheep end 105.4±10.6 (min 55.8±4.4), wolf end 14.8±5.1 (min 9.6±2.9), extinct 0/5 both, wolf births 85.0±10.5, sheep eaten 427.4±67.1, starved 307.2±31.5, disease 42.0±8.1 (~5% of sheep deaths) ·
+  `runs/20261206-try-baseline-3/` (in the balance worktree) on @AnesCenanovic · viability recheck with the user's disease numbers before shipping baseline
+- 2026-12-04 · user session (via runner) · micro~flat50 and herd~base50, rules and random groups · patch 1.0.2, overrides (variants flat50: wolf predation_success 0.5, group_odds, group_effect 0; base50: wolf predation_success 0.5) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4 (try batch), 500 steps ·
+  wolves went extinct in 17 of 20 seeds: all 5 in three setups, 2 of 5 in micro~flat50 random (3 seeds keep 2-5 wolves at 500); sheep never extinct. wolf end: micro rules 0.0, micro random 2.2±2.3, herd rules 0.0, herd random 0.0; sheep end 125.0±3.9 / 123.6±4.2 / 126.4±2.2 / 119.6±10.7; sheep eaten 42.2±33.2 / 109.8±66.9 / 18.2±12.4 / 25.6±13.7; wolf extinction step (rules) micro 110-373 (mean 173.6), herd 50-207 (mean 118.2) ·
+  `runs/20261204-try-kill50/` on @AnesCenanovic · does grouping pay in herd at a 50% base kill chance, are both worlds viable (no: wolves die out)
