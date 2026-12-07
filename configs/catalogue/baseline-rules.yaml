@@ -1,0 +1,9 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run baseline-rules
+about: >-
+  baseline is micro's numbers with harder laws: a herd lowers the kill chance, breeding needs
+  a ready partner in sight, and disease spreads among neighbours. Played by the rules brain,
+  which knows none of these laws; compare with baseline-random and micro-rules.
+world: baseline
+brains: {sheep: rules, wolf: rules}
+seeds: 5
+steps: 500

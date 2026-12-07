@@ -60,3 +60,26 @@ def test_partial_grass_reads_as_bites_and_parses_back():
 def test_no_eat_option_without_eat_option():
     assert "eat" not in {a.kind for a in actions_for("sheep", 1, eat_option=False)}
     assert actions_for("wolf", 2, eat_option=False) == actions_for("wolf", 2)
+
+
+def test_law_lines_render_and_parse_back():
+    p = Perception(
+        "wolf",
+        30,
+        None,
+        (),
+        (("sheep", 4), ("wolf", 2)),
+        near=((1, "sheep", 3), (2, "wolf", 0)),
+        ready_in_sight=1,
+    )
+    assert render(p).splitlines()[-3:] == [
+        "sheep within 1 cell: 3",
+        "wolves within 2 cells: 0",
+        "wolves in sight ready to breed: 1",
+    ]
+    assert parse(render(p)) == p
+
+
+def test_ready_line_for_another_species_is_an_error():
+    with pytest.raises(ValueError, match="unparseable"):
+        parse("species: wolf\nenergy: 3\nsheep in sight ready to breed: 1")

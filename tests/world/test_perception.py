@@ -11,7 +11,13 @@ from herdmind.brains.registry import make_brains
 from herdmind.encoding.state import render
 from herdmind.world.agents import Animal
 from herdmind.world.model import WorldModel
-from herdmind.world.perception import animals_near, direction, perceive, wrap_delta
+from herdmind.world.perception import (
+    animals_near,
+    counted_radii,
+    direction,
+    perceive,
+    wrap_delta,
+)
 from tests.specs import micro_spec
 
 
@@ -68,3 +74,96 @@ def test_nothing_seen_beyond_vision():
 def test_animals_near_counts_diagonals_and_excludes_self():
     w, (a, b, _) = _world([("sheep", 0, 0), ("sheep", 9, 9), ("sheep", 2, 0)])
     assert animals_near(w, "sheep", 0, 0, radius=1, exclude=a) == [b]
+
+
+def _baseline_world(placements):
+    """A 10x10 world with the baseline laws (herd_odds, contagious, needs_mate), no grass.
+
+    ``placements`` are ``(species, x, y, energy)``; sheep breed at 20 (micro's threshold).
+    """
+    base = micro_spec()
+    laws = dataclasses.replace(
+        base.laws,
+        predation="herd_odds",
+        herd_min_others=4,
+        herd_effect=0.05,
+        herd_extra_effect=0.01,
+        breeding="needs_mate",
+        disease="contagious",
+        disease_base=0.0,
+        disease_per_neighbour=0.0,
+        contagion_radius=1,
+    )
+    grid = dataclasses.replace(base.grid, width=10, height=10, grass_fraction=0.0)
+    spec = micro_spec(grid=grid, laws=laws)
+    w = WorldModel(spec, make_brains(spec.brain_choices()))
+    for a in w.animals():
+        a.remove()
+    return w, [Animal(w, s, x, y, e) for s, x, y, e in placements]
+
+
+def test_micro_text_has_no_law_lines():
+    w, (sheep, _) = _world([("sheep", 0, 0), ("wolf", 1, 1)])
+    p = perceive(w, sheep)
+    assert p.near == () and p.ready_in_sight is None
+    assert "within" not in render(p) and "ready" not in render(p)
+
+
+def test_baseline_counts_neighbours_within_the_law_radius_with_diagonals():
+    # Chebyshev radius 1: (1, 1) and the wrapped (9, 0) count, (2, 0) does not.
+    w, (me, *_) = _baseline_world(
+        [
+            ("sheep", 0, 0, 10),
+            ("sheep", 1, 1, 10),
+            ("sheep", 9, 0, 10),
+            ("sheep", 2, 0, 10),
+            ("wolf", 0, 9, 10),
+        ]
+    )
+    lines = render(perceive(w, me)).splitlines()
+    assert "sheep within 1 cell: 2" in lines
+    assert "wolves within 1 cell: 1" in lines
+
+
+def test_ready_to_breed_counts_own_kind_in_sight_at_threshold():
+    t = micro_spec().species.of("sheep").breed_threshold
+    # ready: (1, 0) at threshold; not ready: (2, 0) one short, (3, 2) out of sight,
+    # the wolf is another kind, and the animal itself is never counted.
+    w, (me, *_) = _baseline_world(
+        [
+            ("sheep", 0, 0, t),
+            ("sheep", 1, 0, t),
+            ("sheep", 2, 0, t - 1),
+            ("sheep", 3, 2, t),
+            ("wolf", 1, 1, 100),
+        ]
+    )
+    p = perceive(w, me)
+    assert p.ready_in_sight == 1
+    assert render(p).splitlines()[-1] == "sheep in sight ready to breed: 1"
+
+
+@pytest.mark.parametrize(
+    ("predation", "disease", "pack", "contagion", "want"),
+    [
+        ("herd_odds", "contagious", 2, 1, (1, 2)),
+        ("herd_odds", "contagious", 1, 1, (1,)),
+        ("group_odds", "none", 1, None, ()),
+        ("always_kill", "contagious", 1, 3, (3,)),
+    ],
+)
+def test_counted_radii_follow_the_laws(predation, disease, pack, contagion, want):
+    extra = {}
+    if predation == "herd_odds":
+        extra |= {"herd_min_others": 4, "herd_effect": 0.05, "herd_extra_effect": 0.01}
+    if disease == "contagious":
+        extra |= {"disease_base": 0.0, "disease_per_neighbour": 0.0}
+    laws = dataclasses.replace(
+        micro_spec().laws,
+        predation=predation,
+        disease=disease,
+        pack_radius=pack,
+        contagion_radius=contagion,
+        **extra,
+    )
+    assert counted_radii(laws) == want
