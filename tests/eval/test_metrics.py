@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from itertools import permutations
 
 import numpy as np
 import pytest
@@ -15,6 +16,7 @@ from herdmind.eval.metrics import (
     expected_calibration_error,
     kl_divergence,
     negative_log_likelihood,
+    position_excess,
 )
 
 
@@ -94,3 +96,26 @@ def test_metrics_reject_invalid_inputs() -> None:
         kl_divergence([[0.5, 0.5]], [[0.3, 0.3, 0.4]])
     with pytest.raises(ValueError, match="labels must be in"):
         brier_score([[0.5, 0.5]], [2])
+
+
+def test_position_excess_hand_computed():
+    # Row 1 (K=4): 0.55 - 0.25 = 0.30 at slot 0; last slot 0.05 - 0.25 = -0.20.
+    # Row 2 (K=2): 0.5 - 0.5 = 0.0 at both slots.
+    probs = [(0.55, 0.2, 0.2, 0.05), (0.5, 0.5)]
+    assert position_excess(probs).tolist() == pytest.approx([0.30, 0.0])
+    assert position_excess(probs, -1).tolist() == pytest.approx([-0.20, 0.0])
+
+
+def test_position_excess_is_zero_for_an_order_blind_brain_under_shuffling():
+    # A fixed preference over contents, shown in every order: slot 0 averages 1/K.
+    rows = list(permutations((0.7, 0.2, 0.1)))
+    assert float(np.mean(position_excess(rows))) == pytest.approx(0.0, abs=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("probs", "position", "match"),
+    [([], 0, "at least one"), ([(0.6, 0.6)], 0, "sum to 1"), ([(0.5, 0.5)], 2, "out of range")],
+)
+def test_position_excess_rejects_bad_input(probs, position, match):
+    with pytest.raises(ValueError, match=match):
+        position_excess(probs, position)
