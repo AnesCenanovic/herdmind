@@ -6,7 +6,7 @@ reimplementing formulas. Follows the definitions in ``.claude/CLAUDE.md``.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -191,3 +191,35 @@ def bootstrap_ci(
     low = float(np.quantile(stats, alpha / 2.0))
     high = float(np.quantile(stats, 1.0 - alpha / 2.0))
     return low, high
+
+
+def position_excess(probs: Sequence[Sequence[float]], position: int = 0) -> NDArray[np.float64]:
+    """Per-decision ``p[position] - 1/K``: how much more than chance a slot gets.
+
+    Option order is shuffled uniformly before every query, so for a brain that ignores
+    order the expected mass at any slot is exactly ``1/K`` whatever it prefers; the mean of
+    these values is then 0. A positive mean at ``position=0`` is first-option bias, at
+    ``position=-1`` last-option bias. There is no ground-truth label: this measures the
+    brain against the shuffle alone. Rows may differ in ``K`` (wolves and sheep are
+    offered different options). Aggregate with ``np.mean`` or ``bootstrap_ci``.
+
+    Args:
+        probs: Distributions in the order the options were shown, one per decision.
+        position: The slot to measure; negative counts from the end.
+
+    Returns:
+        1D array of per-decision excess values in ``[-1/K, 1 - 1/K]``.
+
+    Raises:
+        ValueError: On no decisions, a row that is not a distribution, or a slot a row
+            does not have.
+    """
+    if len(probs) == 0:
+        raise ValueError("probs must hold at least one decision")
+    out = np.empty(len(probs), dtype=np.float64)
+    for i, row in enumerate(probs):
+        p = _as_prob_matrix([row], "probs")[0]
+        if not -len(p) <= position < len(p):
+            raise ValueError(f"position {position} out of range for {len(p)} options")
+        out[i] = p[position] - 1.0 / len(p)
+    return out
