@@ -790,25 +790,10 @@ input.who{width:110px}
   ],
   "id": "54",
   "label": "54",
-  "note": "Closed by #42: baseline-rules and baseline-random (5 seeds, 500 steps); baseline-rules: neither species extinct in 5/5 seeds.",
+  "note": "Closed by #41: run_world.py --seed N sets seed and world_seed together (as sweep.py does), so one run on another seed stays current-patch. Also logs Jev on baseline: seed 0 stopped by the OpenRouter key's $1/day cap at step 205; seed 1 complete, 500 steps, $2.44.",
   "order": 54,
   "status": "done",
-  "title": "Catalogue setups for the baseline world (baseline-rules, baseline-random)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "36",
-   "53"
-  ],
-  "id": "55",
-  "label": "55",
-  "note": "The baseline laws turn on facts an animal cannot perceive: herd_odds and contagious count others of a kind within 1 cell (Chebyshev), needs_mate needs a partner in sight that is itself ready to breed. Perception gives only the nearest of each kind and a count within vision (Manhattan). Wording agreed: `<kind> within N cell(s): n` for the radii herd_odds and contagious count at (Chebyshev; group_odds left out so the herd text is unchanged), and `<own kind> in sight ready to breed: n` under needs_mate. micro and herd text unchanged. The rules brain still ignores both. Closed by #42.",
-  "order": 55,
-  "status": "done",
-  "title": "Perception for the baseline laws: neighbours within the law radius, partners ready to breed",
+  "title": "run_world.py --seed for single runs on other seeds",
   "type": "code"
  }
 ]
