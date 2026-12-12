@@ -16,7 +16,15 @@ SETUPS = setups()
 
 
 def test_launch_setups_exist() -> None:
-    assert {"micro-rules", "micro-random", "herd-rules", "herd-random", "micro-jev"} <= set(SETUPS)
+    assert {
+        "micro-rules",
+        "micro-random",
+        "herd-rules",
+        "herd-random",
+        "baseline-rules",
+        "baseline-random",
+        "micro-jev",
+    } <= set(SETUPS)
 
 
 @pytest.mark.parametrize("name", sorted(SETUPS))
