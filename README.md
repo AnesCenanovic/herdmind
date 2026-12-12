@@ -51,6 +51,7 @@ uv run python scripts/run_world.py configs/micro.yaml --batch try-first-look --w
 uv run python scripts/sweep.py configs/micro.yaml --batch eval-micro --why "baseline" --seeds 5
 uv run python scripts/render_run.py runs/<batch>/<run>         # replay.html for a run
 uv run python scripts/live_view.py configs/micro.yaml           # watch a world live, hover for probabilities
+uv run python scripts/system_metrics.py runs/<batch>           # latency, cache hits, $/1k decisions per brain
 uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir runs/<batch>
 uv run python scripts/jev_smoke.py                             # check Jev access
 ```

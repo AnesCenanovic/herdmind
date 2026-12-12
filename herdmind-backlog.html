@@ -574,7 +574,7 @@ input.who{width:110px}
   ],
   "id": "39",
   "label": "39",
-  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs. #31: runs land in dated batches with batch.json + summary.md (docs/runs.md), and meta.json records Jev requests, cache hits and cost per run.",
+  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs. #31: runs land in dated batches with batch.json + summary.md (docs/runs.md), and meta.json records Jev requests, cache hits and cost per run. #43: system metrics per brain (latency p50/p95 over uncached decisions, cache hit rate, $/1k decisions, run throughput) in eval/system_metrics.py + scripts/system_metrics.py. Remaining: multi-brain runs.",
   "order": 39,
   "status": "open",
   "title": "Multi-seed experiment runner + system metrics (throughput, p50/p95 latency, $/1k decisions, cache hits)",
