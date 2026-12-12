@@ -165,3 +165,11 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4 (try batch), 500 steps ·
   wolves went extinct in 17 of 20 seeds: all 5 in three setups, 2 of 5 in micro~flat50 random (3 seeds keep 2-5 wolves at 500); sheep never extinct. wolf end: micro rules 0.0, micro random 2.2±2.3, herd rules 0.0, herd random 0.0; sheep end 125.0±3.9 / 123.6±4.2 / 126.4±2.2 / 119.6±10.7; sheep eaten 42.2±33.2 / 109.8±66.9 / 18.2±12.4 / 25.6±13.7; wolf extinction step (rules) micro 110-373 (mean 173.6), herd 50-207 (mean 118.2) ·
   `runs/20261204-try-kill50/` on @AnesCenanovic · does grouping pay in herd at a 50% base kill chance, are both worlds viable (no: wolves die out)
+- 2026-12-06 · user session (via runner) · baseline, Jev both species · patch 1.0.3, overrides none, dirty False · FAILED at step 205/500 (meta status failed) ·
+  jev typesafe/jev-1.13/default@b368ea47, both species · seed 0, 500 steps planned (1-seed try) ·
+  OpenRouter returned HTTP 403 "Key limit exceeded (daily limit), $1.00 of $1.00 used, resets 2026-12-07T00:00Z" after 26279 decisions (26259 requests, 16 cached), $1.003, 690 s wall; no end-of-run numbers, partial ledger/decisions only · jev 26259 req, $1.00 ·
+  `runs/20261206-try-baseline-jev/` on @AnesCenanovic · first look at Jev on the baseline world, 1 seed before deciding on 5; stopped by the per-key $1/day cap, not retried
+- 2026-12-06 · user session (via runner) · baseline, Jev both species · patch 1.0.3, overrides none, dirty False (code from branch run-world-seed a9fbe36, which adds run_world.py --seed) ·
+  jev typesafe/jev-1.13/default@b368ea47, both species · seed 1 (1-seed try: a lead, not a finding), 500 steps, complete ·
+  jev: sheep end 108 (min 58, peak 137), wolf end 27 (min 23, peak 49), extinct 0/1 both, sheep births 1163, wolf births 261, sheep eaten 894, starved 122, disease 39, wolf starved 224, disease 10; 893 kills, 70% in packs; 1019.6 s wall (17 min incl. startup) · jev 63786 req (63999 decisions, 196 cached), $2.44 ·
+  `runs/20261206-try-baseline-jev/baseline_jev_500st_s1` on @AnesCenanovic · retry of seed 0 after the key limit stopped it at step 205; the $1/day cap did not block this run
