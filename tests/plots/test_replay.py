@@ -23,6 +23,7 @@ def test_replay_has_every_step_with_its_events(tmp_path: Path) -> None:
     assert [len(s["animals"]) for s in data["steps"]] == [3, 2]
     most = max(int(v) for s in data["steps"] for row in s["grass"] for v in row)
     assert data["max_bites"] == max(1, most)
+    assert data["total_steps"] == 1
     assert data["steps"][0]["animals"][-1] == [100, 1, 0, 0, 5]  # wolf code 1
     assert data["steps"][0]["events"] == []
     assert data["steps"][1]["events"] == [event]
@@ -37,7 +38,7 @@ def test_write_replay_escapes_script_close(tmp_path: Path) -> None:
     html = write_replay(run_dir).read_text(encoding="utf-8")
 
     assert html.count("</script>") == 1
-    assert "__DATA__" not in html
+    assert "__DATA__" not in html and "_COLOR__" not in html
 
 
 def _decision(step: int, agent_id: int, options: list[str], probs: list[float], chosen: str):
