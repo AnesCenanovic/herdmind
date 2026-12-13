@@ -56,6 +56,11 @@ uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir ru
 uv run python scripts/jev_smoke.py                             # check Jev access
 ```
 
+`live_view.py` has a settings panel: move the sliders (number of wolves and sheep, energy,
+breeding, grass, seed, ...) and press *Restart with these settings*. The changes stay in
+memory, so no world YAML changes, and a live view is a demo, never a result. Which
+sliders it offers, and their ranges, is in `configs/demo/live.yaml`.
+
 World balance (traits, laws, counts) is decided only in a dedicated `/balance` Claude
 session; open issues are in `docs/balance/queue.yaml` and the history of the numbers is in
 `docs/patch-notes.md`. Notable runs are listed in

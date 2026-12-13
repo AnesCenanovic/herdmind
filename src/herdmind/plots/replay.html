@@ -4,9 +4,9 @@
 <title>herdmind</title>
 <style>
 :root{--bg:#fafaf7;--fg:#222;--muted:#777;--grass:#cfe3b4;--bare:#efeadf;
---sheep:#ffffff;--sheep-edge:#555;--wolf:__WOLF_COLOR__;--line:#ddd;--bar:#8a8a80;--pick:#2b6cb0}
+--sheep-edge:#555;--wolf:__WOLF_COLOR__;--line:#ddd;--bar:#8a8a80;--pick:#2b6cb0}
 @media (prefers-color-scheme:dark){:root{--bg:#18181a;--fg:#e8e8e8;--muted:#999;
---grass:#2f4a2a;--bare:#2a2824;--sheep:#f0f0f0;--sheep-edge:#f0f0f0;--wolf:#e0604f;--line:#333;
+--grass:#2f4a2a;--bare:#2a2824;--sheep-edge:#f0f0f0;--wolf:#e0604f;--line:#333;
 --bar:#6d6d66;--pick:#63a4e8}}
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:var(--bg);color:var(--fg);
@@ -27,22 +27,30 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 td{padding:1px 4px;white-space:nowrap}td.bar{width:45%}
 .b{height:10px;background:var(--bar);border-radius:2px}.pick .b{background:var(--pick)}
 .pick td{font-weight:600}td.p{text-align:right}
+#settings{flex-basis:100%;border-top:1px solid var(--line);padding-top:4px}
+#groups{display:flex;flex-wrap:wrap;gap:8px 24px}
+fieldset{flex:1;min-width:270px;border:0;padding:0;margin:0}legend{font-weight:600;padding:0}
+.set{display:grid;grid-template-columns:9.5em 1fr 3.5em;gap:8px;align-items:center}
+.set input{width:100%;min-width:0}.set output{text-align:right;font-variant-numeric:tabular-nums}
+.set.changed{color:var(--pick);font-weight:600}
+#error{color:var(--wolf)}
 </style></head><body>
 <div class="wrap">
-<canvas id="board" width="560" height="560" aria-label="World"></canvas>
+<canvas id="board" aria-label="World"></canvas>
 <div class="side">
 <h1 id="title"></h1>
+<div id="changes" class="muted"></div>
 <div class="controls">
 <button id="play" aria-label="Play or pause">Play</button>
 <button id="prev" aria-label="Previous step">&lt;</button>
 <button id="next" aria-label="Next step">&gt;</button>
 <input id="slider" type="range" min="0" value="0" aria-label="Step">
 </div>
-<div><b>Step <span id="step"></span></b> &middot; sheep <span id="ns"></span>
-&middot; <span class="k-wolf">wolves <span id="nw"></span></span>
+<div><b>Step <span id="step"></span></b> &middot; &#x1F411; sheep <span id="ns"></span>
+&middot; <span class="k-wolf">&#x1F43A; wolves <span id="nw"></span></span>
 <span id="status" class="muted"></span></div>
 <canvas id="spark" width="400" height="90" aria-label="Population over time"></canvas>
-<div class="muted">white = sheep, red = wolf, green = grass. Hover an animal for its next
+<div class="muted">Green = grass; in the chart the coloured line is wolves, the grey one sheep. Hover an animal for its next
 decision; click to keep it. Keys: space, arrows.</div>
 <h2>Animal</h2>
 <div id="who" class="muted">none</div>
@@ -50,7 +58,15 @@ decision; click to keep it. Keys: space, arrows.</div>
 <div id="probnote" class="muted"></div>
 <h2>Events this step</h2>
 <ul id="events"></ul>
-</div></div>
+</div>
+<form id="settings" hidden>
+<h2>Settings</h2>
+<div id="groups"></div>
+<div class="controls"><button type="submit">Restart with these settings</button>
+<button type="button" id="defaults">Back to defaults</button>
+<span id="error" role="alert"></span></div>
+</form>
+</div>
 <script>
 const D = __DATA__;
 const S = D.steps, L = D.labels, H = S[0].grass.length, W = S[0].grass[0].length;
@@ -60,6 +76,9 @@ const slider = document.getElementById('slider');
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const $ = id => document.getElementById(id);
 const NAME = ['sheep', 'wolf'];
+const ICON = ['\u{1F411}', '\u{1F43A}'];  // emoji, so the page stays one offline file
+const BOARD_PX = 560;
+board.width = board.height = BOARD_PX * Math.max(1, devicePixelRatio);  // sharp icons
 let i = 0, timer = null, hover = null, pinned = null, busy = false, done = !D.live;
 const counts = [];
 const tally = s => [0, 1].map(k => s.animals.filter(a => a[1] === k).length);
@@ -72,12 +91,12 @@ function drawBoard() {
     ctx.fillStyle = s.grass[y][x] === '#' ? css('--grass') : css('--bare');
     ctx.fillRect(x * c, y * c, c, c);
   }
-  for (const [id, k, x, y] of s.animals) {
-    ctx.beginPath();
-    ctx.arc((x + .5) * c, (y + .5) * c, c * (k ? .4 : .3), 0, 7);
-    ctx.fillStyle = k ? css('--wolf') : css('--sheep');
-    ctx.fill();
-    if (!k) { ctx.strokeStyle = css('--sheep-edge'); ctx.lineWidth = 1; ctx.stroke(); }
+  ctx.font = `${c * .8}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = css('--fg');  // opaque: emoji take their alpha from it
+  // Sheep first, so a wolf sharing a cell is the one on top.
+  for (const [id, k, x, y] of [...s.animals].sort((p, q) => p[1] - q[1])) {
+    ctx.fillText(ICON[k], (x + .5) * c, (y + .55) * c);
     if (id === (pinned ?? hover)) {
       ctx.strokeStyle = css('--pick'); ctx.lineWidth = 2;
       ctx.strokeRect(x * c + 1, y * c + 1, c - 2, c - 2);
@@ -106,7 +125,7 @@ function drawAnimal() {
   table.innerHTML = ''; $('probnote').textContent = '';
   const a = s.animals.find(a => a[0] === id);
   if (!a) { $('who').textContent = id === null ? 'none' : `${id} is gone`; return; }
-  $('who').textContent = `${NAME[a[1]]} ${a[0]} at (${a[2]}, ${a[3]}), energy ${a[4]}`
+  $('who').textContent = `${ICON[a[1]]} ${NAME[a[1]]} ${a[0]} at (${a[2]}, ${a[3]}), energy ${a[4]}`
     + (pinned !== null ? ' (pinned)' : '');
   const d = s.decisions.find(d => d[0] === id);
   if (!d) {
@@ -142,6 +161,7 @@ function show(n) {
       ? `${e.species} ${e.agent_id} born` + (e.other_id >= 0 ? ` (parent ${e.other_id})` : '')
       : `${e.species} ${e.agent_id} ${e.cause}`
         + (e.cause === 'eaten' ? ` by wolf ${e.other_id}` : '');
+    li.prepend(ICON[NAME.indexOf(e.species)] + ' ');
     if (e.species === 'wolf') li.className = 'k-wolf';
     ul.appendChild(li);
   }
@@ -177,7 +197,47 @@ $('play').onclick = toggle;
 $('prev').onclick = () => show(i - 1);
 $('next').onclick = next;
 slider.oninput = () => show(+slider.value);
+function buildSettings() {
+  // Live view only: a replay is a finished run, so there is nothing to restart.
+  const form = $('settings'), rows = [];
+  const changed = D.controls.filter(c => c.value !== c.default);
+  if (changed.length) $('changes').textContent = 'changed settings: ' + changed
+    .map(c => `${c.group} ${c.label} ${c.default} → ${c.value}`).join(', ');
+  for (const c of D.controls) {
+    let set = [...$('groups').children].find(f => f.dataset.group === c.group);
+    if (!set) {
+      set = document.createElement('fieldset'); set.dataset.group = c.group;
+      const legend = document.createElement('legend'); legend.textContent = c.group;
+      set.appendChild(legend); $('groups').appendChild(set);
+    }
+    const row = document.createElement('label'), name = document.createElement('span');
+    const input = document.createElement('input'), out = document.createElement('output');
+    row.className = 'set'; name.textContent = c.label;
+    Object.assign(input, {type: 'range', min: c.min, max: c.max, step: c.step, name: c.key});
+    // A world's own number may lie between two slider stops; keep it exact until moved.
+    const put = v => { input.value = v; c.now = v; draw(); };
+    const draw = () => {
+      out.textContent = c.now; row.classList.toggle('changed', c.now !== c.default);
+    };
+    input.oninput = () => { c.now = +input.value; draw(); };
+    put(c.value); rows.push(() => put(c.default));
+    row.append(name, input, out); set.appendChild(row);
+  }
+  $('defaults').onclick = () => rows.forEach(reset => reset());
+  form.onsubmit = async e => {
+    e.preventDefault(); stop(); $('error').textContent = '';
+    try {
+      const r = await fetch('restart', {method: 'POST',
+        body: JSON.stringify(Object.fromEntries(D.controls.map(c => [c.key, c.now])))});
+      const {error} = await r.json();
+      if (error) $('error').textContent = error; else location.reload();
+    } catch (err) { $('error').textContent = 'server gone'; }
+  };
+  form.hidden = false;
+}
+if (D.controls?.length) buildSettings();
 document.addEventListener('keydown', e => {
+  if (e.target.closest?.('#settings')) return;  // the keys belong to the sliders there
   if (e.key === ' ') { e.preventDefault(); toggle(); }
   if (e.key === 'ArrowLeft') show(i - 1);
   if (e.key === 'ArrowRight') next();
