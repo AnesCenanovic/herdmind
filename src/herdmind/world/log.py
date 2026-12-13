@@ -77,7 +77,7 @@ class DecisionRecord:
 @dataclass(frozen=True)
 class EventRecord:
     step: int
-    kind: str  # "birth" | "death"
+    kind: str  # "birth" | "death" | "arrival" (added by a scenario)
     agent_id: int
     species: str
     cause: str = ""  # death: "starved" | "eaten" | "disease"

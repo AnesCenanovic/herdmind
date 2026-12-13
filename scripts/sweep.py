@@ -3,7 +3,8 @@
 ``uv run python scripts/sweep.py configs/micro.yaml --batch balance-wolf-starve --why "..."``
 
 Options: ``--seeds 5 --steps 300 --variant my-fix.yaml [--label wolf-fix] --replay --local
---brains sheep=jev wolf=jev --runs-dir runs``. Runs on the current balance patch unless
+--brains sheep=jev wolf=jev --scenario drought --runs-dir runs``.
+``--scenario`` schedules the events of ``configs/scenarios/<name>.yaml``. Runs on the current balance patch unless
 told otherwise: a variant is an overrides mapping (same shape as the world YAML) named by
 ``--label`` or its file name, and ``--local`` adds your personal
 ``configs/local/overrides.yaml`` entry underneath it. The report is also appended to the
@@ -22,6 +23,7 @@ from herdmind.common.config import load_config
 from herdmind.common.run import append_summary, cli_command, open_batch
 from herdmind.plots.replay import write_replay
 from herdmind.world.patch import chosen_overrides, variant_name
+from herdmind.world.scenario import load_scenario
 from herdmind.world.spec import WorldSpec, with_brains
 from herdmind.world.sweep import MIN_SEEDS, run_sweep, sweep_report
 
@@ -38,6 +40,7 @@ def main() -> None:
     p.add_argument("--label", help="variant name (default: the variant file's name)")
     p.add_argument("--replay", action="store_true", help="render replay.html for the first seed")
     p.add_argument("--local", action="store_true", help="apply configs/local/overrides.yaml")
+    p.add_argument("--scenario", help="events from configs/scenarios/<name>.yaml, e.g. drought")
     p.add_argument("--brains", nargs="+", default=[], metavar="SPECIES=BRAIN[:PROFILE]")
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO)
@@ -49,9 +52,10 @@ def main() -> None:
     steps = spec.steps if args.steps is None else args.steps
     spec = with_brains(replace(spec, steps=steps), args.brains)
     name = variant_name(args.label, args.variant, overrides)  # checked before any folder exists
+    scenario = load_scenario(args.scenario) if args.scenario else None
     command = cli_command()
     batch = open_batch(args.runs_dir, args.batch, args.why, command)
-    runs = run_sweep(spec, range(args.seeds), batch, overrides, name)
+    runs = run_sweep(spec, range(args.seeds), batch, overrides, name, scenario)
     if args.replay:
         write_replay(runs[0])
     report = sweep_report(runs)

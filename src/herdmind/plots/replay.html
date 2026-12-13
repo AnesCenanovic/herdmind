@@ -140,6 +140,7 @@ function show(n) {
     const li = document.createElement('li');
     li.textContent = e.kind === 'birth'
       ? `${e.species} ${e.agent_id} born` + (e.other_id >= 0 ? ` (parent ${e.other_id})` : '')
+      : e.kind === 'arrival' ? `${e.species} ${e.agent_id} arrived`
       : `${e.species} ${e.agent_id} ${e.cause}`
         + (e.cause === 'eaten' ? ` by wolf ${e.other_id}` : '');
     if (e.species === 'wolf') li.className = 'k-wolf';

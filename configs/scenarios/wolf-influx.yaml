@@ -1,0 +1,8 @@
+# Scenario (schema: Scenario in world/scenario.py). First-guess numbers, not tuned.
+name: wolf-influx
+about: Twelve new wolves arrive at step 150.
+climate: []
+arrivals:
+  - step: 150
+    species: wolf
+    count: 12

@@ -25,18 +25,31 @@ from herdmind.world.laws import make_laws
 from herdmind.world.ledger import BoardState, snapshot
 from herdmind.world.log import DecisionRecord, EventRecord, LogSink
 from herdmind.world.perception import animals_near, perceive
+from herdmind.world.scenario import ClimateEvent, Scenario
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
 
 class WorldModel(mesa.Model):
-    """One world. With a log, every step's board goes to the ledger (``world/ledger.py``)."""
+    """One world. With a log, every step's board goes to the ledger (``world/ledger.py``).
+
+    A ``scenario`` schedules events during the run; until its first one, the run is
+    identical to the same seeds without it.
+    """
 
     def __init__(
-        self, spec: WorldSpec, brains: Mapping[str, Brain], log: LogSink | None = None
+        self,
+        spec: WorldSpec,
+        brains: Mapping[str, Brain],
+        log: LogSink | None = None,
+        scenario: Scenario | None = None,
     ) -> None:
+        if scenario:
+            scenario.check_fits(spec)
         self.rng = make_rng(spec.seed)
         super().__init__(rng=self.rng)
         self.spec, self.brains, self.log = spec, brains, log
+        self.event_plan = scenario  # not `self.scenario`: Mesa uses that name
+        self.climate: ClimateEvent | None = None  # the spell this step falls in
         self.laws = make_laws(spec.laws)
         self.actions = {
             s: actions_for(s, spec.species.of(s).speed, eat_option=not spec.laws.eat_on_arrival)
@@ -68,6 +81,7 @@ class WorldModel(mesa.Model):
 
     def step(self) -> None:
         self.step_no += 1
+        self._start_events()
         acting = self.animals()
         questions = [
             encode(
@@ -108,6 +122,23 @@ class WorldModel(mesa.Model):
         if self.log:
             self.log.flush()
 
+    def _start_events(self) -> None:
+        """What the scenario does to this step, before anyone looks around."""
+        if self.event_plan is None:
+            return
+        self.climate = self.event_plan.climate_at(self.step_no)
+        for e in self.event_plan.arrivals:
+            if e.step == self.step_no:
+                self.add_animals(e.species, e.count)
+
+    def add_animals(self, species: str, count: int) -> None:
+        """Put ``count`` new animals on random cells (occupied or not) with their start energy."""
+        g = self.spec.grid
+        for _ in range(count):
+            x, y = int(self.rng.integers(g.width)), int(self.rng.integers(g.height))
+            # Not a "birth": birth counts are about breeding.
+            self._event("arrival", Animal(self, species, x, y, self.traits(species).start_energy))
+
     def _decide(self, acting: Sequence[Animal], questions: Sequence[Question]) -> list[Decision]:
         """One batch call per distinct brain; a brain shared by both species is called once."""
         out: list[Decision | None] = [None] * len(questions)
@@ -133,6 +164,8 @@ class WorldModel(mesa.Model):
 
     def _regrow(self) -> None:
         """Every cell short of bites grows one back per ``grass_regrow_steps``."""
+        if self.climate and not self.climate.grass_grows(self.step_no):
+            return  # a drought skips ticks, so every timer runs slower by the same factor
         g = self.spec.grid
         growing = self.regrow > 0
         self.regrow[growing] -= 1
@@ -163,8 +196,9 @@ class WorldModel(mesa.Model):
         Deciding first and applying after means a death or birth earlier in the
         list cannot change what a later animal's laws see.
         """
+        extra = self.climate.extra_metabolism if self.climate else 0
         for a in self.animals():
-            a.energy -= self.laws["metabolism"].apply(self, a)
+            a.energy -= self.laws["metabolism"].apply(self, a) + extra
             if a.energy <= 0:
                 self._kill(a, "starved")
         survivors = self.animals()

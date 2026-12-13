@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Mapping
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ from herdmind.world.describe import describe_world
 from herdmind.world.log import BRIEFINGS_FILE, RunLog, export_decisions
 from herdmind.world.model import WorldModel
 from herdmind.world.patch import apply_overrides, patch_record
+from herdmind.world.scenario import Scenario
 from herdmind.world.spec import WorldSpec
 
 logger = logging.getLogger(__name__)
@@ -24,19 +26,28 @@ def run_experiment(
     batch_dir: str | Path,
     overrides: Mapping[str, Any] | None = None,
     variant: str = "",
+    scenario: Scenario | None = None,
 ) -> Path:
     """Run ``spec`` with ``overrides`` merged last into ``batch_dir`` and return its folder.
 
     The folder is named by ``common.run.run_name``. The overrides are recorded in
     meta.json next to the patch version, so the run says whether it used the shared
-    numbers, and ``variant`` puts that in the folder name too.
+    numbers, and ``variant`` puts that in the folder name too. A ``scenario`` is the
+    run's variant, under its own name, and is recorded in full in meta.json.
 
     Raises:
-        ValueError: If there are overrides but no ``variant`` name to show them by.
+        ValueError: If there are overrides but no ``variant`` name to show them by, if a
+            scenario is combined with either, or if the run ends before one of its events.
     """
     overrides = overrides or {}
     if overrides and not variant:
         raise ValueError("a run with overrides needs a variant name, or it reads as current-patch")
+    if scenario:
+        # One name in the folder must say one thing: which numbers, or which events.
+        if overrides or variant:
+            raise ValueError("a scenario runs on the current patch, without overrides or a variant")
+        scenario.check_fits(spec)  # before any folder exists
+        variant = scenario.name
     spec = apply_overrides(spec, overrides)
     choices = spec.brain_choices()
     brains = make_brains(choices)
@@ -49,13 +60,15 @@ def run_experiment(
         "world_seed": spec.world_seed,
         "brains": {s: brain_record(b) for s, b in brains.items()},
         "patch": patch_record(overrides),
+        "scenario": asdict(scenario) if scenario else None,
     }
     run_dir = start_run(spec, batch_dir, name, meta)
-    (run_dir / "world.txt").write_text(describe_world(spec) + "\n", encoding="utf-8")
+    about = "\n".join([describe_world(spec), *(scenario.describe() if scenario else [])])
+    (run_dir / "world.txt").write_text(about + "\n", encoding="utf-8")
     world = None
     try:
         with RunLog(run_dir) as log:
-            world = WorldModel(spec, brains, log)
+            world = WorldModel(spec, brains, log, scenario)
             (run_dir / BRIEFINGS_FILE).write_text(
                 json.dumps(world.briefings, indent=2), encoding="utf-8"
             )
