@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>herdmind</title>
 <style>
-:root{--bg:#fafaf7;--fg:#222;--muted:#777;--grass:#cfe3b4;--bare:#efeadf;
+:root{--bg:#fafaf7;--fg:#222;--muted:#777;--grass:#a5cf86;--bare:#efeadf;
 --sheep-edge:#555;--wolf:__WOLF_COLOR__;--line:#ddd;--bar:#8a8a80;--pick:#2b6cb0}
 @media (prefers-color-scheme:dark){:root{--bg:#18181a;--fg:#e8e8e8;--muted:#999;
---grass:#2f4a2a;--bare:#2a2824;--sheep-edge:#f0f0f0;--wolf:#e0604f;--line:#333;
+--grass:#3f6f37;--bare:#2a2824;--sheep-edge:#f0f0f0;--wolf:#e0604f;--line:#333;
 --bar:#6d6d66;--pick:#63a4e8}}
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:var(--bg);color:var(--fg);
@@ -50,7 +50,7 @@ fieldset{flex:1;min-width:270px;border:0;padding:0;margin:0}legend{font-weight:6
 &middot; <span class="k-wolf">&#x1F43A; wolves <span id="nw"></span></span>
 <span id="status" class="muted"></span></div>
 <canvas id="spark" width="400" height="90" aria-label="Population over time"></canvas>
-<div class="muted">Green = grass; in the chart the coloured line is wolves, the grey one sheep. Hover an animal for its next
+<div class="muted">Green = grass, stronger = more left; in the chart the coloured line is wolves, the grey one sheep. Hover an animal for its next
 decision; click to keep it. Keys: space, arrows.</div>
 <h2>Animal</h2>
 <div id="who" class="muted">none</div>
@@ -77,7 +77,8 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const $ = id => document.getElementById(id);
 const NAME = ['sheep', 'wolf'];
 const ICON = ['\u{1F411}', '\u{1F43A}'];  // emoji, so the page stays one offline file
-const BOARD_PX = 560;
+const BOARD_PX = 560, FAINTEST = .35;
+const FULL = D.max_bites;  // bites on a full cell
 board.width = board.height = BOARD_PX * Math.max(1, devicePixelRatio);  // sharp icons
 let i = 0, timer = null, hover = null, pinned = null, busy = false, done = !D.live;
 const counts = [];
@@ -86,10 +87,15 @@ S.forEach(s => counts.push(tally(s)));
 $('title').textContent = (D.live ? 'live: ' : '') + D.run;
 
 function drawBoard() {
-  const c = board.width / W, s = S[i];
+  const c = board.width / W, s = S[i], grass = css('--grass'), bare = css('--bare');
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    ctx.fillStyle = s.grass[y][x] === '#' ? css('--grass') : css('--bare');
-    ctx.fillRect(x * c, y * c, c, c);
+    const bites = +s.grass[y][x];
+    ctx.fillStyle = bare; ctx.fillRect(x * c, y * c, c, c);
+    if (bites) {  // the last bite still shows clearly against bare ground
+      ctx.globalAlpha = FAINTEST + (1 - FAINTEST) * (bites - 1) / Math.max(1, FULL - 1);
+      ctx.fillStyle = grass; ctx.fillRect(x * c, y * c, c, c);
+      ctx.globalAlpha = 1;
+    }
   }
   ctx.font = `${c * .8}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

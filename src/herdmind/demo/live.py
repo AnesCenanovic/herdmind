@@ -35,7 +35,7 @@ from pathlib import Path
 
 from herdmind.brains.base import Brain
 from herdmind.common.config import CONFIGS_DIR, load_config
-from herdmind.plots.replay import Labels, frame, page
+from herdmind.plots.replay import Labels, frame, page, shown_max
 from herdmind.world.ledger import BoardState
 from herdmind.world.log import DecisionRecord, EventRecord
 from herdmind.world.model import WorldModel
@@ -207,6 +207,7 @@ class LiveWorld:
                 "labels": self.labels.names,
                 "steps": self.frames,
                 "live": True,
+                "max_bites": shown_max(self.spec.grid.max_bites),
                 "controls": [self._control(c) for c in self.controls],
             }
         )
