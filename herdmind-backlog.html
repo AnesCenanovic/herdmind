@@ -529,7 +529,7 @@ input.who{width:110px}
   ],
   "id": "36",
   "label": "36",
-  "note": "Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). #32: perception adds 'sheep in sight: N' / 'wolves in sight: N' for both species, and 'grass here: k of n' when grid.max_bites > 1; no 'eat' option when laws.eat_on_arrival. Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions. Perception tie-break: equally near sightings picked with the run's RNG, not scan order (docs/research/perception-tiebreak.md; item 57).",
+  "note": "Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). #32: perception adds 'sheep in sight: N' / 'wolves in sight: N' for both species, and 'grass here: k of n' when grid.max_bites > 1; no 'eat' option when laws.eat_on_arrival. Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions. Perception tie-break: equally near sightings picked with the run's RNG, not scan order (docs/research/perception-tiebreak.md; item 63).",
   "order": 36,
   "status": "open",
   "title": "State → question encoding: perceptions only, 5–14 runtime options (4 × speed moves + stay, + eat for sheep), shuffle and map back",
@@ -800,6 +800,21 @@ input.who{width:110px}
   "assignee": "",
   "bundle": "",
   "deps": [
+   "36",
+   "53"
+  ],
+  "id": "55",
+  "label": "55",
+  "note": "The baseline laws turn on facts an animal cannot perceive: herd_odds and contagious count others of a kind within 1 cell (Chebyshev), needs_mate needs a partner in sight that is itself ready to breed. Perception gives only the nearest of each kind and a count within vision (Manhattan). Wording agreed: `<kind> within N cell(s): n` for the radii herd_odds and contagious count at (Chebyshev; group_odds left out so the herd text is unchanged), and `<own kind> in sight ready to breed: n` under needs_mate. micro and herd text unchanged. The rules brain still ignores both. Closed by #42.",
+  "order": 55,
+  "status": "done",
+  "title": "Perception for the baseline laws: neighbours within the law radius, partners ready to breed",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
    "17"
   ],
   "id": "56",
@@ -814,12 +829,70 @@ input.who{width:110px}
   "assignee": "",
   "bundle": "",
   "deps": [
-   "36"
+   "31",
+   "53"
   ],
   "id": "57",
   "label": "57",
-  "note": "Found in jev-baseline-v1: sheep top choice north 48%, because tied nearest grass was always reported north (scan order). Fix: reservoir pick with the run's RNG; reported grass directions on baseline 53/24/14/9% -> 27/23/23/27% (N/W/E/S). Golden test re-pinned. Closed by #50.",
+  "note": "Closed by #42: baseline-rules and baseline-random (5 seeds, 500 steps); baseline-rules: neither species extinct in 5/5 seeds. Was item 54 in #42; renumbered because #41 reused 54.",
   "order": 57,
+  "status": "done",
+  "title": "Catalogue setups for the baseline world (baseline-rules, baseline-random)",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "13"
+  ],
+  "id": "60",
+  "label": "60",
+  "note": "probs_from renormalises because Jev appears to round to two decimals; that was never checked on a raw response. Read the sums and decimals from an existing Jev cache (data/cache/jev, free) or one smoke call, then replace the TODO and confirm sum_tolerance in configs/brains/jev/default.yaml. Blocked on this machine: no API key and no cache.",
+  "order": 60,
+  "status": "open",
+  "title": "Check Jev's raw probability sums on real responses (the TODO(verify) in `brains/jev.py`)",
+  "type": "research"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "41",
+   "56"
+  ],
+  "id": "61",
+  "label": "61",
+  "note": "Run scripts/position_bias.py on the two Jev baseline runs (free, from their logs; the runs are on Anes's machine). Also check direction: sheep have 'move north' as top choice in 48% of the jev-baseline-v1 train rows (#45), which position_excess does not measure. Decide before item 44, because the student would learn either bias. Closed by #50: Jev position excess on jev-baseline-v1 (32,486 rows) is small (first slot sheep +0.001, wolf +0.018; last slot sheep +0.012), top choice spread 19-21% over slots. The north skew was not Jev: tied nearest grass was always reported north (item 63, docs/research/perception-tiebreak.md).",
+  "order": 61,
+  "status": "done",
+  "title": "Jev option-position and direction bias, before the fine-tune",
+  "type": "research"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "35"
+  ],
+  "id": "62",
+  "label": "62",
+  "note": "In #49 events are not announced: the briefing keeps the normal regrowth time and energy burn, so it is wrong while an event lasts. Not announcing tests a shift in states under a known prompt; announcing tests reading a new rule, and changes the briefing mid-run (shared contract, logs, dataset). Only brains that read the briefing are affected (Jev, Decider). Decide before paid Jev drought runs (items 41 and 45).",
+  "order": 62,
+  "status": "open",
+  "title": "Decide whether animals are told about scenario events (drought, ice age)",
+  "type": "research"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "36"
+  ],
+  "id": "63",
+  "label": "63",
+  "note": "Found in jev-baseline-v1: sheep top choice north 48%, because tied nearest grass was always reported north (scan order). Fix: reservoir pick with the run's RNG; reported grass directions on baseline 53/24/14/9% -> 27/23/23/27% (N/W/E/S). Golden test re-pinned. Closed by #50.",
+  "order": 63,
   "status": "done",
   "title": "Perception tie-break: equally near sightings picked at random, not by scan order",
   "type": "code"
