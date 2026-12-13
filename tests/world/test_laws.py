@@ -68,7 +68,9 @@ def test_existing_worlds_unchanged_by_new_laws():
     Re-pinned once for a perception change, not a law change: animals now see others on
     their own cell ("wolf here") and rules-0.3.0 reacts to it. Re-pinned for patch 1.0.0,
     which changed micro's numbers and added herd (BAL-006, BAL-004). pack-hunters was retired
-    in 1.0.1 with the law code only it used; micro and herd kept their pins.
+    in 1.0.1 with the law code only it used; micro and herd kept their pins. Re-pinned for a
+    second perception change: equally near sightings are now picked with the run's RNG
+    instead of by scan order (docs/research/perception-tiebreak.md).
     """
     from pathlib import Path
 
@@ -77,8 +79,8 @@ def test_existing_worlds_unchanged_by_new_laws():
 
     configs = Path(__file__).parents[2] / "configs"
     golden = {
-        "micro": (104, 10, 1757, 348),
-        "herd": (112, 9, 2038, 360),
+        "micro": (102, 11, 2067, 332),
+        "herd": (116, 9, 2023, 318),
     }
     for world, expected in golden.items():
         spec = load_config(configs / f"{world}.yaml", WorldSpec)

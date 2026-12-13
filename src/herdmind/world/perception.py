@@ -81,18 +81,35 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
     An animal on the same cell is seen as ``here``: sharing a cell is what the
     predation laws turn on. Grass on the own cell is
     reported by ``grass_here`` instead, so it is not a sighting.
+
+    Equally near things of one kind are a tie, and the run's RNG picks among them with
+    equal chance. Keeping the first one found made the scan order a bias: grass was
+    scanned north first, so tied grass was always reported north, and Jev's sheep (which
+    follow the reported grass) drifted north (docs/research/perception-tiebreak.md).
     """
     g, r = world.spec.grid, world.traits(a.species).vision
     best: dict[str, Sighting] = {}
+    ties: dict[str, int] = {}  # how many equally near things of each kind were seen so far
     seen = dict.fromkeys(PLURAL, 0)  # both species always, so the text keeps one shape
 
     def consider(kind: str, x: int, y: int) -> None:
         dx, dy = wrap_delta(a.x, x, g.width), wrap_delta(a.y, y, g.height)
         dist = abs(dx) + abs(dy)
-        if dist <= r and kind in seen:
+        if dist > r:
+            return
+        if kind in seen:
             seen[kind] += 1
-        if dist <= r and (kind not in best or dist < best[kind].distance):
-            best[kind] = Sighting(kind, dist, direction(dx, dy) if dist else HERE)
+        if kind in best and dist > best[kind].distance:
+            return
+        if kind in best and dist == best[kind].distance:
+            ties[kind] += 1
+            # Reservoir sampling: the n-th tied thing replaces the pick with chance 1/n,
+            # so each of them is reported with equal chance whatever the scan order.
+            if world.rng.integers(ties[kind]):
+                return
+        else:
+            ties[kind] = 1
+        best[kind] = Sighting(kind, dist, direction(dx, dy) if dist else HERE)
 
     for o in world.animals():
         if o is not a:
