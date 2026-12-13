@@ -839,6 +839,49 @@ input.who{width:110px}
   "status": "done",
   "title": "Catalogue setups for the baseline world (baseline-rules, baseline-random)",
   "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "13"
+  ],
+  "id": "60",
+  "label": "60",
+  "note": "probs_from renormalises because Jev appears to round to two decimals; that was never checked on a raw response. Read the sums and decimals from an existing Jev cache (data/cache/jev, free) or one smoke call, then replace the TODO and confirm sum_tolerance in configs/brains/jev/default.yaml. Blocked on this machine: no API key and no cache.",
+  "order": 60,
+  "status": "open",
+  "title": "Check Jev's raw probability sums on real responses (the TODO(verify) in `brains/jev.py`)",
+  "type": "research"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "41",
+   "56"
+  ],
+  "id": "61",
+  "label": "61",
+  "note": "Run scripts/position_bias.py on the two Jev baseline runs (free, from their logs; the runs are on Anes's machine). Also check direction: sheep have 'move north' as top choice in 48% of the jev-baseline-v1 train rows (#45), which position_excess does not measure. Decide before item 44, because the student would learn either bias.",
+  "order": 61,
+  "status": "open",
+  "title": "Jev option-position and direction bias, before the fine-tune",
+  "type": "research"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "35"
+  ],
+  "id": "62",
+  "label": "62",
+  "note": "In #49 events are not announced: the briefing keeps the normal regrowth time and energy burn, so it is wrong while an event lasts. Not announcing tests a shift in states under a known prompt; announcing tests reading a new rule, and changes the briefing mid-run (shared contract, logs, dataset). Only brains that read the briefing are affected (Jev, Decider). Decide before paid Jev drought runs (items 41 and 45).",
+  "order": 62,
+  "status": "open",
+  "title": "Decide whether animals are told about scenario events (drought, ice age)",
+  "type": "research"
  }
 ]
 </script>
