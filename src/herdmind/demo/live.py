@@ -207,6 +207,7 @@ class LiveWorld:
                 "labels": self.labels.names,
                 "steps": self.frames,
                 "live": True,
+                "total_steps": self.spec.steps,
                 "max_bites": shown_max(self.spec.grid.max_bites),
                 "controls": [self._control(c) for c in self.controls],
             }

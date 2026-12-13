@@ -3,248 +3,480 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>herdmind</title>
 <style>
-:root{--bg:#fafaf7;--fg:#222;--muted:#777;--grass:#a5cf86;--bare:#efeadf;
---sheep-edge:#555;--wolf:__WOLF_COLOR__;--line:#ddd;--bar:#8a8a80;--pick:#2b6cb0}
-@media (prefers-color-scheme:dark){:root{--bg:#18181a;--fg:#e8e8e8;--muted:#999;
---grass:#3f6f37;--bare:#2a2824;--sheep-edge:#f0f0f0;--wolf:#e0604f;--line:#333;
---bar:#6d6d66;--pick:#63a4e8}}
+:root{color-scheme:light;
+--bg:#f5f6f2;--card:#fff;--fg:#1d211c;--muted:#626b5f;--line:#e0e4da;--soft:#eef1ea;
+--accent:#2e6b45;--on-accent:#fff;--error:#b3261e;
+--grass:#a5cf86;--bare:#efeadf;--ring:#1d211c;--ring-edge:#fff;
+--sheep:__SHEEP_COLOR__;--wolf:__WOLF_COLOR__;
+--gap:16px;--pad:16px;--radius:12px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+--bg:#121512;--card:#1b1f1b;--fg:#e9ece6;--muted:#9ca699;--line:#2e342d;--soft:#252a24;
+--accent:#6dbb88;--on-accent:#0e1a12;--error:#f2938c;
+--grass:#3f6f37;--bare:#2a2824;--ring:#fff;--ring-edge:#121512;
+--sheep:#3f8fd0;--wolf:#dd6a1f}}
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:var(--bg);color:var(--fg);
-font:14px/1.4 system-ui,sans-serif}
-.wrap{display:flex;flex-wrap:wrap;gap:16px;max-width:1000px;margin:auto}
-#board{width:min(560px,100%);aspect-ratio:1;border:1px solid var(--line);cursor:crosshair}
-.side{flex:1;min-width:260px}
-h1{font-size:16px;margin:0 0 8px}h2{font-size:14px;margin:12px 0 4px}.muted{color:var(--muted)}
-.controls{display:flex;gap:8px;align-items:center;margin:8px 0}
-button{font:inherit;padding:4px 10px;background:var(--bg);color:var(--fg);
-border:1px solid var(--line);border-radius:4px;cursor:pointer}
-input[type=range]{flex:1}
-#spark{width:100%;height:90px;border:1px solid var(--line)}
-ul{padding-left:18px;margin:4px 0;max-height:160px;overflow:auto}
-.k-wolf{color:var(--wolf)}
-#who{min-height:1.4em}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-td{padding:1px 4px;white-space:nowrap}td.bar{width:45%}
-.b{height:10px;background:var(--bar);border-radius:2px}.pick .b{background:var(--pick)}
-.pick td{font-weight:600}td.p{text-align:right}
-#settings{flex-basis:100%;border-top:1px solid var(--line);padding-top:4px}
-#groups{display:flex;flex-wrap:wrap;gap:8px 24px}
-fieldset{flex:1;min-width:270px;border:0;padding:0;margin:0}legend{font-weight:600;padding:0}
-.set{display:grid;grid-template-columns:9.5em 1fr 3.5em;gap:8px;align-items:center}
-.set input{width:100%;min-width:0}.set output{text-align:right;font-variant-numeric:tabular-nums}
-.set.changed{color:var(--pick);font-weight:600}
-#error{color:var(--wolf)}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+h2{font-size:13px;font-weight:600}
+.muted{color:var(--muted)}.small{font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+button,summary,.chart svg,#board{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{accent-color:var(--accent);width:100%;min-width:0;margin:0}
+
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+max-width:1180px;margin:auto;padding:var(--pad) var(--pad) 0}
+header h1{margin-right:auto}
+.brand{color:var(--accent);font-weight:700}
+.badge{padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--muted);font-size:12px}
+.badge.on{background:var(--accent);color:var(--on-accent)}
+#changes{flex-basis:100%}
+
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,1fr);gap:var(--gap);
+align-items:start;max-width:1180px;margin:auto;padding:var(--pad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+padding:var(--pad)}
+.side{display:grid;gap:var(--gap)}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;
+margin-bottom:8px}
+#board{display:block;margin:auto;width:min(100%,max(280px,calc(100vh - 260px)));border-radius:6px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;
+height:36px;padding:0 14px;border:1px solid var(--line);border-radius:8px;
+background:var(--card);color:var(--fg)}
+.btn:hover{background:var(--soft)}
+.btn svg{width:16px;height:16px;fill:currentColor;flex:none}
+.icon{width:36px;padding:0}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.primary:hover{background:var(--accent);filter:brightness(1.08)}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.transport .at{margin-left:auto}
+.speeds{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.speeds button{font:inherit;height:34px;padding:0 10px;border:0;background:none;color:var(--muted)}
+.speeds button[aria-pressed=true]{background:var(--soft);color:var(--fg);font-weight:600}
+.speeds button:focus-visible{outline-offset:-2px}
+#slider{flex-basis:100%}.transport+p{margin-top:8px}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.tile{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;
+padding:12px var(--pad)}
+.tile .face{font-size:30px;line-height:1;grid-row:span 2}
+.tile b{font-size:28px;line-height:1.1;font-weight:600}
+
+.key{display:inline-flex;align-items:center;gap:6px;margin-left:12px}
+.key::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--c)}
+.k0{--c:var(--sheep)}.k1{--c:var(--wolf)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:170px}
+.chart text{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.chart .grid{stroke:var(--line)}.chart .now{stroke:var(--muted)}
+.chart .series{fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round}
+.chart .dot{fill:var(--c);stroke:var(--card);stroke-width:2}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--card);white-space:nowrap;
+border:1px solid var(--line);border-radius:8px;padding:6px 10px;box-shadow:0 2px 10px #0003}
+#tip .key{display:flex;margin:0}#tip b{margin-left:auto;padding-left:10px}
+
+#chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;min-height:28px;align-items:center}
+.chip{padding:3px 10px;border-radius:99px;background:var(--soft)}
+details{margin-top:8px}summary{color:var(--muted)}
+#events{list-style:none;margin:6px 0 0;padding:0;max-height:170px;overflow:auto}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+td{padding:3px 8px 3px 0;white-space:nowrap}td:last-child{padding:0;text-align:right}
+td.bar{width:45%}
+.b{height:8px;min-width:1px;background:var(--muted);opacity:.55;border-radius:0 4px 4px 0}
+.pick td{font-weight:600}.pick .b{background:var(--accent);opacity:1}
+
+#settings{position:fixed;inset:0 0 0 auto;width:min(360px,100%);z-index:1;display:flex;
+flex-direction:column;background:var(--card);border-left:1px solid var(--line);
+box-shadow:-6px 0 24px #0002;transition:transform .2s,visibility .2s}
+#settings.closed{transform:translateX(100%);visibility:hidden;box-shadow:none}
+#settings .head{align-items:center;margin:0;padding:12px var(--pad);border-bottom:1px solid var(--line)}
+#settings h2{font-size:16px}
+#groups{flex:1;overflow:auto;padding:var(--pad)}
+fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:600;padding:0 0 6px}
+.set{display:grid;grid-template-columns:8.5em 1fr 3em;gap:10px;align-items:center;padding:3px 0}
+.set output{text-align:right;font-variant-numeric:tabular-nums}
+.set.changed{color:var(--accent);font-weight:600}
+.foot{display:grid;gap:8px;padding:var(--pad);border-top:1px solid var(--line)}
+#error{color:var(--error)}#error:empty{display:none}
+[hidden]{display:none!important}
+@media (max-width:720px){main{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){#settings{transition:none}}
 </style></head><body>
-<div class="wrap">
-<canvas id="board" aria-label="World"></canvas>
-<div class="side">
+<header>
+<span class="brand">herdmind</span>
 <h1 id="title"></h1>
-<div id="changes" class="muted"></div>
-<div class="controls">
-<button id="play" aria-label="Play or pause">Play</button>
-<button id="prev" aria-label="Previous step">&lt;</button>
-<button id="next" aria-label="Next step">&gt;</button>
+<span id="status" class="badge" role="status"></span>
+<button id="open" class="btn" aria-expanded="false" aria-controls="settings" hidden>
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h7v2H1zM12 3h3v2h-3zM9 1.5h2v5H9zM1 11h3v2H1zM8 11h7v2H8zM5 9.5h2v5H5z"/></svg>Settings</button>
+<div id="changes" class="small muted" hidden></div>
+</header>
+<main>
+<section class="card">
+<canvas id="board" role="img" aria-label="The world: grass, sheep and wolves"></canvas>
+<div class="transport">
+<button id="prev" class="btn icon" aria-label="Previous step" title="Previous step (left arrow)">
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+<button id="play" class="btn icon primary" aria-label="Play" title="Play or pause (space)">
+<svg viewBox="0 0 16 16" aria-hidden="true"><path id="playicon"/></svg></button>
+<button id="next" class="btn icon" aria-label="Next step" title="Next step (right arrow)">
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+<div id="speeds" class="speeds" role="group" aria-label="Speed"></div>
+<span class="at num">Step <b id="step"></b> <span id="total" class="muted"></span></span>
 <input id="slider" type="range" min="0" value="0" aria-label="Step">
 </div>
-<div><b>Step <span id="step"></span></b> &middot; &#x1F411; sheep <span id="ns"></span>
-&middot; <span class="k-wolf">&#x1F43A; wolves <span id="nw"></span></span>
-<span id="status" class="muted"></span></div>
-<canvas id="spark" width="400" height="90" aria-label="Population over time"></canvas>
-<div class="muted">Green = grass, stronger = more left; in the chart the coloured line is wolves, the grey one sheep. Hover an animal for its next
-decision; click to keep it. Keys: space, arrows.</div>
-<h2>Animal</h2>
-<div id="who" class="muted">none</div>
-<table id="probs"></table>
-<div id="probnote" class="muted"></div>
-<h2>Events this step</h2>
-<ul id="events"></ul>
+<p class="small muted">Stronger green: more grass left.</p>
+</section>
+<div class="side">
+<div class="tiles">
+<section class="card tile"><span class="face" aria-hidden="true">&#x1F411;</span>
+<b id="n0" class="num"></b><span class="small muted">sheep <span id="d0" class="num"></span></span></section>
+<section class="card tile"><span class="face" aria-hidden="true">&#x1F43A;</span>
+<b id="n1" class="num"></b><span class="small muted">wolves <span id="d1" class="num"></span></span></section>
 </div>
-<form id="settings" hidden>
-<h2>Settings</h2>
+<section class="card">
+<div class="head"><h2>Population</h2>
+<div class="small"><span class="key k0">sheep</span><span class="key k1">wolves</span></div></div>
+<div class="chart"><svg id="chart" role="img" aria-label="Sheep and wolves over time"></svg>
+<div id="tip" class="small num" hidden></div></div>
+</section>
+<section class="card">
+<h2>This step</h2>
+<div id="chips"></div>
+<details id="more"><summary class="small">Every event</summary><ul id="events" class="small"></ul></details>
+</section>
+<section class="card">
+<div class="head"><h2 id="who"></h2><span id="where" class="small muted num"></span></div>
+<p id="note" class="small muted"></p>
+<table class="small num"><tbody id="probs"></tbody></table>
+</section>
+</div>
+</main>
+<form id="settings" class="closed" aria-label="Settings" hidden>
+<div class="head"><h2>Settings</h2>
+<button type="button" id="close" class="btn icon" aria-label="Close settings">
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 2 8 6.6 12.6 2 14 3.4 9.4 8l4.6 4.6-1.4 1.4L8 9.4 3.4 14 2 12.6 6.6 8 2 3.4z"/></svg></button></div>
 <div id="groups"></div>
-<div class="controls"><button type="submit">Restart with these settings</button>
-<button type="button" id="defaults">Back to defaults</button>
-<span id="error" role="alert"></span></div>
+<div class="foot"><span id="error" role="alert"></span>
+<button type="submit" class="btn primary">Restart with these settings</button>
+<button type="button" id="defaults" class="btn">Back to defaults</button></div>
 </form>
-</div>
 <script>
 const D = __DATA__;
 const S = D.steps, L = D.labels, H = S[0].grass.length, W = S[0].grass[0].length;
-const board = document.getElementById('board'), ctx = board.getContext('2d');
-const spark = document.getElementById('spark'), sctx = spark.getContext('2d');
-const slider = document.getElementById('slider');
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const $ = id => document.getElementById(id);
-const NAME = ['sheep', 'wolf'];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const el = (tag, cls = '', text = '') =>
+  Object.assign(document.createElement(tag), {className: cls, textContent: text});
+const board = $('board'), ctx = board.getContext('2d'), slider = $('slider');
+const NAME = ['sheep', 'wolf'], PLURAL = ['sheep', 'wolves'];
 const ICON = ['\u{1F411}', '\u{1F43A}'];  // emoji, so the page stays one offline file
-const BOARD_PX = 560, FAINTEST = .35;
-const FULL = D.max_bites;  // bites on a full cell
-board.width = board.height = BOARD_PX * Math.max(1, devicePixelRatio);  // sharp icons
-let i = 0, timer = null, hover = null, pinned = null, busy = false, done = !D.live;
-const counts = [];
+const FULL = D.max_bites, FAINTEST = .35;  // bites on a full cell; opacity of the last bite
+const STEP_MS = 400, SPEEDS = [1, 2, 5];  // one step at 1x
+const PLAY = 'M4 2v12l10-6z', PAUSE = 'M3 2h4v12H3zM9 2h4v12H9z';
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let i = 0, hover = null, pinned = null, busy = false, gone = false;
+let done = !D.live || S.at(-1).step >= D.total_steps;  // no more frames to fetch
+let playing = 0, plays = 0, speed = 1;  // playing: id of the running play loop, 0 = paused
+let glide = null;  // {from: previous animals by id, start, ms} while animals slide
+let pending = 0;  // the animation frame asked for
 const tally = s => [0, 1].map(k => s.animals.filter(a => a[1] === k).length);
-S.forEach(s => counts.push(tally(s)));
-$('title').textContent = (D.live ? 'live: ' : '') + D.run;
+const counts = S.map(tally);
 
-function drawBoard() {
-  const c = board.width / W, s = S[i], grass = css('--grass'), bare = css('--bare');
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const bites = +s.grass[y][x];
-    ctx.fillStyle = bare; ctx.fillRect(x * c, y * c, c, c);
-    if (bites) {  // the last bite still shows clearly against bare ground
-      ctx.globalAlpha = FAINTEST + (1 - FAINTEST) * (bites - 1) / Math.max(1, FULL - 1);
-      ctx.fillStyle = grass; ctx.fillRect(x * c, y * c, c, c);
-      ctx.globalAlpha = 1;
-    }
-  }
-  ctx.font = `${c * .8}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = css('--fg');  // opaque: emoji take their alpha from it
-  // Sheep first, so a wolf sharing a cell is the one on top.
-  for (const [id, k, x, y] of [...s.animals].sort((p, q) => p[1] - q[1])) {
-    ctx.fillText(ICON[k], (x + .5) * c, (y + .55) * c);
-    if (id === (pinned ?? hover)) {
-      ctx.strokeStyle = css('--pick'); ctx.lineWidth = 2;
-      ctx.strokeRect(x * c + 1, y * c + 1, c - 2, c - 2);
-    }
-  }
-}
-function drawSpark() {
-  const w = spark.width, h = spark.height, n = Math.max(1, S.length - 1);
-  const peak = Math.max(1, ...counts.flat());
-  sctx.clearRect(0, 0, w, h);
-  [['--sheep-edge', 0], ['--wolf', 1]].forEach(([col, k]) => {
-    sctx.strokeStyle = css(col); sctx.lineWidth = 1.5; sctx.beginPath();
-    counts.forEach((c, t) =>
-      sctx[t ? 'lineTo' : 'moveTo'](t / n * w, h - 4 - c[k] / peak * (h - 8)));
-    sctx.stroke();
+// --- board -------------------------------------------------------------------------
+const ground = document.createElement('canvas'), sprites = [0, 1].map(
+  () => document.createElement('canvas'));  // drawn once, then copied every animation frame
+
+function sizeBoard() {
+  // Whole device pixels per cell, so no seams show between cells.
+  const c = Math.max(4, Math.round(board.clientWidth * devicePixelRatio / W));
+  if (board.width === c * W && ground.width) return;
+  board.width = ground.width = c * W; board.height = ground.height = c * H;
+  sprites.forEach((sp, k) => {
+    sp.width = sp.height = c;
+    const g = sp.getContext('2d');
+    g.font = `${c * .8}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(ICON[k], c / 2, c * .55);
   });
-  sctx.strokeStyle = css('--muted'); sctx.beginPath();
-  sctx.moveTo(i / n * w, 0); sctx.lineTo(i / n * w, h); sctx.stroke();
+  drawGround(); drawBoard();
 }
-function cell(text, cls) {
-  const td = document.createElement('td'); td.textContent = text;
-  if (cls) td.className = cls; return td;
+function drawGround() {
+  const g = ground.getContext('2d'), c = ground.width / W;
+  g.globalAlpha = 1; g.fillStyle = css('--bare'); g.fillRect(0, 0, ground.width, ground.height);
+  g.fillStyle = css('--grass');
+  S[i].grass.forEach((row, y) => [...row].forEach((bites, x) => {
+    if (!+bites) return;
+    g.globalAlpha = FAINTEST + (1 - FAINTEST) * (bites - 1) / Math.max(1, FULL - 1);
+    g.fillRect(x * c, y * c, c, c);
+  }));
+}
+function drawBoard() {
+  const c = board.width / W, chosen = pinned ?? hover;
+  let t = 1;  // how far the animals have slid from the previous step, 0..1
+  if (glide) {
+    const u = Math.min(1, (performance.now() - glide.start) / glide.ms);
+    t = u * u * (3 - 2 * u);
+    cancelAnimationFrame(pending);  // one chain, however often the pointer redraws
+    if (u < 1) pending = requestAnimationFrame(drawBoard);
+  }
+  ctx.globalAlpha = 1; ctx.drawImage(ground, 0, 0);
+  // Sheep first, so a wolf sharing a cell is the one on top.
+  const put = ([id, k], x, y, alpha) => {
+    ctx.globalAlpha = alpha;
+    // Near an edge also draw the copy that comes in on the other side: the world wraps.
+    for (const dx of [0, -W, W]) for (const dy of [0, -H, H]) {
+      const px = x + dx, py = y + dy;
+      if (px <= -1 || py <= -1 || px >= W || py >= H) continue;
+      ctx.drawImage(sprites[k], px * c, py * c);
+      if (id !== chosen) continue;
+      const r = Math.max(1, c * .05);
+      for (const [col, w] of [['--ring-edge', r * 2], ['--ring', r]]) {
+        ctx.strokeStyle = css(col); ctx.lineWidth = w;
+        ctx.strokeRect(px * c + r, py * c + r, c - 2 * r, c - 2 * r);
+      }
+    }
+  };
+  const short = (d, n) => d > n / 2 ? d - n : d < -n / 2 ? d + n : d;  // the way it walked
+  const left = t < 1 ? new Map(glide.from) : new Map();
+  const now = S[i].animals.map(a => {
+    const old = left.get(a[0]); left.delete(a[0]);
+    if (t === 1) return [a, a[2], a[3], 1];
+    if (!old) return [a, a[2], a[3], t];  // born: fades in
+    return [a, old[2] + short(a[2] - old[2], W) * t, old[3] + short(a[3] - old[3], H) * t, 1];
+  });
+  for (const a of left.values()) now.push([a, a[2], a[3], 1 - t]);  // died: fades out
+  now.sort((p, q) => p[0][1] - q[0][1]).forEach(a => put(...a));
+  if (t === 1) glide = null;
+}
+
+// --- population chart --------------------------------------------------------------
+const PAD = {l: 34, r: 10, t: 8, b: 20};
+let plot = null;  // {x, y, w} of the last drawing, for the pointer
+function svg(tag, attrs, text) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function tick(span, about) {  // a round step that cuts span into about that many parts
+  const raw = Math.max(1, span / about), p = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map(m => m * p).find(v => v >= raw);
+}
+function drawChart() {
+  const box = $('chart'), w = box.clientWidth, h = box.clientHeight;
+  const first = S[0].step, last = Math.max(first + 1, D.total_steps);
+  const dy = tick(Math.max(4, ...counts.flat()), 4);
+  const top = Math.ceil(Math.max(4, ...counts.flat()) / dy) * dy;
+  const x = s => PAD.l + (s - first) / (last - first) * (w - PAD.l - PAD.r);
+  const y = v => h - PAD.b - v / top * (h - PAD.t - PAD.b);
+  plot = {x, y, first, last, w};
+  box.replaceChildren();
+  for (let v = 0; v <= top; v += dy) box.append(
+    svg('line', {class: 'grid', x1: PAD.l, x2: w - PAD.r, y1: y(v), y2: y(v)}),
+    svg('text', {x: PAD.l - 8, y: y(v) + 4, 'text-anchor': 'end'}, v));
+  const dx = tick(last - first, 5);
+  for (let s = Math.ceil(first / dx) * dx; s <= last; s += dx)
+    box.append(svg('text', {x: x(s), y: h - 4, 'text-anchor': s === last ? 'end' : 'middle'}, s));
+  const at = x(S[i].step);
+  box.append(svg('line', {class: 'now', x1: at, x2: at, y1: PAD.t, y2: h - PAD.b}));
+  for (const k of [0, 1]) {
+    const d = counts.map((c, n) => `${x(S[n].step).toFixed(1)} ${y(c[k]).toFixed(1)}`).join('L');
+    box.append(svg('path', {class: `series k${k}`, d: 'M' + d}),
+      svg('circle', {class: `dot k${k}`, cx: at, cy: y(counts[i][k]), r: 5}));
+  }
+}
+function frameAt(e) {  // the nearest frame we have to the pointer
+  const px = e.clientX - $('chart').getBoundingClientRect().left;
+  const share = (px - PAD.l) / (plot.w - PAD.l - PAD.r);
+  const n = Math.round(share * (plot.last - plot.first));
+  return Math.max(0, Math.min(S.length - 1, n));
+}
+$('chart').addEventListener('pointermove', e => {
+  const n = frameAt(e), tip = $('tip'), x = plot.x(S[n].step);
+  tip.replaceChildren(el('div', 'muted', `Step ${S[n].step}`), ...[0, 1].map(k => {
+    const row = el('div', `key k${k}`, PLURAL[k]);
+    row.append(el('b', '', counts[n][k])); return row;
+  }));
+  tip.hidden = false;
+  $('cross')?.remove();
+  $('chart').append(svg('line', {id: 'cross', class: 'now', x1: x, x2: x, y1: PAD.t, y2: plot.y(0)}));
+  tip.style.left = (x + 12 + tip.offsetWidth > plot.w ? x - 12 - tip.offsetWidth : x + 12) + 'px';
+});
+$('chart').addEventListener('pointerleave', () => {
+  $('tip').hidden = true; $('cross')?.remove();
+});
+$('chart').addEventListener('click', e => { pause(); show(frameAt(e)); });
+
+// --- cards -------------------------------------------------------------------------
+const VERB = {birth: 'born', arrival: 'arrived', disease: 'died of disease'};
+const verb = e => S[i].step === 0 ? 'placed on the board'  // the starting layout, not breeding
+  : VERB[e.cause || e.kind] ?? (e.cause || e.kind);
+function drawEvents() {
+  const sums = new Map(), events = S[i].events;
+  for (const e of events) {
+    const key = `${e.species}|${verb(e)}`; sums.set(key, (sums.get(key) ?? 0) + 1);
+  }
+  $('chips').replaceChildren(...[...sums].map(([key, n]) => {
+    const [species, what] = key.split('|'), k = NAME.indexOf(species);
+    return el('span', 'chip num', `${ICON[k]} ${n} ${n === 1 ? NAME[k] : PLURAL[k]} ${what}`);
+  }));
+  if (!events.length) $('chips').append(el('span', 'muted', 'Nobody was born or died.'));
+  $('more').hidden = !events.length;
+  $('events').replaceChildren(...events.map(e => el('li', '',
+    `${ICON[NAME.indexOf(e.species)]} ${e.species} ${e.agent_id} ${verb(e)}`
+    + (e.cause === 'eaten' ? ` by wolf ${e.other_id}` : '')
+    + (e.kind === 'birth' && e.other_id >= 0 ? ` (parent ${e.other_id})` : ''))));
 }
 function drawAnimal() {
-  const id = pinned ?? hover, s = S[i], table = $('probs');
-  table.innerHTML = ''; $('probnote').textContent = '';
-  const a = s.animals.find(a => a[0] === id);
-  if (!a) { $('who').textContent = id === null ? 'none' : `${id} is gone`; return; }
-  $('who').textContent = `${ICON[a[1]]} ${NAME[a[1]]} ${a[0]} at (${a[2]}, ${a[3]}), energy ${a[4]}`
-    + (pinned !== null ? ' (pinned)' : '');
+  const id = pinned ?? hover, s = S[i], a = s.animals.find(a => a[0] === id);
+  $('probs').replaceChildren(); $('where').textContent = '';
+  if (!a) {
+    $('who').textContent = id === null ? 'Animal' : `Animal ${id}`;
+    $('note').textContent = id === null
+      ? 'Hover an animal to see what it is about to do. Click to follow it.'
+      : 'Not on the board at this step.';
+    return;
+  }
+  $('who').textContent = `${ICON[a[1]]} ${NAME[a[1]]} ${a[0]}`;
+  $('where').textContent = `energy ${a[4]} · cell ${a[2]}, ${a[3]}`
+    + (pinned !== null ? ' · following' : '');
   const d = s.decisions.find(d => d[0] === id);
   if (!d) {
-    $('probnote').textContent = i === S.length - 1 && done ? 'the run ends here'
-      : 'no decision from this board yet';
+    $('note').textContent = i === S.length - 1 && done ? 'The run ends here.'
+      : 'No decision from this board.';
     return;
   }
   const [, opts, probs, chosen] = d;
+  $('note').textContent = `Next move, sampled from these chances: ${L[chosen]}`;
   // Shown by probability; the brain saw them in a shuffled order.
-  const rows = opts.map((o, j) => [o, probs[j]]).sort((p, q) => q[1] - p[1]);
-  for (const [o, p] of rows) {
-    const tr = document.createElement('tr');
-    if (o === chosen) tr.className = 'pick';
-    tr.appendChild(cell(L[o]));
-    const bar = cell('', 'bar'), b = document.createElement('div');
-    b.className = 'b'; b.style.width = (p * 100).toFixed(1) + '%'; bar.appendChild(b);
-    tr.appendChild(bar);
-    tr.appendChild(cell((p * 100).toFixed(1) + '%', 'p'));
-    table.appendChild(tr);
+  for (const [o, p] of opts.map((o, j) => [o, probs[j]]).sort((p, q) => q[1] - p[1])) {
+    const tr = el('tr', o === chosen ? 'pick' : ''), bar = el('td', 'bar'), b = el('div', 'b');
+    const share = (p * 100).toFixed(1) + '%';
+    b.style.width = share; bar.append(b);
+    tr.append(el('td', '', L[o]), bar, el('td', '', share));
+    $('probs').append(tr);
   }
-  $('probnote').textContent = `sampled: ${L[chosen]}`;
 }
-function show(n) {
+function drawStatus() {
+  const s = $('status');
+  s.textContent = !D.live ? 'replay' : gone ? 'server gone' : done ? 'finished' : 'live';
+  s.classList.toggle('on', D.live && !done);
+}
+function show(n, slide = false) {
+  const before = S[i], was = i;
   i = Math.max(0, Math.min(S.length - 1, n));
+  glide = slide && i === was + 1 && !still.matches
+    ? {from: before.animals.map(a => [a[0], a]), start: performance.now(),
+      ms: STEP_MS / speed * .8} : null;
   slider.max = S.length - 1; slider.value = i;
   $('step').textContent = S[i].step;
-  $('ns').textContent = counts[i][0];
-  $('nw').textContent = counts[i][1];
-  const ul = $('events'); ul.innerHTML = '';
-  for (const e of S[i].events) {
-    const li = document.createElement('li');
-    li.textContent = e.kind === 'birth'
-      ? `${e.species} ${e.agent_id} born` + (e.other_id >= 0 ? ` (parent ${e.other_id})` : '')
-      : `${e.species} ${e.agent_id} ${e.cause}`
-        + (e.cause === 'eaten' ? ` by wolf ${e.other_id}` : '');
-    li.prepend(ICON[NAME.indexOf(e.species)] + ' ');
-    if (e.species === 'wolf') li.className = 'k-wolf';
-    ul.appendChild(li);
+  for (const k of [0, 1]) {
+    const d = i ? counts[i][k] - counts[i - 1][k] : 0;
+    $('n' + k).textContent = counts[i][k];
+    $('d' + k).textContent = d ? `${d > 0 ? '+' : '−'}${Math.abs(d)}` : '';
   }
-  if (!S[i].events.length) ul.innerHTML = '<li class="muted">none</li>';
-  drawBoard(); drawSpark(); drawAnimal();
+  drawStatus(); drawGround(); drawBoard(); drawChart(); drawEvents(); drawAnimal();
 }
+
+// --- playing -----------------------------------------------------------------------
 async function fetchFrame() {
   // Live view: the server runs the world one step further and sends the next frame.
   if (busy || done) return;
   busy = true;
   try {
-    const r = await fetch('step', {method: 'POST'});
-    const f = await r.json();
+    const f = await (await fetch('step', {method: 'POST'})).json();
     if (f.done) done = true;
     if (f.frame) { S.push(f.frame); counts.push(tally(f.frame)); }
-    $('status').textContent = done ? ' · run finished' : '';
-  } catch (err) {
-    done = true; $('status').textContent = ' · server gone';
-  } finally { busy = false; }
+  } catch (err) { done = gone = true; }
+  finally { busy = false; drawStatus(); }
 }
 async function next() {
   if (i >= S.length - 1 && !done) await fetchFrame();
-  if (i < S.length - 1) { show(i + 1); return true; }
-  return false;
+  if (i >= S.length - 1) return false;
+  show(i + 1, true); return true;
 }
-function toggle() {
-  if (timer) { clearInterval(timer); timer = null; }
-  else timer = setInterval(async () => { if (!busy && !(await next())) stop(); }, 200);
-  $('play').textContent = timer ? 'Pause' : 'Play';
+async function play() {
+  const me = playing = ++plays;
+  drawPlay();
+  while (playing === me) {
+    const t = performance.now();
+    if (!busy && !(await next())) { if (playing === me) pause(); break; }
+    await new Promise(r => setTimeout(r, Math.max(10, STEP_MS / speed - performance.now() + t)));
+  }
 }
-function stop() { if (timer) toggle(); }
+function pause() { playing = 0; drawPlay(); }
+function drawPlay() {
+  $('playicon').setAttribute('d', playing ? PAUSE : PLAY);
+  $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
+const toggle = () => playing ? pause() : play();
 $('play').onclick = toggle;
 $('prev').onclick = () => show(i - 1);
 $('next').onclick = next;
 slider.oninput = () => show(+slider.value);
+$('speeds').append(...SPEEDS.map(v => {
+  const b = el('button', '', v + '×');
+  b.type = 'button'; b.setAttribute('aria-pressed', v === speed);
+  b.onclick = () => {
+    speed = v;
+    [...$('speeds').children].forEach(o => o.setAttribute('aria-pressed', o === b));
+  };
+  return b;
+}));
+
+// --- settings ----------------------------------------------------------------------
+function openSettings(open) {
+  $('settings').classList.toggle('closed', !open);
+  $('open').setAttribute('aria-expanded', open);
+  (open ? $('close') : $('open')).focus();
+}
 function buildSettings() {
   // Live view only: a replay is a finished run, so there is nothing to restart.
   const form = $('settings'), rows = [];
   const changed = D.controls.filter(c => c.value !== c.default);
-  if (changed.length) $('changes').textContent = 'changed settings: ' + changed
+  $('changes').hidden = !changed.length;
+  $('changes').textContent = 'Changed settings: ' + changed
     .map(c => `${c.group} ${c.label} ${c.default} → ${c.value}`).join(', ');
   for (const c of D.controls) {
     let set = [...$('groups').children].find(f => f.dataset.group === c.group);
     if (!set) {
-      set = document.createElement('fieldset'); set.dataset.group = c.group;
-      const legend = document.createElement('legend'); legend.textContent = c.group;
-      set.appendChild(legend); $('groups').appendChild(set);
+      set = el('fieldset'); set.dataset.group = c.group;
+      set.append(el('legend', '', c.group)); $('groups').append(set);
     }
-    const row = document.createElement('label'), name = document.createElement('span');
-    const input = document.createElement('input'), out = document.createElement('output');
-    row.className = 'set'; name.textContent = c.label;
+    const row = el('label', 'set'), input = el('input'), out = el('output');
     Object.assign(input, {type: 'range', min: c.min, max: c.max, step: c.step, name: c.key});
-    // A world's own number may lie between two slider stops; keep it exact until moved.
-    const put = v => { input.value = v; c.now = v; draw(); };
     const draw = () => {
       out.textContent = c.now; row.classList.toggle('changed', c.now !== c.default);
     };
+    // A world's own number may lie between two slider stops; keep it exact until moved.
+    const put = v => { input.value = v; c.now = v; draw(); };
     input.oninput = () => { c.now = +input.value; draw(); };
     put(c.value); rows.push(() => put(c.default));
-    row.append(name, input, out); set.appendChild(row);
+    row.append(el('span', '', c.label), input, out); set.append(row);
   }
   $('defaults').onclick = () => rows.forEach(reset => reset());
   form.onsubmit = async e => {
-    e.preventDefault(); stop(); $('error').textContent = '';
+    e.preventDefault(); pause(); $('error').textContent = '';
     try {
       const r = await fetch('restart', {method: 'POST',
         body: JSON.stringify(Object.fromEntries(D.controls.map(c => [c.key, c.now])))});
       const {error} = await r.json();
       if (error) $('error').textContent = error; else location.reload();
-    } catch (err) { $('error').textContent = 'server gone'; }
+    } catch (err) { $('error').textContent = 'The server is gone.'; }
   };
-  form.hidden = false;
+  $('open').onclick = () => openSettings(form.classList.contains('closed'));
+  $('close').onclick = () => openSettings(false);
+  form.addEventListener('keydown', e => { if (e.key === 'Escape') openSettings(false); });
+  form.hidden = $('open').hidden = false;
 }
 if (D.controls?.length) buildSettings();
+
+// --- pointer and keys --------------------------------------------------------------
 document.addEventListener('keydown', e => {
-  if (e.target.closest?.('#settings')) return;  // the keys belong to the sliders there
-  if (e.key === ' ') { e.preventDefault(); toggle(); }
+  if (e.target.closest?.('input, #settings')) return;  // the keys belong to the slider there
+  // Space on a focused button or summary already presses it.
+  if (e.key === ' ' && !e.target.closest?.('button, summary')) { e.preventDefault(); toggle(); }
   if (e.key === 'ArrowLeft') show(i - 1);
   if (e.key === 'ArrowRight') next();
 });
@@ -265,5 +497,11 @@ board.addEventListener('click', e => {
   const id = animalAt(e); pinned = id === pinned ? null : id; drawBoard(); drawAnimal();
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => show(i));
-show(0);
+
+$('title').textContent = D.run;
+$('total').textContent = `/ ${D.total_steps}`;
+board.style.aspectRatio = `${W} / ${H}`;
+drawPlay(); sizeBoard(); show(0);
+new ResizeObserver(sizeBoard).observe(board);
+new ResizeObserver(drawChart).observe($('chart'));
 </script></body></html>

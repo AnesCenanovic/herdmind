@@ -108,6 +108,7 @@ def replay_data(run_dir: str | Path) -> dict:
         "labels": labels.names,
         "steps": steps,
         "live": False,
+        "total_steps": boards[-1].step,
         # The fullest cell seen: older ledgers do not say how much a cell can hold.
         "max_bites": shown_max(max((v for b in boards for row in b.bites for v in row), default=1)),
     }
@@ -122,7 +123,9 @@ def page(data: Mapping) -> str:
     """The viewer page with ``data`` embedded (``replay_data`` or a live view's first frame)."""
     # "</" inside the JSON would close the script tag early
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    html = TEMPLATE.read_text(encoding="utf-8").replace("__WOLF_COLOR__", SPECIES_COLORS["wolf"])
+    html = TEMPLATE.read_text(encoding="utf-8")
+    for species, color in SPECIES_COLORS.items():  # the colours the figures use
+        html = html.replace(f"__{species.upper()}_COLOR__", color)
     return html.replace("__DATA__", payload)
 
 

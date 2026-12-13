@@ -107,6 +107,7 @@ def test_restart_starts_the_changed_world_from_step_0(server: str) -> None:
     data = _page_data(server)
     assert [f["step"] for f in data["steps"]] == [0]
     assert data["max_bites"] == SPEC.grid.max_bites
+    assert data["total_steps"] == SPEC.steps
     codes = [a[1] for a in data["steps"][0]["animals"]]
     assert (codes.count(1), codes.count(0)) == (30, 5)
     wolves = next(c for c in data["controls"] if c["key"] == "species.wolf.count")
