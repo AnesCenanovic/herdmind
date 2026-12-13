@@ -167,3 +167,35 @@ def test_counted_radii_follow_the_laws(predation, disease, pack, contagion, want
         **extra,
     )
     assert counted_radii(laws) == want
+
+
+def test_equally_near_grass_is_reported_in_every_direction():
+    # Grass 1 cell away on all four sides: the scan used to report north every time.
+    w, (sheep,) = _world([("sheep", 4, 4)])
+    for x, y in ((4, 3), (3, 4), (5, 4), (4, 5)):
+        w.bites[y, x] = 1
+    picks = [render(perceive(w, sheep)).splitlines()[3] for _ in range(400)]
+    counts = {d: picks.count(f"grass 1 cell {d}") for d in ("north", "west", "east", "south")}
+    assert sum(counts.values()) == 400
+    assert all(60 <= n <= 140 for n in counts.values()), counts  # 100 each expected
+
+
+def test_a_nearer_find_restarts_the_tie_count():
+    # Three wolves tie at distance 2, then two at distance 1 (scanned in creation order).
+    # The nearer pair must split about evenly; a tie count carried over from distance 2
+    # would let the second of them win only 1 time in 4.
+    w, (sheep, *_) = _world(
+        [
+            ("sheep", 4, 4),
+            ("wolf", 4, 2),
+            ("wolf", 2, 4),
+            ("wolf", 6, 4),
+            ("wolf", 5, 4),
+            ("wolf", 4, 5),
+        ]
+    )
+    picks = [
+        render(perceive(w, sheep)).splitlines()[3] for _ in range(400)
+    ]  # fixture seed: deterministic
+    assert set(picks) == {"wolf 1 cell east", "wolf 1 cell south"}
+    assert 160 <= picks.count("wolf 1 cell south") <= 240, picks.count("wolf 1 cell south")
