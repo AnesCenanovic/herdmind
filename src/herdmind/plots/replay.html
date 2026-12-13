@@ -391,17 +391,21 @@ async function fetchFrame() {
   } catch (err) { done = gone = true; }
   finally { busy = false; drawStatus(); }
 }
-async function next() {
+async function next(loop = 0) {  // loop: the play loop asking, 0 for a key or button
+  const from = i;
   if (i >= S.length - 1 && !done) await fetchFrame();
+  // While a slow brain answered, the viewer may have paused or gone to another step.
+  if (i !== from || (loop && playing !== loop)) return true;
   if (i >= S.length - 1) return false;
   show(i + 1, true); return true;
 }
 async function play() {
+  if (done && i === S.length - 1) show(0);  // at the end: play it again
   const me = playing = ++plays;
   drawPlay();
   while (playing === me) {
     const t = performance.now();
-    if (!busy && !(await next())) { if (playing === me) pause(); break; }
+    if (!busy && !(await next(me))) { if (playing === me) pause(); break; }
     await new Promise(r => setTimeout(r, Math.max(10, STEP_MS / speed - performance.now() + t)));
   }
 }
@@ -413,7 +417,7 @@ function drawPlay() {
 const toggle = () => playing ? pause() : play();
 $('play').onclick = toggle;
 $('prev').onclick = () => show(i - 1);
-$('next').onclick = next;
+$('next').onclick = () => next();
 slider.oninput = () => show(+slider.value);
 $('speeds').append(...SPEEDS.map(v => {
   const b = el('button', '', v + '×');
@@ -467,16 +471,21 @@ function buildSettings() {
   };
   $('open').onclick = () => openSettings(form.classList.contains('closed'));
   $('close').onclick = () => openSettings(false);
-  form.addEventListener('keydown', e => { if (e.key === 'Escape') openSettings(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !form.classList.contains('closed')) openSettings(false);
+  });
   form.hidden = $('open').hidden = false;
 }
 if (D.controls?.length) buildSettings();
 
 // --- pointer and keys --------------------------------------------------------------
 document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;  // the browser's own shortcuts
   if (e.target.closest?.('input, #settings')) return;  // the keys belong to the slider there
   // Space on a focused button or summary already presses it.
-  if (e.key === ' ' && !e.target.closest?.('button, summary')) { e.preventDefault(); toggle(); }
+  if (e.key === ' ' && !e.target.closest?.('button, summary')) {
+    e.preventDefault(); if (!e.repeat) toggle();
+  }
   if (e.key === 'ArrowLeft') show(i - 1);
   if (e.key === 'ArrowRight') next();
 });
