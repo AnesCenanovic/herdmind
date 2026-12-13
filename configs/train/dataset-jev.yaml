@@ -1,0 +1,12 @@
+# Item 41: the Jev distillation dataset. Schema: DatasetConfig in distill/dataset.py.
+# Build: uv run python scripts/build_dataset.py configs/train/dataset-jev.yaml
+# First dataset: the two Jev baseline runs under patch 1.0.3 (seed 1 complete, 500 steps;
+# seed 0 stopped at step 205). Seed 0 is validation, so no state is split across sides.
+# 10k train rows is the small LoRA check (item 44); raise target_rows for the full run.
+name: jev-baseline-v1
+batches: [20261206-try-baseline-jev]
+teacher: jev
+target_rows: 10000
+val_seeds: [0]       # validation by run seed, never by row
+rare_share: 0.02     # flag an action that is the top choice in under 2 % of a species' rows
+seed: 0

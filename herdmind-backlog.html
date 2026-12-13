@@ -605,7 +605,7 @@ input.who{width:110px}
   ],
   "id": "41",
   "label": "41",
-  "note": "",
+  "note": "Builder in this PR: distill/dataset.py build_dataset + scripts/build_dataset.py (teacher rows only, one patch and one briefing per world/species, exact-request dedupe, split by run seed, top-choice share per action, data card). First dataset jev-baseline-v1 (configs/train/dataset-jev.yaml): the two Jev baseline runs under patch 1.0.3, 10k train rows from seed 1, 22.5k val rows from seed 0, for the small LoRA check (item 44). Jev cap raised to $5/run (the 500-step baseline run cost $2.44). Remaining: more seeds/worlds for the full dataset, drought holdout (item 35), docs data card. Note: these runs predate #42, so their perceptions lack the within-1-cell and ready-to-breed lines.",
   "order": 41,
   "status": "open",
   "title": "Full dataset: many seeds on small worlds, dedupe, rare-action check, split by world, hold out drought, data card",

@@ -44,6 +44,10 @@ class JevError(RuntimeError):
     """Jev answered, but not with a usable distribution over the offered options."""
 
 
+class JevBudgetError(JevError):
+    """This brain has spent its ``max_cost_usd``; the run stops instead of spending more."""
+
+
 class JevHTTPError(JevError):
     """The request failed; ``status`` is the HTTP code, or None if nothing came back."""
 
@@ -65,6 +69,11 @@ class JevParams:
     max_workers: int  # parallel requests per step
     sum_tolerance: float  # how far raw probabilities may miss 1 (rounding) before it is an error
     cache_dir: str  # relative to the repo root; one JSON file per distinct request
+    # Spend cap per brain instance: per run when both species use this profile (they then
+    # share one instance); two Jev profiles in one run get a cap each. Checked before each
+    # step, so a run overshoots by at most one step's requests. Cached replies cost $0, so
+    # rerunning a stopped batch starts a fresh cap that only pays for the uncached part.
+    max_cost_usd: float
 
     def __post_init__(self) -> None:
         if "latest" in self.model:
@@ -73,6 +82,8 @@ class JevParams:
             raise ValueError("timeout_s must be > 0, max_retries and backoff_s >= 0")
         if self.max_workers < 1:
             raise ValueError("max_workers must be >= 1")
+        if not self.max_cost_usd > 0:
+            raise ValueError("max_cost_usd must be > 0")
 
 
 def payload(q: Question, p: JevParams) -> dict[str, Any]:
@@ -166,6 +177,12 @@ class JevBrain:
         self.usage = {"decisions": 0, "requests": 0, "cached": 0, "cost_usd": 0.0}
 
     def decide_batch(self, questions: Sequence[Question]) -> list[Decision]:
+        spent = self.usage["cost_usd"]
+        if spent >= self.params.max_cost_usd:
+            # The finished steps stay in the run folder as data; the run is marked failed.
+            raise JevBudgetError(
+                f"spent ${spent:.4f} of max_cost_usd ${self.params.max_cost_usd}; stopping"
+            )
         # Identical requests (same perceptions, same option order) are asked once, so two
         # animals in one step never race on one cache file or get two different answers.
         bodies = {}
@@ -219,7 +236,12 @@ class JevBrain:
             model_version=resp.get("model", self.params.model),
             cached=cached,
         )
-        return decision, 0.0 if cached else float(resp.get("usage", {}).get("cost", 0.0))
+        if cached:
+            return decision, 0.0
+        cost = resp.get("usage", {}).get("cost")
+        if cost is None:  # the reply is cached above, so stopping here wastes nothing
+            raise JevError("reply has no usage.cost, so max_cost_usd cannot count it; stopping")
+        return decision, float(cost)
 
     @staticmethod
     def _read_cache(path: Path) -> dict[str, Any] | None:

@@ -1,0 +1,13 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run micro-jev-300 --yes
+about: >-
+  micro played by Jev for both species over 300 steps: the BAL-007 check of the current
+  patch under the teacher, and the first rows of the distillation dataset (item 41).
+  About 200k decisions, roughly $6.50 and 1.5 hours (from a 100-step micro Jev run under
+  patch 1.0.2: 13k decisions, $0.43, 37 decisions/s; docs/run-log.md 2026-12-04; a rough
+  estimate). A run reaching max_cost_usd (Jev profile) stops the whole batch: delete the
+  batch folder and rerun; cached replies are free, so only the rest is paid again.
+world: micro
+brains: {sheep: jev, wolf: jev}
+seeds: 5
+steps: 300
+costs_money: true
