@@ -16,8 +16,6 @@ from matplotlib.figure import Figure
 
 # Colour-blind-safe pair (Okabe–Ito blue and vermillion); one colour per species everywhere.
 SPECIES_COLORS: Mapping[str, str] = {"sheep": "#0072B2", "wolf": "#D55E00"}
-# Line colour for anything that is not a species (e.g. a reference line).
-NEUTRAL_COLOR = "#555555"
 
 # Strip timestamps so the same runs give byte-identical figure files.
 _SAVE_METADATA: Mapping[str, Mapping[str, None]] = {

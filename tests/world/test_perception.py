@@ -148,7 +148,7 @@ def test_ready_to_breed_counts_own_kind_in_sight_at_threshold():
     [
         ("herd_odds", "contagious", 2, 1, (1, 2)),
         ("herd_odds", "contagious", 1, 1, (1,)),
-        ("group_odds", "none", 1, None, ()),
+        ("group_odds", "none", 1, None, (1,)),  # group_odds counts near the prey too
         ("always_kill", "contagious", 1, 3, (3,)),
     ],
 )

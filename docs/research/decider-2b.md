@@ -160,7 +160,11 @@ Two unresolved risks apply to both free options:
   way. `TODO(verify)`: run a short Gated DeltaNet forward and backward pass on a T4 in
   Colab and on a Kaggle GPU before choosing a platform. That test belongs to item 21.
 
-## Open contract question: question text (needs a decision)
+## Contract question: question text (resolved: option A)
+
+Resolved: the wording lives in each brain's profile (`question_text`, "Which action do you
+take this step?"), and a test checks that the Decider and Jev profiles use the same line.
+`Question` was not changed. The original analysis follows.
 
 Decider's prompt contains a question line (`Question: ...`) next to the options.
 Our `Question` dataclass (`encoding/question.py`) carries only `state_text` and
@@ -189,13 +193,15 @@ carry advice. The distilled model must be trained on the same wording it is used
 3. Item 44: plan two loss variants, stock cross-entropy on the teacher's argmax and
    a custom KL loss on the teacher's distribution. Refit temperatures with
    `calibrate.py` on our own logs.
-4. Resolve the open contract question before item 40 starts.
+4. Resolve the open contract question before item 40 starts. (Done: option A, see above.)
 
 ## Open questions
 
 - Whether the v12 LoRA recipe script is available anywhere (not in the repo we read).
-- Real VRAM for LoRA training with gradient checkpointing (card gives none).
-- Whether the T4 and P100 can run the fla kernels.
+- Real VRAM for LoRA training with gradient checkpointing (card gives none). (Measured:
+  5.8 GB peak at 405-token prompts, `lora-pilot.md`.)
+- Whether the T4 and P100 can run the fla kernels. (T4: yes with flash-linear-attention
+  0.6.0, pinned in the `train` extra; newer versions exceed its shared memory. P100 untested.)
 - Quality on our task. All benchmark numbers on the card (for example Decision
   Index 38.17) are self-reported by the authors, `TODO(verify)`.
 

@@ -58,9 +58,8 @@ def animals_near(
 def counted_radii(laws: LawsConfig) -> tuple[int, ...]:
     """Radii at which this world's laws count neighbours, so an animal can sense those counts.
 
-    ``herd_odds`` turns on the sheep within ``pack_radius`` of the prey and ``contagious`` on
-    the others of a kind within ``contagion_radius``. ``group_odds`` is left out on purpose:
-    the herd world's text stays as its Jev logs recorded it.
+    ``herd_odds`` and ``group_odds`` turn on the animals within ``pack_radius`` of the prey,
+    and ``contagious`` on the others of a kind within ``contagion_radius``.
 
     The counts are centred on the perceiving animal. For a sheep that is exactly what
     ``herd_odds`` counts around it as prey; a wolf's count only approximates the herd around
@@ -68,7 +67,7 @@ def counted_radii(laws: LawsConfig) -> tuple[int, ...]:
     vision, so a diagonal neighbour can be within 1 cell yet out of sight when vision is 1.
     """
     radii = set()
-    if laws.predation == "herd_odds":
+    if laws.predation in ("herd_odds", "group_odds"):
         radii.add(laws.pack_radius)
     if laws.disease == "contagious":
         radii.add(laws.contagion_radius)
