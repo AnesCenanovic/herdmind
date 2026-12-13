@@ -574,7 +574,7 @@ input.who{width:110px}
   ],
   "id": "39",
   "label": "39",
-  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs. #31: runs land in dated batches with batch.json + summary.md (docs/runs.md), and meta.json records Jev requests, cache hits and cost per run.",
+  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs. #31: runs land in dated batches with batch.json + summary.md (docs/runs.md), and meta.json records Jev requests, cache hits and cost per run. #43: system metrics per brain (latency p50/p95 over uncached decisions, cache hit rate, $/1k decisions, run throughput) in eval/system_metrics.py + scripts/system_metrics.py. Remaining: multi-brain runs.",
   "order": 39,
   "status": "open",
   "title": "Multi-seed experiment runner + system metrics (throughput, p50/p95 latency, $/1k decisions, cache hits)",
@@ -605,7 +605,7 @@ input.who{width:110px}
   ],
   "id": "41",
   "label": "41",
-  "note": "In progress (branch jev-dataset): distill/dataset.py build_dataset + scripts/build_dataset.py (teacher rows only, one patch and one briefing per world/species, exact-request dedupe, split by run seed, top-choice share per action, data card); configs/train/dataset-jev.yaml targets 50k train rows. Collection = catalogue setups micro-jev-300 and herd-jev-300, which double as the BAL-007 check. Drought holdout deferred to item 35 (test-only data). Remaining: the paid runs (~$13 under patch 1.0.2), the build, docs data card.",
+  "note": "Builder in this PR: distill/dataset.py build_dataset + scripts/build_dataset.py (teacher rows only, one patch and one briefing per world/species, exact-request dedupe, split by run seed, top-choice share per action, data card). First dataset jev-baseline-v1 (configs/train/dataset-jev.yaml): the two Jev baseline runs under patch 1.0.3, 10k train rows from seed 1, 22.5k val rows from seed 0, for the small LoRA check (item 44). Jev cap raised to $5/run (the 500-step baseline run cost $2.44). Remaining: more seeds/worlds for the full dataset, drought holdout (item 35), docs data card. Note: these runs predate #42, so their perceptions lack the within-1-cell and ready-to-breed lines.",
   "order": 41,
   "status": "open",
   "title": "Full dataset: many seeds on small worlds, dedupe, rare-action check, split by world, hold out drought, data card",
@@ -747,9 +747,9 @@ input.who{width:110px}
   ],
   "id": "51",
   "label": "51",
-  "note": "Initial research in #29 (docs/research/jev-cost.md): 718 tokens / $0.00003 per decision, ~$45 projected for items 41/42/45, wall time is the real constraint. Next: spend guard (max_cost_usd in the Jev profile) + cost line in meta.json, freeze-then-spend-once plan, item 41 target row count, optional compact-briefing draft (ask first: shared prompt text). Partly done in #31: cost record per run (meta.json usage: decisions, requests, cached, cost_usd; summed in the sweep report). Spend guard on branch jev-dataset: max_cost_usd per run in the Jev profile ($2), stops on a reply without usage.cost.",
+  "note": "Initial research in #29 (docs/research/jev-cost.md): 718 tokens / $0.00003 per decision, ~$45 projected for items 41/42/45, wall time is the real constraint. Next: spend guard (max_cost_usd in the Jev profile) + cost line in meta.json, freeze-then-spend-once plan, item 41 target row count, optional compact-briefing draft (ask first: shared prompt text). Partly done in #31: cost record per run (meta.json usage: decisions, requests, cached, cost_usd; summed in the sweep report). Closed by #39: closing review in docs/research/jev-cost.md (patch 1.0.2: $0.0000322/decision, 37 decisions/s; BAL-007 + item 41 data ~$13; compact briefing not worth it for cost). Spend guard (max_cost_usd, $2/run) and the 50k-row dataset target land with item 41's PR (branch jev-dataset). Open risk: back up the Jev cache (one copy only).",
   "order": 51,
-  "status": "open",
+  "status": "done",
   "title": "Jev API calls + cost optimisation: spend guard and cost record per run, spend-once plan (freeze, keep cache, replay), dataset sized to training, compact briefing with the same facts",
   "type": "code"
  },
@@ -765,6 +765,49 @@ input.who{width:110px}
   "order": 52,
   "status": "done",
   "title": "Config out of code: every number in one YAML place, plus whole-repo audit fixes",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "47"
+  ],
+  "id": "53",
+  "label": "53",
+  "note": "Closed by #40: balance 1.0.3 (BAL-009), new world baseline. Laws herd_odds (0.5 base, +0.10 per other wolf, sheep protected only in a herd of 4+ others: -0.05, -0.01 per extra), needs_mate (partner at its threshold within sight) and contagious disease (0.05% + 0.025% per same-species neighbour). Wolves 24, start 40, gain 20, breed at 30 for viability; neither species extinct in 5/5 seeds under rules and random, 500 steps (20261206-try-baseline-3). Law-specific numbers optional (None) and required only for worlds that pick the law; micro and herd unchanged. The rules brain neither seeks mates nor herds.",
+  "order": 53,
+  "status": "done",
+  "title": "Baseline world: asymmetric herd predation, mate-finding, contagious disease",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "31",
+   "53"
+  ],
+  "id": "54",
+  "label": "54",
+  "note": "Closed by #41: run_world.py --seed N sets seed and world_seed together (as sweep.py does), so one run on another seed stays current-patch. Also logs Jev on baseline: seed 0 stopped by the OpenRouter key's $1/day cap at step 205; seed 1 complete, 500 steps, $2.44.",
+  "order": 54,
+  "status": "done",
+  "title": "run_world.py --seed for single runs on other seeds",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "17"
+  ],
+  "id": "56",
+  "label": "56",
+  "note": "metrics.position_excess (p at a slot - 1/K; 0 for an order-blind brain under shuffling), eval/position_bias.py per run and species, scripts/position_bias.py. Sanity: random exactly 0, rules within ±0.003 (micro and baseline, 5 seeds). Jev not measured yet: no API key or cache on this machine. Closed by #44.",
+  "order": 56,
+  "status": "done",
+  "title": "Option-position bias: how much more than chance the first and last shown option get",
   "type": "code"
  }
 ]

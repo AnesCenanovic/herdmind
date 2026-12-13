@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
     from herdmind.world.agents import Animal
     from herdmind.world.model import WorldModel
+    from herdmind.world.spec import LawsConfig
 
 _KIND_ORDER = {"wolf": 0, "sheep": 1, "grass": 2}
 
@@ -54,6 +55,26 @@ def animals_near(
     ]
 
 
+def counted_radii(laws: LawsConfig) -> tuple[int, ...]:
+    """Radii at which this world's laws count neighbours, so an animal can sense those counts.
+
+    ``herd_odds`` turns on the sheep within ``pack_radius`` of the prey and ``contagious`` on
+    the others of a kind within ``contagion_radius``. ``group_odds`` is left out on purpose:
+    the herd world's text stays as its Jev logs recorded it.
+
+    The counts are centred on the perceiving animal. For a sheep that is exactly what
+    ``herd_odds`` counts around it as prey; a wolf's count only approximates the herd around
+    the sheep it targets. Radii are Chebyshev, like the laws, while "in sight" is Manhattan
+    vision, so a diagonal neighbour can be within 1 cell yet out of sight when vision is 1.
+    """
+    radii = set()
+    if laws.predation == "herd_odds":
+        radii.add(laws.pack_radius)
+    if laws.disease == "contagious":
+        radii.add(laws.contagion_radius)
+    return tuple(sorted(radii))
+
+
 def perceive(world: WorldModel, a: Animal) -> Perception:
     """Nearest thing of each kind, and how many of each species, within vision (Manhattan).
 
@@ -84,6 +105,23 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
                     consider("grass", x, y)
     sightings = tuple(sorted(best.values(), key=lambda s: _KIND_ORDER[s.kind]))
     grass_here = int(world.bites[a.y, a.x]) if a.species == "sheep" else None
+    laws = world.spec.laws
+    near = tuple(
+        (radius, kind, len(animals_near(world, kind, a.x, a.y, radius=radius, exclude=a)))
+        for radius in counted_radii(laws)
+        for kind in PLURAL
+    )
+    ready = None
+    if laws.breeding == "needs_mate":
+        # A copy of the test in world/laws/breeding.py `_needs_mate` (own kind, in sight,
+        # at its breed_threshold); the law is balance-owned, so keep the two in step.
+        t = world.traits(a.species)
+        ready = sum(
+            o is not a
+            and o.energy >= t.breed_threshold
+            and abs(wrap_delta(a.x, o.x, g.width)) + abs(wrap_delta(a.y, o.y, g.height)) <= r
+            for o in world.animals(a.species)
+        )
     return Perception(
         a.species,
         a.energy,
@@ -91,4 +129,6 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
         sightings,
         tuple(seen.items()),
         world.spec.grid.max_bites,
+        near,
+        ready,
     )
