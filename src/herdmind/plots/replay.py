@@ -26,6 +26,7 @@ from herdmind.world.log import DECISIONS_FILE, read_decisions, read_events
 REPLAY_FILE = "replay.html"
 TEMPLATE = Path(__file__).with_name("replay.html")  # the viewer page; __DATA__ marks the frames
 SPECIES_CODE = {"sheep": 0, "wolf": 1}
+MAX_LEVEL = 9  # a cell's grass is sent as one digit; more bites than this look full
 PROB_DIGITS = 3  # shown as percentages; full precision stays in decisions.jsonl
 
 
@@ -65,10 +66,11 @@ def frame(
         ``[id, species code, x, y, energy]``; a decision is
         ``[id, option label ids, probs, chosen label id]`` with probs aligned to the
         options as the brain saw them (shuffled), and ``chosen`` the sampled option.
+        ``grass`` is one string per row, a digit per cell: the bites left on it.
     """
     return {
         "step": board.step,
-        "grass": list(board.grass),
+        "grass": ["".join(str(min(v, MAX_LEVEL)) for v in row) for row in board.bites],
         # Animals and decisions as short lists: a 100-step micro run is about 1 MB
         "animals": [
             [a.agent_id, SPECIES_CODE[a.species], a.x, a.y, a.energy] for a in board.animals
@@ -97,18 +99,33 @@ def replay_data(run_dir: str | Path) -> dict:
     for d in read_decisions(path) if path.is_file() else ():
         decisions.setdefault(d["step"], []).append(d)
     labels = Labels()
+    boards = read_ledger(run_dir)
     steps = [
-        frame(b, events.get(b.step, []), decisions.get(b.step + 1, []), labels)
-        for b in read_ledger(run_dir)
+        frame(b, events.get(b.step, []), decisions.get(b.step + 1, []), labels) for b in boards
     ]
-    return {"run": run_dir.name, "labels": labels.names, "steps": steps, "live": False}
+    return {
+        "run": run_dir.name,
+        "labels": labels.names,
+        "steps": steps,
+        "live": False,
+        "total_steps": boards[-1].step,
+        # The fullest cell seen: older ledgers do not say how much a cell can hold.
+        "max_bites": shown_max(max((v for b in boards for row in b.bites for v in row), default=1)),
+    }
+
+
+def shown_max(max_bites: int) -> int:
+    """The digit the page draws as a full cell."""
+    return max(1, min(max_bites, MAX_LEVEL))
 
 
 def page(data: Mapping) -> str:
     """The viewer page with ``data`` embedded (``replay_data`` or a live view's first frame)."""
     # "</" inside the JSON would close the script tag early
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    html = TEMPLATE.read_text(encoding="utf-8").replace("__WOLF_COLOR__", SPECIES_COLORS["wolf"])
+    html = TEMPLATE.read_text(encoding="utf-8")
+    for species, color in SPECIES_COLORS.items():  # the colours the figures use
+        html = html.replace(f"__{species.upper()}_COLOR__", color)
     return html.replace("__DATA__", payload)
 
 
