@@ -649,7 +649,7 @@ input.who{width:110px}
   ],
   "id": "44",
   "label": "44",
-  "note": "Small LoRA check done (docs/research/lora-pilot.md): 10k rows of jev-baseline-v1, one pass on a Colab T4; on 2,000 held-out Jev rows agreement 0.22 -> 0.97, KL 1.42 -> 0.02, first-option excess +0.12 -> +0.01, 'stay' 53% -> 1.3%. Remaining: retrain on fresh Jev data (current perceptions), load the adapter in the decider brain, world run against Jev.",
+  "note": "Small LoRA check done (docs/research/lora-pilot.md): 10k rows of jev-baseline-v1, one pass on a Colab T4; on 2,000 held-out Jev rows agreement 0.22 -> 0.97, KL 1.42 -> 0.02, first-option excess +0.12 -> +0.01, 'stay' 53% -> 1.3%. Remaining: retrain on fresh Jev data (current perceptions), load the adapter in the decider brain, world run against Jev. Adapter loading in the decider brain (branch decider-adapter): profiles name an adapter file + its LoRA shape; model_version gets +lora-<sha256[:12]>; profile lora-jev-baseline-v1. 5-step baseline smoke run: loads and runs, 0.17 s/decision.",
   "order": 44,
   "status": "open",
   "title": "Full fine-tune: soft vs hard labels + calibration fix (e.g. temperature scaling); adapters on HF Hub",

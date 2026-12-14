@@ -13,13 +13,15 @@ measuring the wording rather than the model.
 ``torch`` and ``decider`` come with the ``train`` extra and load on the first batch,
 so building this brain (and the fast tests) never needs them.
 
-For now this runs the base weights, so ``model_version`` is ``<repo>@<commit>``. Loading
-a fine-tuned adapter, and recording it in ``model_version``, comes with item 44, which
-defines the adapter format.
+A profile may name a LoRA adapter (``adapter``, the ``{name: tensor}`` file the training
+notebook saves) to load over the pinned base weights. ``model_version`` is
+``<repo>@<commit>``, plus ``+lora-<first 12 hex of the file's sha256>`` with an adapter, so
+a run records exactly which weights decided.
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import re
@@ -30,7 +32,15 @@ from dataclasses import dataclass
 import numpy as np
 
 from herdmind.brains.base import Decision
-from herdmind.distill.student import PromptRow, build_items, load_student, make_context
+from herdmind.common.config import REPO_ROOT
+from herdmind.distill.student import (
+    LoraParams,
+    PromptRow,
+    build_items,
+    load_adapter,
+    load_student,
+    make_context,
+)
 from herdmind.encoding.question import Question
 
 logger = logging.getLogger(__name__)
@@ -59,6 +69,8 @@ class DeciderParams:
     batch_size: int  # prompts per forward pass
     max_ctx_tokens: int  # context budget per prompt, as in training
     temperature: float  # probs = softmax(logits / temperature)
+    adapter: str  # LoRA weights file, relative to the repo root; "" = base weights only
+    lora: LoraParams  # the adapter's shape as trained; unused without an adapter
 
     def __post_init__(self) -> None:
         if not _COMMIT.fullmatch(self.revision):
@@ -103,6 +115,8 @@ def torch_backend(p: DeciderParams) -> Scorer:
     if p.device == "cuda" and not torch.cuda.is_available():
         raise DeciderError("profile asks for cuda, but torch sees no CUDA GPU")
     model, chat = load_student(p.model, p.revision, p.dtype)
+    if p.adapter:
+        load_adapter(model, REPO_ROOT / p.adapter, p.lora, p.dtype)
     model = model.to(p.device).eval()
     logger.info("decider: loaded %s@%s on %s (%s)", p.model, p.revision, p.device, p.dtype)
 
@@ -132,6 +146,9 @@ class DeciderBrain:
         """Build from a loaded profile; tests pass a fake ``backend``, so no torch."""
         self.params, self.profile = params, profile
         self.model_version = f"{params.model}@{params.revision}"
+        if params.adapter:  # hashed now, so a missing file fails before the run starts
+            digest = hashlib.sha256((REPO_ROOT / params.adapter).read_bytes()).hexdigest()
+            self.model_version += f"+lora-{digest[:12]}"
         self._score = backend  # the real model loads on the first batch, before timing
 
     def decide_batch(self, questions: Sequence[Question]) -> list[Decision]:
