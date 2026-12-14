@@ -68,6 +68,9 @@ session; open issues are in `docs/balance/queue.yaml` and the history of the num
 `docs/run-log.md`. Runs use the current patch; add `--local` to apply your personal
 `configs/local/overrides.yaml`. Research notes are in `docs/research/`.
 
+How the code is put together, one page per part (world, encoding, brains, evaluation,
+distillation, viewing): [`docs/parts/`](docs/parts/README.md).
+
 ## Development
 
 ```
