@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from herdmind.plots.replay import replay_data, write_replay
+from herdmind.plots.replay import Labels, frame, replay_data, write_replay
+from herdmind.world.ledger import BoardState
 from herdmind.world.log import DECISIONS_FILE, EVENTS_FILE
 from tests.plots.conftest import write_run
 
@@ -20,6 +21,9 @@ def test_replay_has_every_step_with_its_events(tmp_path: Path) -> None:
 
     assert [s["step"] for s in data["steps"]] == [0, 1]
     assert [len(s["animals"]) for s in data["steps"]] == [3, 2]
+    most = max(int(v) for s in data["steps"] for row in s["grass"] for v in row)
+    assert data["max_bites"] == max(1, most)
+    assert data["total_steps"] == 1
     assert data["steps"][0]["animals"][-1] == [100, 1, 0, 0, 5]  # wolf code 1
     assert data["steps"][0]["events"] == []
     assert data["steps"][1]["events"] == [event]
@@ -34,7 +38,7 @@ def test_write_replay_escapes_script_close(tmp_path: Path) -> None:
     html = write_replay(run_dir).read_text(encoding="utf-8")
 
     assert html.count("</script>") == 1
-    assert "__DATA__" not in html
+    assert "__DATA__" not in html and "_COLOR__" not in html
 
 
 def _decision(step: int, agent_id: int, options: list[str], probs: list[float], chosen: str):
@@ -67,3 +71,11 @@ def test_replay_without_decisions_still_renders(tmp_path: Path) -> None:
     data = replay_data(run_dir)
 
     assert data["steps"][0]["decisions"] == [] and data["labels"] == []
+
+
+def test_frame_sends_the_bites_left_on_each_cell() -> None:
+    board = BoardState(step=0, regrow=((0, 4, 2),), animals=(), bites=((3, 1, 0),))
+
+    assert frame(board, [], [], Labels())["grass"] == ["310"]
+    many = BoardState(step=0, regrow=((0,),), animals=(), bites=((12,),))
+    assert frame(many, [], [], Labels())["grass"] == ["9"]  # one character per cell, always
