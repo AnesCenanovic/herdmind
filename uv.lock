@@ -727,6 +727,7 @@ dependencies = [
 [package.optional-dependencies]
 train = [
     { name = "decider-ai" },
+    { name = "flash-linear-attention" },
     { name = "peft" },
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32'" },
     { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "sys_platform == 'win32'" },
@@ -741,6 +742,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "decider-ai", marker = "extra == 'train'", specifier = ">=1.10" },
+    { name = "flash-linear-attention", marker = "extra == 'train'", specifier = "==0.6.0" },
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "mesa", specifier = ">=3.3.1" },
     { name = "numpy", specifier = ">=1.26" },

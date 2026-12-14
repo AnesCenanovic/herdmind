@@ -33,7 +33,6 @@ from herdmind.world.log import DECISIONS_FILE, DECISIONS_PARQUET, read_briefings
 
 logger = logging.getLogger(__name__)
 
-SPLITS = ("train", "val")
 CARD_FILE = "card.json"
 CARD_MD = "data_card.md"
 # What a dataset row keeps: enough to rebuild the student's prompt and trace the row

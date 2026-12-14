@@ -279,7 +279,7 @@ def run_pilot(cfg: PilotConfig, batch_dir: str | Path) -> Path:
         model.to(device).train()
         if cuda:
             torch.cuda.reset_peak_memory_stats()
-        batches = _batches(items, rows, cfg.batch_size, model.tok.pad_token_id, device, rng)
+        batches = make_batches(items, rows, cfg.batch_size, model.tok.pad_token_id, device, rng)
         params = [p for p in model.parameters() if p.requires_grad]
         timings = train_steps(model, params, batches, cfg, device)
 
@@ -328,7 +328,7 @@ def _load_student(cfg: PilotConfig, rows: Sequence[DistillRow]) -> tuple[Any, li
     return model, items
 
 
-def _batches(
+def make_batches(
     items: Sequence[dict],
     rows: Sequence[DistillRow],
     batch_size: int,

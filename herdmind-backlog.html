@@ -924,6 +924,32 @@ input.who{width:110px}
   "status": "done",
   "title": "Perception tie-break: equally near sightings picked at random, not by scan order",
   "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [],
+  "id": "64",
+  "label": "64",
+  "note": "Post-merge audit fixes: flash-linear-attention==0.6.0 pinned in the train extra (newer kernels fail on a T4); Colab training notebook committed as notebooks/lora_train.ipynb (trains on main, records the commit), pilot helper _batches made public as make_batches; group_odds counts now perceivable (counted_radii), stale comment removed; README and CLAUDE.md brain status; micro-jev-300 / herd-jev-300 descriptions no longer claim to build the dataset; resolved questions marked in docs/research/decider-2b.md and lora-pilot.md; two unused constants removed; .gitignore trimmed from 237 to 38 lines (same files ignored). Closed by #51.",
+  "order": 64,
+  "status": "done",
+  "title": "Repo cleanup after the December merges",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "36"
+  ],
+  "id": "65",
+  "label": "65",
+  "note": "world/perception.py counts mates 'ready to breed' with a copy of the needs_mate test in world/laws/breeding.py ('keep the two in step'). Move the test into one function in world/perception.py and have the law call it. The law file is balance-owned: do it in a /balance session or a balance subagent.",
+  "order": 65,
+  "status": "open",
+  "title": "One shared ready-mate test for perception and the needs_mate law (balance session)",
+  "type": "code"
  }
 ]
 </script>
