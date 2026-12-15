@@ -24,7 +24,7 @@ from herdmind.world.describe import briefing
 from herdmind.world.laws import make_laws
 from herdmind.world.ledger import BoardState, snapshot
 from herdmind.world.log import DecisionRecord, EventRecord, LogSink
-from herdmind.world.perception import animals_near, perceive
+from herdmind.world.perception import PositionIndex, animals_near, perceive
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
 
@@ -69,10 +69,11 @@ class WorldModel(mesa.Model):
     def step(self) -> None:
         self.step_no += 1
         acting = self.animals()
+        index = PositionIndex(acting, self.spec.grid)  # the board is frozen until everyone moves
         questions = [
             encode(
                 a.unique_id,
-                perceive(self, a),
+                perceive(self, a, index),
                 self.actions[a.species],
                 self.briefings[a.species],
                 self.rng,

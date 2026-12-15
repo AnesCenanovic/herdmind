@@ -6,6 +6,7 @@ animal knows; ``encoding/`` decides how that is written down.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from herdmind.encoding.state import HERE, PLURAL, Perception, Sighting
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 
     from herdmind.world.agents import Animal
     from herdmind.world.model import WorldModel
-    from herdmind.world.spec import LawsConfig
+    from herdmind.world.spec import GridParams, LawsConfig
 
 _KIND_ORDER = {"wolf": 0, "sheep": 1, "grass": 2}
 
@@ -37,6 +38,36 @@ def direction(dx: int, dy: int) -> str:
     return "east" if dx > 0 else "west"
 
 
+class PositionIndex:
+    """The animals of a frozen board by cell, so a nearby search reads only nearby cells.
+
+    Without it every perception scans every animal, so a step costs animals squared;
+    with it a perception costs the cells within reach. Build one when the board stops
+    changing (all questions of a step are asked before anyone moves) and drop it after.
+
+    ``around`` hands animals back in the order they were given, so code that walks them
+    (and draws tie-breaks from the run's RNG as it goes) does exactly what a full scan
+    did: runs stay bit-identical to the scan this replaces.
+    """
+
+    def __init__(self, animals: Iterable[Animal], grid: GridParams) -> None:
+        self.width, self.height = grid.width, grid.height
+        self._cells: dict[tuple[int, int], list[tuple[int, Animal]]] = {}
+        for order, a in enumerate(animals):
+            self._cells.setdefault((a.x, a.y), []).append((order, a))
+
+    def around(self, x: int, y: int, reach: int) -> list[Animal]:
+        """Every animal within ``reach`` cells on both axes (a square; callers filter further).
+
+        The square wraps around the torus; a reach wider than the grid visits each
+        column or row once.
+        """
+        xs = {(x + d) % self.width for d in range(-reach, reach + 1)}
+        ys = {(y + d) % self.height for d in range(-reach, reach + 1)}
+        found = [e for cx in xs for cy in ys for e in self._cells.get((cx, cy), ())]
+        return [a for _, a in sorted(found, key=lambda e: e[0])]
+
+
 def animals_near(
     world: WorldModel,
     species: str,
@@ -44,13 +75,20 @@ def animals_near(
     y: int,
     radius: int = 1,
     exclude: Animal | None = None,
+    index: PositionIndex | None = None,
 ) -> list[Animal]:
-    """Animals of ``species`` within ``radius`` cells (Chebyshev, so diagonals count)."""
+    """Animals of ``species`` within ``radius`` cells (Chebyshev, so diagonals count).
+
+    With an ``index`` of the current board only nearby cells are read; the answer and
+    its order are the same as without.
+    """
     g = world.spec.grid
+    pool = world.animals(species) if index is None else index.around(x, y, radius)
     return [
         o
-        for o in world.animals(species)
-        if o is not exclude
+        for o in pool
+        if o.species == species
+        and o is not exclude
         and max(abs(wrap_delta(x, o.x, g.width)), abs(wrap_delta(y, o.y, g.height))) <= radius
     ]
 
@@ -74,7 +112,7 @@ def counted_radii(laws: LawsConfig) -> tuple[int, ...]:
     return tuple(sorted(radii))
 
 
-def perceive(world: WorldModel, a: Animal) -> Perception:
+def perceive(world: WorldModel, a: Animal, index: PositionIndex | None = None) -> Perception:
     """Nearest thing of each kind, and how many of each species, within vision (Manhattan).
 
     An animal on the same cell is seen as ``here``: sharing a cell is what the
@@ -85,8 +123,13 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
     equal chance. Keeping the first one found made the scan order a bias: grass was
     scanned north first, so tied grass was always reported north, and Jev's sheep (which
     follow the reported grass) drifted north (docs/research/perception-tiebreak.md).
+
+    ``index`` is the board's ``PositionIndex``; the world passes one per step so a step
+    does not scan every animal once per animal. Without it one is built for this call.
     """
     g, r = world.spec.grid, world.traits(a.species).vision
+    if index is None:
+        index = PositionIndex(world.animals(), g)
     best: dict[str, Sighting] = {}
     ties: dict[str, int] = {}  # how many equally near things of each kind were seen so far
     seen = dict.fromkeys(PLURAL, 0)  # both species always, so the text keeps one shape
@@ -110,7 +153,7 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
             ties[kind] = 1
         best[kind] = Sighting(kind, dist, direction(dx, dy) if dist else HERE)
 
-    for o in world.animals():
+    for o in index.around(a.x, a.y, r):
         if o is not a:
             consider(o.species, o.x, o.y)
     if a.species == "sheep":
@@ -123,7 +166,7 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
     grass_here = int(world.bites[a.y, a.x]) if a.species == "sheep" else None
     laws = world.spec.laws
     near = tuple(
-        (radius, kind, len(animals_near(world, kind, a.x, a.y, radius=radius, exclude=a)))
+        (radius, kind, len(animals_near(world, kind, a.x, a.y, radius, exclude=a, index=index)))
         for radius in counted_radii(laws)
         for kind in PLURAL
     )
@@ -134,9 +177,10 @@ def perceive(world: WorldModel, a: Animal) -> Perception:
         t = world.traits(a.species)
         ready = sum(
             o is not a
+            and o.species == a.species
             and o.energy >= t.breed_threshold
             and abs(wrap_delta(a.x, o.x, g.width)) + abs(wrap_delta(a.y, o.y, g.height)) <= r
-            for o in world.animals(a.species)
+            for o in index.around(a.x, a.y, r)
         )
     return Perception(
         a.species,
