@@ -43,9 +43,9 @@ uv run python scripts/catalogue.py run micro-rules    # about 40 s
 ```
 
 Worlds are declared in YAML (`configs/islands.yaml` is the main world, a generated map with
-rock, grass islands and grouped starts; `configs/baseline.yaml` is its control, the same laws
-on an open, scattered map; `configs/micro.yaml` and `configs/herd.yaml` are simpler). Every
-run is written into a batch, e.g. `runs/20261129-try-first-look/micro_rules_100st_s0/`
+rock, grass islands and grouped starts; `configs/baseline.yaml` has the
+same laws on an open, scattered map, with some other numbers too; `configs/micro.yaml` and
+`configs/herd.yaml` are simpler). Every run is written into a batch, e.g. `runs/20261129-try-first-look/micro_rules_100st_s0/`
 (gitignored); `docs/runs.md` explains the names and what each file holds.
 
 ```

@@ -254,6 +254,15 @@ def test_a_diagonal_sighting_is_either_axis_only_with_fair_diagonals():
             assert 150 < got.count("south") < 250
 
 
+def test_tied_diagonal_sightings_favour_no_direction():
+    # Four wolves, all 4 cells away, one on each diagonal: every direction a quarter each.
+    corners = [("wolf", 9 + dx, 9 + dy) for dx in (-2, 2) for dy in (-2, 2)]
+    w, (me, *_) = _world([], [("sheep", 9, 9), *corners])
+    w.spec = dataclasses.replace(w.spec, fair_diagonals=True)
+    got = [perceive(w, me).nearest("wolf").direction for _ in range(800)]
+    assert all(150 < got.count(d) < 250 for d in ("north", "south", "east", "west"))
+
+
 # --- grass ---
 
 

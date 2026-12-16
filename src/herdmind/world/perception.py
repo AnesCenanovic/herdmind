@@ -179,7 +179,8 @@ def ready_mates(world: WorldModel, a: Animal, index: PositionIndex | None = None
     Uses the world's ``positions`` index while a phase keeps one, like ``animals_near``.
     """
     t, g = world.traits(a.species), world.spec.grid
-    index = index or world.positions
+    if index is None:
+        index = world.positions
     pool = world.animals(a.species) if index is None else index.around(a.x, a.y, t.vision)
     n = 0
     for o in pool:
