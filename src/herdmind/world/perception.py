@@ -43,7 +43,9 @@ class PositionIndex:
 
     Without it every perception scans every animal, so a step costs animals squared;
     with it a perception costs the cells within reach. Build one when the board stops
-    changing (all questions of a step are asked before anyone moves) and drop it after.
+    changing and drop it when it changes again: the questions of a step are asked
+    before anyone moves, and the world keeps one as ``positions`` through the hunt
+    (each eaten sheep is taken off with ``remove``) and the disease and breeding rolls.
 
     ``around`` hands animals back in the order they were given, so code that walks them
     (and draws tie-breaks from the run's RNG as it goes) does exactly what a full scan
@@ -67,6 +69,11 @@ class PositionIndex:
         found = [e for cx in xs for cy in ys for e in self._cells.get((cx, cy), ())]
         return [a for _, a in sorted(found, key=lambda e: e[0])]
 
+    def remove(self, a: Animal) -> None:
+        """Take a dead animal off the board; the others keep their order."""
+        cell = (a.x, a.y)
+        self._cells[cell] = [e for e in self._cells.get(cell, ()) if e[1] is not a]
+
 
 def animals_near(
     world: WorldModel,
@@ -80,9 +87,13 @@ def animals_near(
     """Animals of ``species`` within ``radius`` cells (Chebyshev, so diagonals count).
 
     With an ``index`` of the current board only nearby cells are read; the answer and
-    its order are the same as without.
+    its order are the same as without. Without one, the world's ``positions`` index is
+    used while a phase keeps one (the laws call this without knowing about indexes),
+    and every animal is scanned otherwise.
     """
     g = world.spec.grid
+    if index is None:
+        index = world.positions
     pool = world.animals(species) if index is None else index.around(x, y, radius)
     return [
         o
