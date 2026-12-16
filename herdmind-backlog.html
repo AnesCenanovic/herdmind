@@ -501,7 +501,7 @@ input.who{width:110px}
   ],
   "id": "34",
   "label": "34",
-  "note": "Perception radius partly done in #12 (per-species `vision` trait). Remaining: the call action.",
+  "note": "Perception radius partly done in #12 (per-species `vision` trait). Remaining: the call action. #58: hearing (moving makes noise, staying is silent) takes its place for now: information beyond sight without a new action.",
   "order": 34,
   "status": "open",
   "title": "\"Call\" action + perception radius so signalling can emerge",
@@ -949,6 +949,20 @@ input.who{width:110px}
   "order": 65,
   "status": "open",
   "title": "One shared ready-mate test for perception and the needs_mate law (balance session)",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "65"
+  ],
+  "id": "66",
+  "label": "66",
+  "note": "#58: the mechanics, all optional, existing worlds bit-identical: generated layout (rock ridges, grass islands, grouped starts), rock blocks movement and sight, bare_slowdown, hearing; cohesion metrics count walkable cells only. Remaining: the world YAML, balanced in a balance session (pass mark: no species extinct in 5 seeds x 500 steps under rules and random).",
+  "order": 66,
+  "status": "open",
+  "title": "New main world `islands`: 30x30 with rock, grass islands, grouped starts and hearing; baseline stays as the control",
   "type": "code"
  }
 ]
