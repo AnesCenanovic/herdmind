@@ -72,7 +72,7 @@ def _terrain_facts(spec: WorldSpec) -> list[str]:
 
 
 def _sighting_facts(spec: WorldSpec) -> list[str]:
-    """What the sighting lines mean; only with ``fair_diagonals``, so older worlds keep their text."""
+    """What the sighting lines mean; only with ``fair_diagonals``: older worlds keep their text."""
     if not spec.fair_diagonals:
         return []
     return [
