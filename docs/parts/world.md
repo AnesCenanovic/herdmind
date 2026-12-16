@@ -6,8 +6,10 @@ what it does.
 
 ## A world is a YAML file
 
-Every world is declared in `configs/<name>.yaml` (`baseline.yaml` is the main one,
-`micro.yaml` and `herd.yaml` are smaller). It holds:
+Every world is declared in `configs/<name>.yaml` (`islands.yaml` is the main one,
+`baseline.yaml` has the same laws on an open, scattered map, `micro.yaml` and `herd.yaml` are
+simpler). baseline and islands also differ in numbers (wolf energy per kill, hearing, grass
+regrowth), so comparing them does not isolate the effect of the map. A world file holds:
 
 - `grid`: size, how much starts as grass, bites per cell, regrowth time;
 - `species.sheep` / `species.wolf`: *traits*, the numbers (count, energy, speed,
@@ -50,6 +52,9 @@ A world can also declare these; one that leaves them out behaves as if they did 
   slower, so grass creeps outwards from where it is but can never die out.
 - `species.<kind>.hearing`: how far an animal hears others that moved in the last step, rock
   or not. It learns how many and roughly where, not how far; one that stayed put is silent.
+
+- `fair_diagonals`: something seen on an exact diagonal is reported along either axis at
+  random. Without it, it is always north or south, which favours that axis.
 
 ## One step
 

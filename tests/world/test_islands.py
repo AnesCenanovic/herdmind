@@ -14,6 +14,7 @@ from herdmind.encoding.state import parse, render
 from herdmind.world.agents import Animal
 from herdmind.world.describe import briefing
 from herdmind.world.experiment import run_experiment
+from herdmind.world.laws import breeding
 from herdmind.world.layout import connected, make_layout
 from herdmind.world.ledger import read_terrain
 from herdmind.world.model import WorldModel
@@ -177,6 +178,16 @@ def test_grass_and_mates_behind_rock_are_hidden():
     assert ready_mates(w, a) == 1 == ready_mates(w, a, PositionIndex([a, b], w.spec.grid))
 
 
+def test_a_mate_behind_rock_does_not_allow_breeding():
+    w, (a, _) = _world([(6, 5)], [("sheep", 5, 5), ("sheep", 7, 5)])
+    law = breeding.KINDS["needs_mate"]
+    before = w.rng.bit_generator.state
+    assert not any(law.apply(w, a) for _ in range(200))
+    assert w.rng.bit_generator.state == before  # no mate, no draw
+    w.rock[5, 6] = False
+    assert any(law.apply(w, a) for _ in range(200))
+
+
 # --- hearing ---
 
 
@@ -231,6 +242,25 @@ def test_text_round_trips_and_old_worlds_keep_theirs():
     told = briefing(_spec(bare_slowdown=4), "wolf")
     assert "Some cells are rock" in told and "4 times slower" in told
     assert "Wolves hear every animal up to 8 cells away" in told
+
+
+def test_a_diagonal_sighting_is_either_axis_only_with_fair_diagonals():
+    for fair, want in ((None, {"south"}), (True, {"south", "east"})):
+        w, (me, _) = _world([], [("sheep", 2, 2), ("wolf", 4, 4)])
+        w.spec = dataclasses.replace(w.spec, fair_diagonals=fair)
+        got = [perceive(w, me).nearest("wolf").direction for _ in range(400)]
+        assert set(got) == want
+        if fair:
+            assert 150 < got.count("south") < 250
+
+
+def test_tied_diagonal_sightings_favour_no_direction():
+    # Four wolves, all 4 cells away, one on each diagonal: every direction a quarter each.
+    corners = [("wolf", 9 + dx, 9 + dy) for dx in (-2, 2) for dy in (-2, 2)]
+    w, (me, *_) = _world([], [("sheep", 9, 9), *corners])
+    w.spec = dataclasses.replace(w.spec, fair_diagonals=True)
+    got = [perceive(w, me).nearest("wolf").direction for _ in range(800)]
+    assert all(150 < got.count(d) < 250 for d in ("north", "south", "east", "west"))
 
 
 # --- grass ---

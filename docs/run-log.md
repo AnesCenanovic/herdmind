@@ -179,3 +179,55 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   s0: wolves overshot (peak 67), sheep eaten down to 1 by step 220, wolves starved out at step 340, the lone sheep cannot breed. s1 coexisted to 500 (sheep 91, wolves 35). Like-for-like caveat on the comparison: Jev s1 (`runs/20261206-try-baseline-jev`, patch 1.0.3 but made before perception changes #42 and tie-break #50): sheep end 108 (min 58, peak 137), wolf end 27 (min 23, peak 49), stay share 0.065/0.107; LoRA s1: sheep 91 (52, 137), wolf 35 (21, 51), stay 0.053/0.112. One seed each, different code: not a comparison of results. The stopped base-Decider run (`runs/20261212-try-decider-baseline`, seed 1, status running, only ~128 steps) had stay share 0.45 sheep / 0.60 wolf, wolves down to 1 and only 25 sheep eaten by step 128, vs LoRA stay 0.05/0.11; the base run predates #50 too ·
   Windows RTX 3060 12 GB, float16, batch_size 16; flash-linear-attention Triton kernels unavailable on Windows (no triton), so transformers used the slow reference PyTorch gated-delta-rule path (likely the main cause of the ~17.7 s/step; not measured); no Jev usage, no cost ·
   `runs/20261214-eval-decider-lora/` on @AnesCenanovic · eval of the trained student on baseline, vs Jev and the base model; stopped at seed 2 by the user
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands (new world, not yet in the 1.0.3 lock), rules and random groups side by side · patch 1.0.3 + unshipped islands, overrides none, dirty False ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps ·
+  rules: sheep end 109.2±4.3 (min 56.6±14.5, peak 176.0±22.8), wolf end 1.6±1.3 (min 1.4±0.9, peak 43.0±1.7), extinct 0/5 both, wolf births 22.6±8.0, sheep eaten 109.4±41.8, starved 734.6±13.6, disease 52.8±4.5, wolf starved 50.2±7.8 ·
+  random: sheep end 127.2±9.2 (min 62.6±10.4, peak 163.2±7.3), wolf end 1.0±0.7 (min 1.0±0.7, peak 41.4±1.7), wolf extinct 1/5 (s2, step 120), sheep extinct 0/5, wolf births 17.4±5.9, sheep eaten 70.0±38.9, starved 739.0±20.9, disease 58.6±5.8, wolf starved 46.6±4.9 · 256 s wall for both sets ·
+  `runs/20261216-balance-islands-start/` on @AnesCenanovic · BAL-010: first viability sweep of the new world islands
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands~gain25 (new world, not yet in the 1.0.3 lock), rules and random groups side by side · patch 1.0.3 + unshipped islands, overrides wolf energy_gain 25 (variant gain25), dirty False · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps ·
+  rules: sheep end 106.0±9.9 (min 55.2±10.0, peak 170.6±22.4), wolf end 10.2±6.5 (min 4.8±1.9, peak 43.0±1.7), extinct 0/5 both, wolf births 55.6±20.5, sheep eaten 231.8±54.6 ·
+  random: sheep end 130.6±11.2 (min 67.2±9.5, peak 166.8±17.5), wolf end 9.6±11.7 (min 3.2±2.5, peak 41.6±1.9), extinct 0/5 both, wolf births 37.4±34.2, sheep eaten 144.8±127.5 ·
+  three variants ran in parallel, ~303 s wall for all ·
+  `runs/20261216-balance-islands-wolves/` on @AnesCenanovic · BAL-010: do wolves persist with more energy per kill or a higher start count
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands~gain30 (new world, not yet in the 1.0.3 lock), rules and random groups side by side · patch 1.0.3 + unshipped islands, overrides wolf energy_gain 30 (variant gain30), dirty False · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps ·
+  rules: sheep end 82.8±41.5 (min 36.8±6.8, peak 158.4±12.7), wolf end 31.0±20.3 (min 13.8±5.0, peak 57.2±9.5), extinct 0/5 both, wolf births 220.4±39.0, sheep eaten 517.0±53.5 ·
+  random: sheep end 110.4±14.8 (min 61.8±9.3, peak 167.6±19.8), wolf end 18.2±12.4 (min 6.4±3.9, peak 43.0±2.5), extinct 0/5 both, wolf births 94.0±72.9, sheep eaten 258.4±156.1 ·
+  three variants ran in parallel, ~303 s wall for all ·
+  `runs/20261216-balance-islands-wolves/` on @AnesCenanovic · BAL-010: do wolves persist with more energy per kill or a higher start count
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands~count45 (new world, not yet in the 1.0.3 lock), rules and random groups side by side · patch 1.0.3 + unshipped islands, overrides wolf count 45 (variant count45), dirty False · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps ·
+  rules: sheep end 125.6±22.0 (min 45.8±24.0, peak 183.6±7.2), wolf end 2.0±1.6 (min 1.6±1.1, peak 62.8±2.6), wolf extinct 1/5 (s0, step 160), wolf births 27.4±6.7, sheep eaten 119.8±43.4 ·
+  random: sheep end 135.0±10.7 (min 57.0±4.3, peak 169.4±8.8), wolf end 1.4±0.5 (min 1.4±0.5, peak 61.6±3.9), extinct 0/5 both, wolf births 19.2±3.3, sheep eaten 71.6±22.6 ·
+  three variants ran in parallel, ~303 s wall for all ·
+  `runs/20261216-balance-islands-wolves/` on @AnesCenanovic · BAL-010: do wolves persist with more energy per kill or a higher start count
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands~gain35 (new world, not yet in the 1.0.3 lock), rules and random groups side by side · patch 1.0.3 + unshipped islands, overrides wolf energy_gain 35 (variant gain35), dirty False · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps, all 10 runs status complete ·
+  rules: sheep end 41.4±32.5 (min 16.6±16.5, peak 159.4±21.7), wolf end 36.8±27.0 (min 9.8±6.6, peak 66.6±4.6), wolf extinct 1/5 (s3, step 399; sheep left at 1 from s3, not extinct), wolf births 241.0±78.0, sheep eaten 443.2±132.0 ·
+  random: sheep end 97.0±30.9 (min 54.8±4.8, peak 162.0±22.3), wolf end 33.6±22.0 (min 8.4±5.0, peak 57.2±10.3), extinct 0/5 both, wolf births 200.2±114.2, sheep eaten 386.0±191.2 ·
+  two variants ran in parallel, ~276 s wall for both ·
+  `runs/20261216-balance-islands-wolves/` on @AnesCenanovic · BAL-010: does gain30 have a safer neighbour for the wolf minimum
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands~gain30-breed25 (new world, not yet in the 1.0.3 lock), rules and random groups side by side · patch 1.0.3 + unshipped islands, overrides wolf energy_gain 30, breed_threshold 25 (variant gain30-breed25), dirty False · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps, all 10 runs status complete ·
+  rules: sheep end 92.8±22.5 (min 41.8±23.8, peak 162.8±11.5), wolf end 21.0±15.2 (min 9.8±6.3, peak 56.8±11.0), extinct 0/5 both, wolf births 211.2±82.9, sheep eaten 440.0±156.0 ·
+  random: sheep end 118.6±13.4 (min 61.8±7.9, peak 159.2±8.9), wolf end 24.8±15.6 (min 5.8±4.2, peak 45.8±1.3), extinct 0/5 both, wolf births 122.0±75.1, sheep eaten 290.2±141.6 ·
+  two variants ran in parallel, ~276 s wall for both ·
+  `runs/20261216-balance-islands-wolves/` on @AnesCenanovic · BAL-010: does gain30 have a safer neighbour for the wolf minimum
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands (final candidate: wolf energy_gain 30; new world, not yet in the 1.0.3 lock), rules and random groups · patch 1.0.3 + unshipped islands, overrides none, dirty False ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · fresh seeds 5–9 (none used while choosing the numbers), 500 steps, all 10 runs status complete ·
+  rules: sheep end 92.6±44.8 (min 36.6±8.5, peak 169.8±14.8), wolf end 31.2±17.2 (min 9.4±5.3, peak 57.8±10.5; lowest 2 in s6), extinct 0/5 both, wolf births 202.0±37.6, sheep eaten 476.8±85.8 ·
+  random: sheep end 86.2±14.3 (min 61.2±14.2, peak 166.6±13.2), wolf end 32.0±11.9 (min 5.6±2.7, peak 43.6±2.1; lowest 3 in s7), extinct 0/5 both, wolf births 111.4±53.0, sheep eaten 300.8±120.0 ·
+  `runs/20261216-balance-islands-confirm/` on @AnesCenanovic · BAL-010: one check of the final numbers on fresh seeds
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands (same final candidate) · patch 1.0.3 + unshipped islands, overrides none, dirty False ·
+  rules-0.4.0/default@31968a5b, both species · seed 0 (one run, for looking), 500 steps, complete · sheep end 76 (min 47, peak 149), wolf end 21 (min 19, peak 54) ·
+  `runs/20261216-balance-islands-replay/islands_rules_500st_s0/replay.html` on @AnesCenanovic · BAL-010: replay of the final numbers
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands (accepted numbers: wolf energy_gain 30, wolf count 36, fair_diagonals on; shipped as 1.0.4 right after), rules and random groups · patch 1.0.3 + unshipped islands, overrides none, dirty False ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–9, 500 steps, all 20 runs status complete · neither species extinct in any run ·
+  rules s0–4: sheep end 71.2±33.7 (min 37.0±16.3, peak 175.6±23.9), wolf end 34.0±19.0 (min 8.6±4.2, peak 54.4±6.7), wolf births 158.8±75.1, sheep eaten 401.6±142.9; s5–9: sheep end 78.6±36.3 (min 30.4±18.7, peak 169.6±19.9), wolf end 28.2±22.3 (min 8.0±3.7, peak 61.0±12.5), wolf births 182.8±66.2, sheep eaten 428.2±116.0; lowest sheep 13 (s9), lowest wolves 4 (s2, s9) ·
+  random s0–4: sheep end 106.2±20.8 (min 67.2±5.4, peak 160.2±17.9), wolf end 25.2±7.2 (min 6.2±4.2, peak 52.0±6.7), wolf births 128.4±66.3, sheep eaten 319.2±143.7; s5–9: sheep end 113.0±22.9 (min 58.8±15.0, peak 162.0±9.6), wolf end 23.6±15.2 (min 7.2±4.2, peak 50.8±1.1), wolf births 155.0±82.0, sheep eaten 373.6±182.3; lowest sheep 38 (s9), lowest wolves 2 (s1; s5, which also ends with 2) ·
+  `runs/20261216-balance-islands-final/` on @AnesCenanovic · BAL-010: the accepted numbers, checked before shipping
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands (wolf count back to 31, the user's choice; energy_gain 30, fair_diagonals on), rules only · patch 1.0.4 as first written locally (36 wolves, never merged) + this one change; 1.0.4 was then re-shipped with exactly these numbers · overrides none, dirty False ·
+  rules-0.4.0/default@31968a5b, both species · seeds 0–4, 500 steps, all 5 runs status complete ·
+  rules: sheep end 84.4±28.0 (min 48.2±11.4, peak 154.6±9.0), wolf end 37.6±12.1 (min 11.2±4.0, peak 50.4±6.8), extinct 0/5 both, wolf births 177.2±57.1, sheep eaten 444.8±98.1 · random not run on this exact combination, by the user's choice ·
+  `runs/20261216-balance-islands-31/` (replay.html in seed 0) on @AnesCenanovic · BAL-010: check of the shipped numbers

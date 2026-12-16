@@ -218,9 +218,9 @@ class BrainsConfig:
 class WorldSpec:
     """A whole world. ``world_seed`` fixes the starting map, ``seed`` everything after.
 
-    Only ``description``, ``brains`` and ``layout`` have defaults: the first two are not
-    world numbers (brains are swapped per run, ``with_brains``), and no layout means a
-    uniformly scattered start without rock.
+    Only ``description``, ``brains``, ``layout`` and ``fair_diagonals`` have defaults: the
+    first two are not world numbers (brains are swapped per run, ``with_brains``), and the
+    others are optional mechanics that are off when left out.
     """
 
     name: str
@@ -232,6 +232,9 @@ class WorldSpec:
     species: Species
     laws: LawsConfig
     layout: LayoutParams | None = None
+    # Something seen on an exact diagonal is reported along either axis, at random. None:
+    # always north or south, as worlds from before this setting do.
+    fair_diagonals: bool | None = None
     brains: BrainsConfig = field(default_factory=BrainsConfig)
 
     def __post_init__(self) -> None:
