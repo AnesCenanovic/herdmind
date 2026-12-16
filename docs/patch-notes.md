@@ -48,15 +48,18 @@ Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
   baseline stays as the control.
 - Changes:
   - islands: new world. baseline's numbers except: `grid` 25x25 → 30x30, `grass_fraction` 0.5 → 0.35,
-    sheep `count` 60 → 79, wolf `count` 24 → 36, wolf `energy_gain` 20 → 30. Optional settings baseline
+    sheep `count` 60 → 79, wolf `count` 24 → 31, wolf `energy_gain` 20 → 30. Optional settings baseline
     leaves out: `bare_slowdown` 4, `hearing` 8 for both species, `fair_diagonals` true (a diagonal
     sighting is told along either axis at random) and the `layout` block (the generated map).
   - Law `breeding: needs_mate` now counts mates with perception's `ready_mates`, so a mate hidden behind
     rock does not count. Worlds without rock are unaffected: baseline ran identically before and after.
-- Evidence: BAL-010. `20261216-balance-islands-start` and `20261216-balance-islands-wolves` (wolf
-  `energy_gain` 30 chosen; at 20 the wolves died out or dwindled to one), `20261216-balance-islands-confirm`
-  (fresh seeds 5–9, with 31 wolves) and `20261216-balance-islands-final` (the shipped numbers: neither
-  species extinct in seeds 0–9 under rules and random, 500 steps; lowest wolf count 2).
+- Evidence: BAL-010, 500 steps each. Shipped numbers: `20261216-balance-islands-31`, rules only, seeds
+  0–4 (the user's choice): neither species extinct, lowest wolf count 8. The random brain was not run on
+  this exact combination; it passed seeds 0–9 with 31 wolves without `fair_diagonals`
+  (`20261216-balance-islands-wolves`, `20261216-balance-islands-confirm`) and with 36 wolves with it
+  (`20261216-balance-islands-final`). `energy_gain` 30 was chosen in `20261216-balance-islands-wolves`;
+  at 20 (`20261216-balance-islands-start`) the wolves died out or dwindled to one. 36 wolves passed too
+  but were no clearly safer, so the user went back to 31.
 - Open: BAL-007
 
 ## 1.0.3 — 2026-12-06

@@ -155,7 +155,7 @@ islands:
       goal: stay alive and have offspring
       hearing: 8
     wolf:
-      count: 36
+      count: 31
       start_energy: 40
       metabolism: 1
       speed: 1
