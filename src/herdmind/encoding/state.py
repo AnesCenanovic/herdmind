@@ -12,6 +12,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+NONE = "none"  # an empty list of directions
+_ROCK = "rock next to you: "
 HERE = "here"  # direction of a sighting on the animal's own cell (distance 0)
 PLURAL = {"sheep": "sheep", "wolf": "wolves"}  # shared with the briefing's wording
 
@@ -42,6 +44,11 @@ class Perception:
     # Others of the own kind in sight that have enough energy to breed; None when breeding
     # needs no partner, so the line is absent.
     ready_in_sight: int | None = None
+    # Directions in which the next cell is rock; None in a world without rock (no line).
+    rock_beside: tuple[str, ...] | None = None
+    # (species, ((direction, how many), ...)): animals out of sight that moved in the last
+    # step; empty in a world without hearing (no lines).
+    heard: tuple[tuple[str, tuple[tuple[str, int], ...]], ...] = ()
 
     def nearest(self, kind: str) -> Sighting | None:
         return next((s for s in self.sightings if s.kind == kind), None)
@@ -66,9 +73,15 @@ def render(p: Perception) -> str:
         lines.append(f"{PLURAL[kind]} within {r} {unit}: {n}")
     if p.ready_in_sight is not None:
         lines.append(f"{PLURAL[p.species]} in sight ready to breed: {p.ready_in_sight}")
+    if p.rock_beside is not None:
+        lines.append(_ROCK + (", ".join(p.rock_beside) or NONE))
+    for kind, counts in p.heard:
+        where = ", ".join(f"{n} {d}" for d, n in counts) or NONE
+        lines.append(f"{PLURAL[kind]} heard beyond sight: {where}")
     return "\n".join(lines)
 
 
+_HEARD = re.compile(r"^(\w+) heard beyond sight: (.+)$")
 _SIGHTING = re.compile(r"^(\w+) (\d+) cells? (north|south|east|west)$")
 _SIGHTING_HERE = re.compile(rf"^(\w+) {HERE}$")
 _BITES = re.compile(r"^(\d+) of (\d+)$")
@@ -81,6 +94,7 @@ _SINGULAR = {plural: kind for kind, plural in PLURAL.items()}
 def parse(text: str) -> Perception:
     species, energy, grass, grass_max = "", 0, None, 1
     sightings, in_sight, near, ready = [], [], [], None
+    rock, heard = None, []
     for line in text.splitlines():
         if line.startswith("species: "):
             species = line.removeprefix("species: ")
@@ -102,6 +116,12 @@ def parse(text: str) -> Perception:
             near.append((int(m[2]), _SINGULAR[m[1]], int(m[3])))
         elif (m := _READY.match(line)) and _SINGULAR.get(m[1]) == species:
             ready = int(m[2])
+        elif line.startswith(_ROCK):
+            where = line.removeprefix(_ROCK)
+            rock = () if where == NONE else tuple(where.split(", "))
+        elif (m := _HEARD.match(line)) and m[1] in _SINGULAR:
+            pairs = [] if m[2] == NONE else [part.split(" ") for part in m[2].split(", ")]
+            heard.append((_SINGULAR[m[1]], tuple((d, int(n)) for n, d in pairs)))
         else:
             raise ValueError(f"unparseable perception line: {line!r}")
     return Perception(
@@ -113,4 +133,6 @@ def parse(text: str) -> Perception:
         grass_max,
         tuple(near),
         ready,
+        rock,
+        tuple(heard),
     )

@@ -20,6 +20,8 @@ logger = logging.getLogger(__name__)
 
 GRASS, BARE = "#", "."
 LEDGER_FILE = "ledger.jsonl"
+ROCK, OPEN = "^", "."
+TERRAIN_FILE = "terrain.json"  # rock never changes, so it is written once, not per step
 
 
 @dataclass(frozen=True)
@@ -81,6 +83,19 @@ def snapshot(world: WorldModel) -> BoardState:
         ),
         bites=tuple(tuple(int(v) for v in row) for row in world.bites),
     )
+
+
+def terrain(world: WorldModel) -> tuple[str, ...]:
+    """One string per row, "^" rock and "." open; empty for a world without rock."""
+    if not world.spec.has_rock:
+        return ()
+    return tuple("".join(ROCK if v else OPEN for v in row) for row in world.rock)
+
+
+def read_terrain(run_dir: str | Path) -> tuple[str, ...]:
+    """``terrain`` of a run folder; empty if it has no ``terrain.json`` (no rock)."""
+    path = Path(run_dir) / TERRAIN_FILE
+    return tuple(json.loads(path.read_text(encoding="utf-8"))) if path.is_file() else ()
 
 
 def read_ledger(run_dir: str | Path) -> list[BoardState]:

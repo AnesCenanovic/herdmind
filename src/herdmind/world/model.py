@@ -22,6 +22,7 @@ from herdmind.encoding.question import Question
 from herdmind.world.agents import Animal
 from herdmind.world.describe import briefing
 from herdmind.world.laws import make_laws
+from herdmind.world.layout import make_layout
 from herdmind.world.ledger import BoardState, snapshot
 from herdmind.world.log import DecisionRecord, EventRecord, LogSink
 from herdmind.world.perception import PositionIndex, animals_near, perceive
@@ -52,15 +53,26 @@ class WorldModel(mesa.Model):
 
     def _lay_out(self, rng: np.random.Generator) -> None:
         g = self.spec.grid
-        grassy = rng.random((g.height, g.width)) < g.grass_fraction
+        layout = make_layout(self.spec, rng) if self.spec.layout else None
+        if layout:
+            self.rock, grassy = layout.rock, layout.grass
+        else:
+            self.rock = np.zeros((g.height, g.width), dtype=bool)
+            grassy = rng.random((g.height, g.width)) < g.grass_fraction
         self.bites = np.where(grassy, g.max_bites, 0)  # grass left on each cell
         # Steps until the next bite grows; 0 means full. Bare cells start mid-regrowth,
         # otherwise they would stay barren forever.
-        self.regrow = np.where(grassy, 0, rng.integers(1, g.grass_regrow_steps + 1, grassy.shape))
+        # Rock has no timer, so nothing ever grows on it.
+        self.regrow = np.where(
+            grassy | self.rock, 0, rng.integers(1, g.grass_regrow_steps + 1, grassy.shape)
+        )
         for s in SPECIES:
             t = self.traits(s)
-            for _ in range(t.count):
-                x, y = int(rng.integers(g.width)), int(rng.integers(g.height))
+            for i in range(t.count):
+                if layout:
+                    x, y = layout.starts[s][i]
+                else:
+                    x, y = int(rng.integers(g.width)), int(rng.integers(g.height))
                 self._event("birth", Animal(self, s, x, y, t.start_energy))  # step 0
 
     def traits(self, species: str) -> SpeciesTraits:
@@ -68,6 +80,25 @@ class WorldModel(mesa.Model):
 
     def animals(self, species: str | None = None) -> list[Animal]:
         return [a for a in self.agents if species in (None, a.species)]
+
+    def is_rock(self, x: int, y: int, dx: int = 0, dy: int = 0) -> bool:
+        """Whether the cell ``(dx, dy)`` away from ``(x, y)`` is rock."""
+        g = self.spec.grid
+        return bool(self.rock[(y + dy) % g.height, (x + dx) % g.width])
+
+    def open_actions(self, a: Animal) -> tuple[Action, ...]:
+        """The actions ``a`` can take from where it stands: no move onto or across rock."""
+        if not self.spec.has_rock:
+            return self.actions[a.species]
+        return tuple(
+            act
+            for act in self.actions[a.species]
+            if act.kind != "move"
+            or not any(
+                self.is_rock(a.x, a.y, *Action("move", act.direction, n).delta)
+                for n in range(1, act.distance + 1)
+            )
+        )
 
     def step(self) -> None:
         self.step_no += 1
@@ -77,7 +108,7 @@ class WorldModel(mesa.Model):
             encode(
                 a.unique_id,
                 perceive(self, a, index),
-                self.actions[a.species],
+                self.open_actions(a),
                 self.briefings[a.species],
                 self.rng,
             )
@@ -130,6 +161,7 @@ class WorldModel(mesa.Model):
         g = self.spec.grid
         dx, dy = action.delta
         a.x, a.y = (a.x + dx) % g.width, (a.y + dy) % g.height
+        a.moved = action.kind == "move"
 
     def _graze(self, a: Animal) -> None:
         """Take one bite. A full cell starts regrowing; a regrowing one keeps its timer."""
@@ -140,9 +172,17 @@ class WorldModel(mesa.Model):
             a.energy += self.traits("sheep").energy_gain
 
     def _regrow(self) -> None:
-        """Every cell short of bites grows one back per ``grass_regrow_steps``."""
+        """Every cell short of bites grows one back per ``grass_regrow_steps``.
+
+        With ``bare_slowdown`` the timer of an empty cell with no grass beside it only
+        ticks every that many steps, so grass creeps outwards but always comes back.
+        """
         g = self.spec.grid
         growing = self.regrow > 0
+        if g.bare_slowdown is not None and self.step_no % g.bare_slowdown:
+            grass = self.bites > 0
+            beside = [np.roll(grass, n, axis) for n in (1, -1) for axis in (0, 1)]
+            growing &= grass | np.logical_or.reduce(beside)
         self.regrow[growing] -= 1
         grown = growing & (self.regrow == 0)
         self.bites[grown] += 1

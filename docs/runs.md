@@ -81,6 +81,7 @@ Each fact is written once.
 | `config.yaml` | the full world after overrides: the numbers to rerun it | at start |
 | `world.txt` | the world in plain English, for people | at start |
 | `briefings.json` | species → the briefing its brain was given | at start |
+| `terrain.json` | where the rock is, one string per row (`^` rock, `.` open); only for a world with rock | at start |
 | `decisions.jsonl` | one line per decision: step, animal, state, options, probabilities, sampled choice, latency, cached. **No briefing**: look it up in `briefings.json` by species | every step |
 | `decisions.parquet` | the same rows plus `world`, `variant`, seeds, `batch`, `run` and the briefing; the dataset to combine across runs | at the end, also after a crash |
 | `events.jsonl` | births and deaths with cause | every step |

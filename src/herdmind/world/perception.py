@@ -7,8 +7,11 @@ animal knows; ``encoding/`` decides how that is written down.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from fractions import Fraction
+from functools import cache
 from typing import TYPE_CHECKING
 
+from herdmind.encoding.actions import DIRECTIONS
 from herdmind.encoding.state import HERE, PLURAL, Perception, Sighting
 
 if TYPE_CHECKING:
@@ -36,6 +39,46 @@ def direction(dx: int, dy: int) -> str:
     if abs(dy) >= abs(dx):
         return "south" if dy > 0 else "north"
     return "east" if dx > 0 else "west"
+
+
+@cache
+def _crossed(dx: int, dy: int) -> tuple[tuple[int, int], ...]:
+    """Cells strictly between (0, 0) and (dx, dy) whose inside the straight line passes through.
+
+    The line joins the two cell centres; touching a corner is not passing through. It is
+    plain geometry in exact fractions, with no rounding ties, so the cells are the same
+    seen from either end and no direction is favoured.
+    """
+
+    def inside(centre: int, d: int) -> tuple[Fraction, Fraction] | None:
+        # Share of the way (0..1) during which this coordinate is inside the cell.
+        if d == 0:
+            return (Fraction(0), Fraction(1)) if centre == 0 else None
+        ends = sorted((Fraction(2 * centre - 1, 2 * d), Fraction(2 * centre + 1, 2 * d)))
+        return ends[0], ends[1]
+
+    out = []
+    for cx in range(min(0, dx), max(0, dx) + 1):
+        for cy in range(min(0, dy), max(0, dy) + 1):
+            h, v = inside(cx, dx), inside(cy, dy)
+            if (cx, cy) in ((0, 0), (dx, dy)) or h is None or v is None:
+                continue
+            if max(h[0], v[0], Fraction(0)) < min(h[1], v[1], Fraction(1)):
+                out.append((cx, cy))
+    return tuple(out)
+
+
+def can_see(world: WorldModel, ax: int, ay: int, dx: int, dy: int) -> bool:
+    """Whether no rock lies between ``(ax, ay)`` and the cell ``(dx, dy)`` away from it.
+
+    Range is the caller's business. It works both ways: if A can see B, B can see A.
+    """
+    if not world.spec.has_rock:
+        return True
+    g = world.spec.grid
+    return not any(
+        world.rock[(ay + cy) % g.height, (ax + cx) % g.width] for cx, cy in _crossed(dx, dy)
+    )
 
 
 class PositionIndex:
@@ -123,8 +166,29 @@ def counted_radii(laws: LawsConfig) -> tuple[int, ...]:
     return tuple(sorted(radii))
 
 
+def ready_mates(world: WorldModel, a: Animal, index: PositionIndex | None = None) -> int:
+    """How many others of ``a``'s kind it can see that are at their ``breed_threshold``.
+
+    Uses the world's ``positions`` index while a phase keeps one, like ``animals_near``.
+    """
+    t, g = world.traits(a.species), world.spec.grid
+    index = index or world.positions
+    pool = world.animals(a.species) if index is None else index.around(a.x, a.y, t.vision)
+    n = 0
+    for o in pool:
+        if o is a or o.species != a.species or o.energy < t.breed_threshold:
+            continue
+        dx, dy = wrap_delta(a.x, o.x, g.width), wrap_delta(a.y, o.y, g.height)
+        n += abs(dx) + abs(dy) <= t.vision and can_see(world, a.x, a.y, dx, dy)
+    return n
+
+
 def perceive(world: WorldModel, a: Animal, index: PositionIndex | None = None) -> Perception:
     """Nearest thing of each kind, and how many of each species, within vision (Manhattan).
+
+    Rock hides what is behind it. With ``hearing``, animals out of sight that moved in the
+    last step are counted by rough direction; an exact diagonal is a coin flip, so neither
+    axis is favoured, and directions are listed in random order.
 
     An animal on the same cell is seen as ``here``: sharing a cell is what the
     predation laws turn on. Grass on the own cell is
@@ -139,16 +203,18 @@ def perceive(world: WorldModel, a: Animal, index: PositionIndex | None = None) -
     does not scan every animal once per animal. Without it one is built for this call.
     """
     g, r = world.spec.grid, world.traits(a.species).vision
+    hearing = world.traits(a.species).hearing
     if index is None:
         index = PositionIndex(world.animals(), g)
     best: dict[str, Sighting] = {}
     ties: dict[str, int] = {}  # how many equally near things of each kind were seen so far
     seen = dict.fromkeys(PLURAL, 0)  # both species always, so the text keeps one shape
+    heard = {kind: dict.fromkeys(DIRECTIONS, 0) for kind in PLURAL}
 
     def consider(kind: str, x: int, y: int) -> None:
         dx, dy = wrap_delta(a.x, x, g.width), wrap_delta(a.y, y, g.height)
         dist = abs(dx) + abs(dy)
-        if dist > r:
+        if dist > r or not can_see(world, a.x, a.y, dx, dy):
             return
         if kind in seen:
             seen[kind] += 1
@@ -164,9 +230,22 @@ def perceive(world: WorldModel, a: Animal, index: PositionIndex | None = None) -
             ties[kind] = 1
         best[kind] = Sighting(kind, dist, direction(dx, dy) if dist else HERE)
 
+    def listen(o: Animal) -> None:
+        dx, dy = wrap_delta(a.x, o.x, g.width), wrap_delta(a.y, o.y, g.height)
+        dist = abs(dx) + abs(dy)
+        if not o.moved or dist > hearing or (dist <= r and can_see(world, a.x, a.y, dx, dy)):
+            return
+        if abs(dx) == abs(dy) and world.rng.integers(2):
+            dy = 0
+        heard[o.species][direction(dx, dy)] += 1
+
     for o in index.around(a.x, a.y, r):
         if o is not a:
             consider(o.species, o.x, o.y)
+    if hearing is not None:
+        for o in index.around(a.x, a.y, max(r, hearing)):
+            if o is not a:
+                listen(o)
     if a.species == "sheep":
         for dy in range(-r, r + 1):
             for dx in range(-r, r + 1):
@@ -181,18 +260,16 @@ def perceive(world: WorldModel, a: Animal, index: PositionIndex | None = None) -
         for radius in counted_radii(laws)
         for kind in PLURAL
     )
-    ready = None
-    if laws.breeding == "needs_mate":
-        # A copy of the test in world/laws/breeding.py `_needs_mate` (own kind, in sight,
-        # at its breed_threshold); the law is balance-owned, so keep the two in step.
-        t = world.traits(a.species)
-        ready = sum(
-            o is not a
-            and o.species == a.species
-            and o.energy >= t.breed_threshold
-            and abs(wrap_delta(a.x, o.x, g.width)) + abs(wrap_delta(a.y, o.y, g.height)) <= r
-            for o in index.around(a.x, a.y, r)
-        )
+    ready = ready_mates(world, a, index) if laws.breeding == "needs_mate" else None
+    rock_beside, sounds = None, ()
+    if world.spec.has_rock or hearing is not None:
+        compass = [list(DIRECTIONS)[i] for i in world.rng.permutation(len(DIRECTIONS))]
+        if world.spec.has_rock:
+            rock_beside = tuple(d for d in compass if world.is_rock(a.x, a.y, *DIRECTIONS[d]))
+        if hearing is not None:
+            sounds = tuple(
+                (kind, tuple((d, by[d]) for d in compass if by[d])) for kind, by in heard.items()
+            )
     return Perception(
         a.species,
         a.energy,
@@ -202,4 +279,6 @@ def perceive(world: WorldModel, a: Animal, index: PositionIndex | None = None) -
         world.spec.grid.max_bites,
         near,
         ready,
+        rock_beside,
+        sounds,
     )

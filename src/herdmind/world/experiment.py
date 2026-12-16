@@ -11,6 +11,7 @@ from typing import Any
 from herdmind.brains.registry import brain_record, brain_usage, make_brains
 from herdmind.common.run import FAILED, finish_run, run_name, start_run
 from herdmind.world.describe import describe_world
+from herdmind.world.ledger import TERRAIN_FILE, terrain
 from herdmind.world.log import BRIEFINGS_FILE, RunLog, export_decisions
 from herdmind.world.model import WorldModel
 from herdmind.world.patch import apply_overrides, patch_record
@@ -59,6 +60,8 @@ def run_experiment(
             (run_dir / BRIEFINGS_FILE).write_text(
                 json.dumps(world.briefings, indent=2), encoding="utf-8"
             )
+            if rows := terrain(world):
+                (run_dir / TERRAIN_FILE).write_text(json.dumps(rows), encoding="utf-8")
             for _ in range(spec.steps):
                 world.step()
         export_decisions(run_dir, spec.name, spec.world_seed, spec.seed, variant)
