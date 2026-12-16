@@ -36,6 +36,21 @@ Traits say *how much*; laws say *what happens*. Each family has named kinds in
 Every law also says itself in plain English. Those sentences go into the *briefing*
 each brain reads, so a brain is told the laws as facts, never as advice.
 
+## Terrain, sight and hearing (optional)
+
+A world can also declare these; one that leaves them out behaves as if they did not exist.
+
+- `layout` (`world/layout.py`): a generated start instead of a uniform scatter. Rock ridges
+  (walkable cells always stay connected), grass in islands, sheep in loose herds on grass,
+  wolves in loose packs out of the sheep's sight, and a share of both placed alone. Drawn
+  from `world_seed`, with no favoured place or direction.
+- Rock: nobody can enter or cross it, nothing grows on it and it hides what is behind it.
+  A blocked move is not offered as an option. Neighbour counts and `kill_radius` ignore it. The run folder keeps it in `terrain.json`.
+- `grid.bare_slowdown`: an empty cell with no grass beside it regrows this many times
+  slower, so grass creeps outwards from where it is but can never die out.
+- `species.<kind>.hearing`: how far an animal hears others that moved in the last step, rock
+  or not. It learns how many and roughly where, not how far; one that stayed put is silent.
+
 ## One step
 
 `world/model.py`, `WorldModel.step()`:

@@ -287,3 +287,21 @@ def test_herd_alignment_aligned_vs_opposing_motion() -> None:
     b2 = _board(2, [AnimalState(1, "sheep", 4, 3, 10), AnimalState(2, "sheep", 9, 3, 10)])
     order_opposing, _ = herd_alignment([b1, b2], 0.0)
     assert order_opposing == pytest.approx(0.0)
+
+
+def test_random_placement_reference_skips_rock():
+    """10x10 with one full row of rock: 90 walkable cells.
+
+    Within radius 1 a cell in the 7 rows away from the rock has 9 walkable cells, one in the
+    2 rows beside it has 6, so two random animals are near with chance
+    (70 * 9 + 20 * 6) / 90^2 = 750 / 8100.
+    """
+    terrain = ("^" * 10, *["." * 10] * 9)
+    b = board(0, (1, "sheep", 5, 5), (2, "sheep", 5, 6))
+    assert cohesion(b, "sheep", 1, terrain) == pytest.approx(8100 / 750)
+    assert mean_cohesion([b, b], "sheep", 1, terrain) == pytest.approx(8100 / 750)
+    # nearest neighbour 1 cell away, over 0.5 * sqrt(90 walkable cells / 2 sheep)
+    _, nnd = herd_alignment([b, replace(b, step=1)], 0.0, terrain)
+    assert nnd == pytest.approx(1 / (0.5 * math.sqrt(45)))
+    open_board = ("." * 10,) * 10
+    assert cohesion(b, "sheep", 1, open_board) == pytest.approx(cohesion(b, "sheep", 1))

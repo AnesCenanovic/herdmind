@@ -11,8 +11,9 @@ if TYPE_CHECKING:
 
 
 class Animal(mesa.Agent):
-    """One wolf or sheep."""
+    """One wolf or sheep. ``moved``: whether it moved in the last step, which can be heard."""
 
     def __init__(self, model: WorldModel, species: str, x: int, y: int, energy: int) -> None:
         super().__init__(model)
         self.species, self.x, self.y, self.energy = species, x, y, energy
+        self.moved = False

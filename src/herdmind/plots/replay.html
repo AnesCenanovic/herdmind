@@ -6,13 +6,13 @@
 :root{color-scheme:light;
 --bg:#f5f6f2;--card:#fff;--fg:#1d211c;--muted:#626b5f;--line:#e0e4da;--soft:#eef1ea;
 --accent:#2e6b45;--on-accent:#fff;--error:#b3261e;
---grass:#a5cf86;--bare:#efeadf;--ring:#1d211c;--ring-edge:#fff;
+--grass:#a5cf86;--bare:#efeadf;--rock:#8b8780;--ring:#1d211c;--ring-edge:#fff;
 --sheep:__SHEEP_COLOR__;--wolf:__WOLF_COLOR__;
 --gap:16px;--pad:16px;--radius:12px}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;
 --bg:#121512;--card:#1b1f1b;--fg:#e9ece6;--muted:#9ca699;--line:#2e342d;--soft:#252a24;
 --accent:#6dbb88;--on-accent:#0e1a12;--error:#f2938c;
---grass:#3f6f37;--bare:#2a2824;--ring:#fff;--ring-edge:#121512;
+--grass:#3f6f37;--bare:#2a2824;--rock:#77736c;--ring:#fff;--ring-edge:#121512;
 --sheep:#3f8fd0;--wolf:#dd6a1f}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
@@ -125,7 +125,7 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:600;padding:0 0 6
 <span class="at num">Step <b id="step"></b> <span id="total" class="muted"></span></span>
 <input id="slider" type="range" min="0" value="0" aria-label="Step">
 </div>
-<p class="small muted">Stronger green: more grass left.</p>
+<p class="small muted">Stronger green: more grass left.<span id="rocknote" hidden> Grey: rock.</span></p>
 </section>
 <div class="side">
 <div class="tiles">
@@ -182,6 +182,7 @@ let glide = null;  // {from: previous animals by id, start, ms} while animals sl
 let pending = 0;  // the animation frame asked for
 const tally = s => [0, 1].map(k => s.animals.filter(a => a[1] === k).length);
 const counts = S.map(tally);
+$('rocknote').hidden = !D.rock.length;
 
 // --- board -------------------------------------------------------------------------
 const ground = document.createElement('canvas'), sprites = [0, 1].map(
@@ -209,6 +210,10 @@ function drawGround() {
     if (!+bites) return;
     g.globalAlpha = FAINTEST + (1 - FAINTEST) * (bites - 1) / Math.max(1, FULL - 1);
     g.fillRect(x * c, y * c, c, c);
+  }));
+  g.globalAlpha = 1; g.fillStyle = css('--rock');
+  D.rock.forEach((row, y) => [...row].forEach((v, x) => {
+    if (v === '^') g.fillRect(x * c, y * c, c, c);
   }));
 }
 function drawBoard() {

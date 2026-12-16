@@ -6,7 +6,8 @@ metric means (peak size, lag window, burn-in, cycle gates) is set in
 ``configs/metrics/world.yaml``, never here.
 
 The clustering metrics (cohesion, ``pack_ratio``) compare against animals placed
-uniformly at random on the same torus, so 1.0 means "no more grouped than chance".
+uniformly at random on the walkable cells of the same torus, so 1.0 means "no more
+grouped than chance".
 Both use one radius, the world's ``laws.pack_radius``, so they read together.
 Births put a child on its parent's cell, so a breeding population reads a little above
 1.0 under any brain: compare a brain against the random brain on the same world.
@@ -25,7 +26,7 @@ from numpy.typing import NDArray
 from omegaconf import OmegaConf
 
 from herdmind.common.config import CONFIGS_DIR, load_config
-from herdmind.world.ledger import AnimalState, BoardState, read_ledger
+from herdmind.world.ledger import ROCK, AnimalState, BoardState, read_ledger, read_terrain
 from herdmind.world.log import EventRecord, read_events
 from herdmind.world.perception import wrap_delta
 from herdmind.world.spec import SPECIES
@@ -229,10 +230,26 @@ def _grid(board: BoardState) -> tuple[int, int]:
     return len(board.regrow[0]), len(board.regrow)
 
 
-def _random_share(radius: int, width: int, height: int) -> float:
-    """Chance that an animal placed uniformly at random lands within ``radius`` of a cell."""
+def _walkable(terrain: Sequence[str], width: int, height: int) -> int:
+    """How many cells an animal can stand on."""
+    return width * height - sum(row.count(ROCK) for row in terrain)
+
+
+def _random_share(radius: int, width: int, height: int, terrain: Sequence[str] = ()) -> float:
+    """Chance that two animals placed uniformly at random on walkable cells are within ``radius``.
+
+    Rock only removes places to stand: distances ignore it, as the laws' neighbour counts do.
+    """
     side = 2 * radius + 1
-    return min(side, width) * min(side, height) / (width * height)
+    if not terrain:
+        return min(side, width) * min(side, height) / (width * height)
+    free = np.array([[c != ROCK for c in row] for row in terrain], dtype=int)
+    near = sum(
+        np.roll(free, (dy, dx), (0, 1))
+        for dy in {d % height for d in range(-radius, radius + 1)}
+        for dx in {d % width for d in range(-radius, radius + 1)}
+    )
+    return float((near * free).sum()) / float(free.sum()) ** 2
 
 
 def _near_counts(group: Sequence[AnimalState], width: int, height: int, radius: int) -> np.ndarray:
@@ -244,13 +261,14 @@ def _near_counts(group: Sequence[AnimalState], width: int, height: int, radius: 
     return (np.maximum(dx, dy) <= radius).sum(axis=1) - 1  # minus the animal itself
 
 
-def cohesion(board: BoardState, species: str, radius: int) -> float:
+def cohesion(board: BoardState, species: str, radius: int, terrain: Sequence[str] = ()) -> float:
     """Mean same-species neighbours within ``radius`` on one board, over random placement.
 
     Args:
         board: One step's board.
         species: Whose neighbours to count.
         radius: Chebyshev radius on the torus.
+        terrain: The run's rock (``ledger.terrain``); empty without any.
 
     Returns:
         The ratio (1.0 = as grouped as chance), or NaN with fewer than 2 animals.
@@ -260,10 +278,12 @@ def cohesion(board: BoardState, species: str, radius: int) -> float:
         return math.nan
     width, height = _grid(board)
     observed = float(_near_counts(group, width, height, radius).mean())
-    return observed / ((len(group) - 1) * _random_share(radius, width, height))
+    return observed / ((len(group) - 1) * _random_share(radius, width, height, terrain))
 
 
-def mean_cohesion(boards: Sequence[BoardState], species: str, radius: int) -> float:
+def mean_cohesion(
+    boards: Sequence[BoardState], species: str, radius: int, terrain: Sequence[str] = ()
+) -> float:
     """``cohesion`` pooled over all steps: neighbour pairs seen over pairs expected at random.
 
     Pooled, not a mean of per-step ratios: two adjacent survivors would read ~40x random
@@ -273,26 +293,31 @@ def mean_cohesion(boards: Sequence[BoardState], species: str, radius: int) -> fl
         boards: Every step's board.
         species: Whose neighbours to count.
         radius: Chebyshev radius on the torus.
+        terrain: The run's rock (``ledger.terrain``); empty without any.
 
     Returns:
         The pooled ratio, or NaN if no step has 2 animals of ``species``.
     """
     observed = expected = 0.0
+    share = _random_share(radius, *_grid(boards[0]), terrain) if boards else 0.0
     for b in boards:
         group = [a for a in b.animals if a.species == species]
         if len(group) >= 2:
             width, height = _grid(b)
             observed += float(_near_counts(group, width, height, radius).sum())
-            expected += len(group) * (len(group) - 1) * _random_share(radius, width, height)
+            expected += len(group) * (len(group) - 1) * share
     return observed / expected if expected else math.nan
 
 
-def herd_alignment(boards: Sequence[BoardState], burn_in_frac: float) -> tuple[float, float]:
+def herd_alignment(
+    boards: Sequence[BoardState], burn_in_frac: float, terrain: Sequence[str] = ()
+) -> tuple[float, float]:
     """How much sheep move together and how close they stand, after burn-in.
 
     Args:
         boards: Every step's board, in step order.
         burn_in_frac: Leading share of steps left out.
+        terrain: The run's rock (``ledger.terrain``); empty without any.
 
     Returns:
         ``(alignment, nnd)``: the mean Vicsek order of sheep headings between steps
@@ -304,6 +329,7 @@ def herd_alignment(boards: Sequence[BoardState], burn_in_frac: float) -> tuple[f
     burn_in = int(math.floor(burn_in_frac * len(boards)))
     orders: list[float] = []
     nnds: list[float] = []
+    area = _walkable(terrain, *_grid(boards[0])) if boards else 0
     for prev, curr in zip(boards[:-1], boards[1:], strict=True):
         if curr.step < burn_in:
             continue
@@ -326,7 +352,7 @@ def herd_alignment(boards: Sequence[BoardState], burn_in_frac: float) -> tuple[f
             wrap_delta(x[:, None], x[None, :], width), wrap_delta(y[:, None], y[None, :], height)
         ).astype(float)
         np.fill_diagonal(dist, np.inf)
-        nnds.append(float(dist.min(axis=1).mean()) / (0.5 * math.sqrt(width * height / len(sheep))))
+        nnds.append(float(dist.min(axis=1).mean()) / (0.5 * math.sqrt(area / len(sheep))))
     return _mean(orders), _mean(nnds)
 
 
@@ -369,7 +395,11 @@ def pack_kills(
 
 
 def pack_summary(
-    kills: Sequence[tuple[int, int]], width: int, height: int, radius: int
+    kills: Sequence[tuple[int, int]],
+    width: int,
+    height: int,
+    radius: int,
+    terrain: Sequence[str] = (),
 ) -> dict[str, float]:
     """How much company wolves kill in, against the other wolves standing at random.
 
@@ -378,6 +408,7 @@ def pack_summary(
         width: Grid width.
         height: Grid height.
         radius: The radius ``kills`` was counted with.
+        terrain: The run's rock (``ledger.terrain``); empty without any.
 
     Returns:
         ``pack_kill_share`` (kills with ≥2 wolves near), ``wolves_per_kill`` and
@@ -386,7 +417,7 @@ def pack_summary(
     """
     if not kills:
         return {"pack_kill_share": math.nan, "wolves_per_kill": math.nan, "pack_ratio": math.nan}
-    share = _random_share(radius, width, height)
+    share = _random_share(radius, width, height, terrain)
     expected = sum((total - 1) * share for _, total in kills)
     return {
         "pack_kill_share": sum(near >= 2 for near, _ in kills) / len(kills),
@@ -400,6 +431,7 @@ def world_metrics(
     events: Sequence[EventRecord],
     radius: int,
     cfg: WorldMetricsConfig,
+    terrain: Sequence[str] = (),
 ) -> dict[str, float]:
     """Every world metric of one run, flat, so runs aggregate key by key.
 
@@ -408,6 +440,7 @@ def world_metrics(
         events: The run's births and deaths.
         radius: Clustering radius, the run's ``laws.pack_radius``.
         cfg: The metric definitions.
+        terrain: The run's rock (``ledger.terrain``); empty without any.
 
     Returns:
         Metric name to value; NaN where a metric is undefined for this run. Peaks and
@@ -420,13 +453,13 @@ def world_metrics(
     for s in SPECIES:
         out[f"{s}_extinction_step"] = extinction_step(boards, s)
         out[f"{s}_peaks"] = count_peaks([b.count(s) for b in both], cfg.peak_rise)
-        out[f"{s}_cohesion"] = mean_cohesion(boards, s, radius)
+        out[f"{s}_cohesion"] = mean_cohesion(boards, s, radius, terrain)
     lag, r = math.nan, math.nan
     if min(out[f"{s}_peaks"] for s in SPECIES) >= cfg.min_cycle_peaks:
         sheep, wolves = [b.count("sheep") for b in both], [b.count("wolf") for b in both]
         lag, r = predator_lag(sheep, wolves, cfg.max_lag)
     period, purity, cycle_lag = population_cycle_metrics(boards, cfg)
-    alignment, nnd = herd_alignment(boards, cfg.burn_in_frac)
+    alignment, nnd = herd_alignment(boards, cfg.burn_in_frac, terrain)
     out |= {
         "predator_lag": lag,
         "predator_lag_r": r,
@@ -440,14 +473,16 @@ def world_metrics(
         "sheep_nnd": nnd,
         "kills": len(kills),
     }
-    return out | pack_summary(kills, width, height, radius)
+    return out | pack_summary(kills, width, height, radius, terrain)
 
 
 def run_metrics(run_dir: str | Path, cfg: WorldMetricsConfig) -> dict[str, float]:
     """``world_metrics`` of one run folder, from its ledger, events and config."""
     # Raw YAML, not WorldSpec: a run from an older patch has fields today's spec dropped.
     radius = int(OmegaConf.load(Path(run_dir) / CONFIG_FILE).laws.pack_radius)
-    return world_metrics(read_ledger(run_dir), read_events(run_dir), radius, cfg)
+    return world_metrics(
+        read_ledger(run_dir), read_events(run_dir), radius, cfg, read_terrain(run_dir)
+    )
 
 
 def aggregate(rows: Sequence[Mapping[str, float]]) -> dict[str, tuple[float, float, int]]:

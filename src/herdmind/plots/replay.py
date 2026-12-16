@@ -20,7 +20,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from herdmind.plots.style import SPECIES_COLORS
-from herdmind.world.ledger import BoardState, read_ledger
+from herdmind.world.ledger import BoardState, read_ledger, read_terrain
 from herdmind.world.log import DECISIONS_FILE, read_decisions, read_events
 
 REPLAY_FILE = "replay.html"
@@ -107,6 +107,7 @@ def replay_data(run_dir: str | Path) -> dict:
         "run": run_dir.name,
         "labels": labels.names,
         "steps": steps,
+        "rock": read_terrain(run_dir),
         "live": False,
         "total_steps": boards[-1].step,
         # The fullest cell seen: older ledgers do not say how much a cell can hold.

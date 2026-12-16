@@ -36,7 +36,7 @@ from pathlib import Path
 from herdmind.brains.base import Brain
 from herdmind.common.config import CONFIGS_DIR, load_config
 from herdmind.plots.replay import Labels, frame, page, shown_max
-from herdmind.world.ledger import BoardState
+from herdmind.world.ledger import BoardState, terrain
 from herdmind.world.log import DecisionRecord, EventRecord
 from herdmind.world.model import WorldModel
 from herdmind.world.patch import apply_overrides, merge_overrides
@@ -206,6 +206,7 @@ class LiveWorld:
                 "run": self.spec.name,
                 "labels": self.labels.names,
                 "steps": self.frames,
+                "rock": terrain(self.world),
                 "live": True,
                 "total_steps": self.spec.steps,
                 "max_bites": shown_max(self.spec.grid.max_bites),
