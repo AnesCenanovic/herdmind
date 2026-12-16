@@ -1,0 +1,17 @@
+# Decider with the first LoRA adapter: 10k Jev baseline decisions (dataset jev-baseline-v1),
+# one pass, trained with notebooks/lora_train.ipynb (docs/research/lora-pilot.md).
+# Schema: DeciderParams in brains/decider.py. The adapter file is gitignored (data/):
+# get it from the project Drive, MPVI/herdmind-lora/lora-jev-baseline-v1/.
+model: Mapika/decider-2b
+revision: 7614a6c7ea5a047aa7d7bcfb1a0015469381c3e3   # v12, the base the adapter was trained on
+question_text: Which action do you take this step?   # = Jev's line (test-checked)
+device: cuda
+dtype: float16          # as in training (Colab T4, float16)
+batch_size: 16
+max_ctx_tokens: 1536    # as in training
+temperature: 1.0        # as scored offline (agreement 0.97, KL 0.02)
+adapter: data/adapters/lora-jev-baseline-v1.pt
+lora:                   # as trained (notebook CFG)
+  rank: 64
+  alpha: 128
+  target_modules: [all-linear]

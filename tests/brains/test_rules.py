@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from omegaconf import OmegaConf
 
-from herdmind.brains import registry
+from herdmind.brains import decider, registry
 from herdmind.brains.registry import brain_record, make_brain, make_brains
 from herdmind.brains.testing import check_brain_contract
 from herdmind.encoding.actions import actions_for
@@ -82,7 +82,12 @@ def test_missing_profile_fails(tmp_path):
 
 
 @pytest.mark.parametrize("path", sorted(PROFILES.glob("*/*.yaml")), ids=lambda p: p.as_posix())
-def test_every_shipped_profile_loads(path):
+def test_every_shipped_profile_loads(path, tmp_path, monkeypatch):
+    # Adapter weights are gitignored, so CI has none: a stand-in file lets the profile load.
+    if adapter := OmegaConf.load(path).get("adapter"):
+        (tmp_path / adapter).parent.mkdir(parents=True)
+        (tmp_path / adapter).write_bytes(b"weights")
+        monkeypatch.setattr(decider, "REPO_ROOT", tmp_path)
     brain = make_brain(path.parent.name, path.stem, PROFILES)
     # Live backends (network, local GPU): their contracts run on fakes in their own tests.
     if brain.name not in ("jev", "decider"):
