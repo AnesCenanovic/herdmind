@@ -46,7 +46,7 @@ species:
     speed: 1
     vision: 4
     hearing: 8
-    energy_gain: 20
+    energy_gain: 30  # baseline 20: sheep are sparser here, and at 20 the wolves starve down to one
     breed_threshold: 30
     breed_chance: 0.05
     predation_success: 0.5   # base kill chance

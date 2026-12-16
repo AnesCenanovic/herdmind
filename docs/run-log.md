@@ -202,3 +202,15 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   random: sheep end 135.0±10.7 (min 57.0±4.3, peak 169.4±8.8), wolf end 1.4±0.5 (min 1.4±0.5, peak 61.6±3.9), extinct 0/5 both, wolf births 19.2±3.3, sheep eaten 71.6±22.6 ·
   three variants ran in parallel, ~303 s wall for all ·
   `runs/20261216-balance-islands-wolves/` on @AnesCenanovic · BAL-010: do wolves persist with more energy per kill or a higher start count
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands~gain35 (new world, not yet in the 1.0.3 lock), rules and random groups side by side · patch 1.0.3 + unshipped islands, overrides wolf energy_gain 35 (variant gain35), dirty False · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps, all 10 runs status complete ·
+  rules: sheep end 41.4±32.5 (min 16.6±16.5, peak 159.4±21.7), wolf end 36.8±27.0 (min 9.8±6.6, peak 66.6±4.6), wolf extinct 1/5 (s3, step 399; sheep left at 1 from s3, not extinct), wolf births 241.0±78.0, sheep eaten 443.2±132.0 ·
+  random: sheep end 97.0±30.9 (min 54.8±4.8, peak 162.0±22.3), wolf end 33.6±22.0 (min 8.4±5.0, peak 57.2±10.3), extinct 0/5 both, wolf births 200.2±114.2, sheep eaten 386.0±191.2 ·
+  two variants ran in parallel, ~276 s wall for both ·
+  `runs/20261216-balance-islands-wolves/` on @AnesCenanovic · BAL-010: does gain30 have a safer neighbour for the wolf minimum
+- 2026-12-16 · balance session (worktree subagent, BAL-010) · islands~gain30-breed25 (new world, not yet in the 1.0.3 lock), rules and random groups side by side · patch 1.0.3 + unshipped islands, overrides wolf energy_gain 30, breed_threshold 25 (variant gain30-breed25), dirty False · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps, all 10 runs status complete ·
+  rules: sheep end 92.8±22.5 (min 41.8±23.8, peak 162.8±11.5), wolf end 21.0±15.2 (min 9.8±6.3, peak 56.8±11.0), extinct 0/5 both, wolf births 211.2±82.9, sheep eaten 440.0±156.0 ·
+  random: sheep end 118.6±13.4 (min 61.8±7.9, peak 159.2±8.9), wolf end 24.8±15.6 (min 5.8±4.2, peak 45.8±1.3), extinct 0/5 both, wolf births 122.0±75.1, sheep eaten 290.2±141.6 ·
+  two variants ran in parallel, ~276 s wall for both ·
+  `runs/20261216-balance-islands-wolves/` on @AnesCenanovic · BAL-010: does gain30 have a safer neighbour for the wolf minimum
