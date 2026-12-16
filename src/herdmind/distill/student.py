@@ -12,7 +12,27 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import torch
+
+ALL_LINEAR = "all-linear"
+
+
+@dataclass(frozen=True)
+class LoraParams:
+    """LoRA shape. Rank follows the Decider v12 card.
+
+    TODO(verify): the card gives rank and learning rate only; alpha and the
+    target modules are our choice, the vendor's LoRA script is not public.
+    """
+
+    rank: int
+    alpha: int
+    # ("all-linear",) adapts every linear layer except the output head.
+    target_modules: tuple[str, ...]
 
 
 def make_context(briefing: str, state_text: str) -> str:
@@ -120,3 +140,58 @@ def load_student(model: str, revision: str, dtype: str, grad_ckpt: bool = False)
     student = DecisionModel(path, dtype=getattr(torch, dtype), grad_ckpt=grad_ckpt)
     # The repo id, not the local path: the chat template may be picked by model name.
     return student, chat_for_model(model, student.tok)
+
+
+def add_lora(lm: torch.nn.Module, params: LoraParams) -> int:
+    """Freeze ``lm`` and add trainable LoRA adapters to it, in place.
+
+    Adapters are kept in float32 whatever the base dtype is: in half precision
+    a 1e-4 update is partly rounded away, and float16 gradients cannot be
+    unscaled. The forward pass mixes the two under autocast.
+
+    Returns:
+        Number of trainable parameters.
+
+    Raises:
+        RuntimeError: If nothing became trainable, or the output head did: the
+            student reads its answer from frozen head rows, so the head must not move.
+    """
+    import torch
+    from peft import LoraConfig, inject_adapter_in_model
+
+    targets = ALL_LINEAR if params.target_modules == (ALL_LINEAR,) else list(params.target_modules)
+    cfg = LoraConfig(r=params.rank, lora_alpha=params.alpha, target_modules=targets)
+    inject_adapter_in_model(cfg, lm)
+    trainable = {n: p for n, p in lm.named_parameters() if p.requires_grad}
+    if not trainable:
+        raise RuntimeError(f"no module matched target_modules={params.target_modules}")
+    stray = [n for n in trainable if "lora_" not in n or "lm_head" in n]
+    if stray:
+        raise RuntimeError(f"unexpected trainable parameters, e.g. {stray[:3]}")
+    for p in trainable.values():
+        p.data = p.data.to(torch.float32)
+    return sum(p.numel() for p in trainable.values())
+
+
+def load_adapter(model: Any, path: str | Path, lora: LoraParams, dtype: str) -> None:
+    """Add LoRA layers to a loaded student and fill them from a saved adapter, in place.
+
+    The file is the ``{parameter name: tensor}`` dict the training notebook saves
+    (``adapter.pt``). Adapters are cast to the base ``dtype``: at run time the model runs
+    without autocast, so float32 adapters over half-precision layers would not multiply.
+
+    Raises:
+        ValueError: If the file's parameters are not exactly the ones ``lora`` creates,
+            i.e. the adapter was trained with another shape or on another model.
+    """
+    import torch
+
+    add_lora(model.lm, lora)
+    params = {n: p for n, p in model.named_parameters() if p.requires_grad}
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    if set(state) != set(params):
+        missing, extra = sorted(set(params) - set(state)), sorted(set(state) - set(params))
+        raise ValueError(f"adapter does not fit: missing {missing[:2]}, unexpected {extra[:2]}")
+    for n, p in params.items():
+        p.data = state[n].to(device=p.device, dtype=getattr(torch, dtype))
+        p.requires_grad_(False)

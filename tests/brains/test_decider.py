@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 from dataclasses import replace
 
@@ -115,3 +116,17 @@ def test_student_is_asked_the_teachers_question():
     jev = load_config(PROFILES_DIR / "jev" / "default.yaml", JevParams).instructions
     assert _params().question_text == jev
     assert load_config(CONFIGS_DIR / "train" / "pilot-lora.yaml", PilotConfig).question_text == jev
+
+
+def test_an_adapter_is_named_in_model_version(tmp_path):
+    adapter = tmp_path / "adapter.pt"
+    adapter.write_bytes(b"weights")
+    brain = DeciderBrain(_params(adapter=str(adapter)), "test", backend=FakeScorer())
+    # sha256(b"weights") starts with 1ee6...; the version names the exact file
+    assert brain.model_version.endswith("+lora-" + hashlib.sha256(b"weights").hexdigest()[:12])
+    assert "+lora-" not in DeciderBrain(_params(), "test", backend=FakeScorer()).model_version
+
+
+def test_a_missing_adapter_fails_before_the_run(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        DeciderBrain(_params(adapter=str(tmp_path / "nope.pt")), "test", backend=FakeScorer())

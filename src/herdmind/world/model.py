@@ -24,7 +24,7 @@ from herdmind.world.describe import briefing
 from herdmind.world.laws import make_laws
 from herdmind.world.ledger import BoardState, snapshot
 from herdmind.world.log import DecisionRecord, EventRecord, LogSink
-from herdmind.world.perception import animals_near, perceive
+from herdmind.world.perception import PositionIndex, animals_near, perceive
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
 
@@ -37,6 +37,9 @@ class WorldModel(mesa.Model):
         self.rng = make_rng(spec.seed)
         super().__init__(rng=self.rng)
         self.spec, self.brains, self.log = spec, brains, log
+        # The board by cell, kept only through phases where no one moves or is born
+        # (hunt, disease and breeding); ``animals_near`` reads it while it is set.
+        self.positions: PositionIndex | None = None
         self.laws = make_laws(spec.laws)
         self.actions = {
             s: actions_for(s, spec.species.of(s).speed, eat_option=not spec.laws.eat_on_arrival)
@@ -69,10 +72,11 @@ class WorldModel(mesa.Model):
     def step(self) -> None:
         self.step_no += 1
         acting = self.animals()
+        index = PositionIndex(acting, self.spec.grid)  # the board is frozen until everyone moves
         questions = [
             encode(
                 a.unique_id,
-                perceive(self, a),
+                perceive(self, a, index),
                 self.actions[a.species],
                 self.briefings[a.species],
                 self.rng,
@@ -100,8 +104,12 @@ class WorldModel(mesa.Model):
         for a in self.laws["grazing"].apply(self, grazers):
             self._graze(a)
         wolves = [a for a in acting if a.species == "wolf"]
-        for i in self.rng.permutation(len(wolves)):
-            self._hunt(wolves[i])
+        self.positions = PositionIndex(self.animals(), self.spec.grid)  # kills update it
+        try:
+            for i in self.rng.permutation(len(wolves)):
+                self._hunt(wolves[i])
+        finally:
+            self.positions = None
         self._upkeep()
         self._regrow()
         self._write_board()
@@ -168,13 +176,17 @@ class WorldModel(mesa.Model):
             if a.energy <= 0:
                 self._kill(a, "starved")
         survivors = self.animals()
-        sick = [a for a in survivors if self.laws["disease"].apply(self, a)]
-        sick_ids = {a.unique_id for a in sick}
-        breeders = [
-            a
-            for a in survivors
-            if a.unique_id not in sick_ids and self.laws["breeding"].apply(self, a)
-        ]
+        self.positions = PositionIndex(survivors, self.spec.grid)  # the snapshot, by cell
+        try:
+            sick = [a for a in survivors if self.laws["disease"].apply(self, a)]
+            sick_ids = {a.unique_id for a in sick}
+            breeders = [
+                a
+                for a in survivors
+                if a.unique_id not in sick_ids and self.laws["breeding"].apply(self, a)
+            ]
+        finally:
+            self.positions = None
         for a in sick:
             self._kill(a, "disease")
         for a in breeders:
@@ -185,6 +197,8 @@ class WorldModel(mesa.Model):
 
     def _kill(self, a: Animal, cause: str, other_id: int = -1) -> None:
         a.remove()
+        if self.positions is not None:
+            self.positions.remove(a)
         self._event("death", a, cause=cause, other_id=other_id)
 
     def _event(self, kind: str, a: Animal, cause: str = "", other_id: int = -1) -> None:
