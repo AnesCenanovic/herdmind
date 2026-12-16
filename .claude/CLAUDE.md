@@ -10,7 +10,7 @@ decisions come from a **decision model**. Four interchangeable "brains":
 1. `random`  — uniform over the offered options: what the world does with no intelligence
 2. `rules`   — hand-written baseline
 3. `jev`     — hosted Jev via OpenRouter (the teacher)
-4. `decider` — local Mapika Decider 2B, LoRA-distilled from Jev logs (the student; adapter loading still open)
+4. `decider` — local Mapika Decider 2B, LoRA-distilled from Jev logs (the student; a profile names its adapter)
 
 The research question: does the distilled local model preserve behaviour
 (population cycles, herding, pack hunting) and calibration at a fraction of

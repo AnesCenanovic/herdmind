@@ -151,7 +151,8 @@ What this does not show: behaviour in a world. Held-out rows come from the same 
 patch and briefing; a student's own mistakes lead to states Jev never saw. The data also
 predates two perception changes (#42's lines, and the tie-break in
 `perception-tiebreak.md`), so the next dataset needs a fresh Jev run. One seed, one
-training run. Loading the adapter in the `decider` brain is still open.
+training run. The `decider` brain loads the adapter through the
+profile `lora-jev-baseline-v1` (#52).
 
 ## Choices made for the pilot (item 40 is done; status of each below)
 
