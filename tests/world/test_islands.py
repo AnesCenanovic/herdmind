@@ -244,6 +244,16 @@ def test_text_round_trips_and_old_worlds_keep_theirs():
     assert "Wolves hear every animal up to 8 cells away" in told
 
 
+def test_a_diagonal_sighting_is_either_axis_only_with_fair_diagonals():
+    for fair, want in ((None, {"south"}), (True, {"south", "east"})):
+        w, (me, _) = _world([], [("sheep", 2, 2), ("wolf", 4, 4)])
+        w.spec = dataclasses.replace(w.spec, fair_diagonals=fair)
+        got = [perceive(w, me).nearest("wolf").direction for _ in range(400)]
+        assert set(got) == want
+        if fair:
+            assert 150 < got.count("south") < 250
+
+
 # --- grass ---
 
 

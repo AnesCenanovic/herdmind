@@ -51,6 +51,9 @@ A world can also declare these; one that leaves them out behaves as if they did 
 - `species.<kind>.hearing`: how far an animal hears others that moved in the last step, rock
   or not. It learns how many and roughly where, not how far; one that stayed put is silent.
 
+- `fair_diagonals`: something seen on an exact diagonal is reported along either axis at
+  random. Without it, it is always north or south, which favours that axis.
+
 ## One step
 
 `world/model.py`, `WorldModel.step()`:

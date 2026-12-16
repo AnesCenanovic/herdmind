@@ -81,6 +81,13 @@ def can_see(world: WorldModel, ax: int, ay: int, dx: int, dy: int) -> bool:
     )
 
 
+def _either_way(world: WorldModel, dx: int, dy: int) -> str:
+    """``direction``, but an exact diagonal is a coin flip between its two axes."""
+    if abs(dx) == abs(dy) and world.rng.integers(2):
+        dy = 0
+    return direction(dx, dy)
+
+
 class PositionIndex:
     """The animals of a frozen board by cell, so a nearby search reads only nearby cells.
 
@@ -228,16 +235,18 @@ def perceive(world: WorldModel, a: Animal, index: PositionIndex | None = None) -
                 return
         else:
             ties[kind] = 1
-        best[kind] = Sighting(kind, dist, direction(dx, dy) if dist else HERE)
+        way = HERE
+        if dist:
+            fair = world.spec.fair_diagonals
+            way = _either_way(world, dx, dy) if fair else direction(dx, dy)
+        best[kind] = Sighting(kind, dist, way)
 
     def listen(o: Animal) -> None:
         dx, dy = wrap_delta(a.x, o.x, g.width), wrap_delta(a.y, o.y, g.height)
         dist = abs(dx) + abs(dy)
         if not o.moved or dist > hearing or (dist <= r and can_see(world, a.x, a.y, dx, dy)):
             return
-        if abs(dx) == abs(dy) and world.rng.integers(2):
-            dy = 0
-        heard[o.species][direction(dx, dy)] += 1
+        heard[o.species][_either_way(world, dx, dy)] += 1
 
     for o in index.around(a.x, a.y, r):
         if o is not a:
