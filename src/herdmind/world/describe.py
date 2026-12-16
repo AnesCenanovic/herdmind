@@ -71,6 +71,19 @@ def _terrain_facts(spec: WorldSpec) -> list[str]:
     return out
 
 
+def _sighting_facts(spec: WorldSpec) -> list[str]:
+    """What the sighting lines mean; only with ``fair_diagonals``, so older worlds keep their text."""
+    if not spec.fair_diagonals:
+        return []
+    return [
+        "Of the sheep and wolves an animal can see, and for sheep also the grass, only the "
+        "nearest of each is listed with a distance, counted along rows and columns, and a "
+        "direction.",
+        "A direction is the longer of the two ways to get there, along the column or along the "
+        "row; when both are equally long, it is either one at random.",
+    ]
+
+
 def _world_facts(spec: WorldSpec) -> list[str]:
     g = spec.grid
     return [
@@ -80,6 +93,7 @@ def _world_facts(spec: WorldSpec) -> list[str]:
         "An animal whose energy reaches 0 dies.",
         "Each step, all animals move at once; then sheep eat, then wolves hunt.",
         'Distances "within N cells" include the diagonal cells.',
+        *_sighting_facts(spec),
         *(d for law in make_laws(spec.laws).values() if (d := law.describe(spec))),
         *(line for s in SPECIES for line in describe_species(s, spec.species.of(s))),
     ]
