@@ -6,8 +6,8 @@ what it does.
 
 ## A world is a YAML file
 
-Every world is declared in `configs/<name>.yaml` (`baseline.yaml` is the main one,
-`micro.yaml` and `herd.yaml` are smaller). It holds:
+Every world is declared in `configs/<name>.yaml` (`islands.yaml` is the main one,
+`baseline.yaml` its control on an open, scattered map, `micro.yaml` and `herd.yaml` simpler). It holds:
 
 - `grid`: size, how much starts as grass, bites per cell, regrowth time;
 - `species.sheep` / `species.wolf`: *traits*, the numbers (count, energy, speed,
