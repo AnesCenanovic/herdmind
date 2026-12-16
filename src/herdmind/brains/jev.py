@@ -106,9 +106,9 @@ def probs_from(
 ) -> tuple[float, ...]:
     """Jev's probabilities aligned with ``options``, renormalised.
 
-    Renormalising is needed because Jev appears to round to two decimals, so the raw
-    values may miss our 1e-6 sum tolerance (TODO(verify) on a raw response). Only
-    rounding-sized gaps are renormalised; anything larger is a bad answer.
+    Jev answers in at most two decimals. 2,000 cached answers checked on 2026-12-16 all
+    summed to 1, but nothing documents that, so rounding may still miss our 1e-6 sum
+    tolerance. Only rounding-sized gaps are renormalised; anything larger is a bad answer.
 
     Raises:
         JevError: On a refusal, missing probabilities, a key set that is not exactly
