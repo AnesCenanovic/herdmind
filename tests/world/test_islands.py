@@ -14,6 +14,7 @@ from herdmind.encoding.state import parse, render
 from herdmind.world.agents import Animal
 from herdmind.world.describe import briefing
 from herdmind.world.experiment import run_experiment
+from herdmind.world.laws import breeding
 from herdmind.world.layout import connected, make_layout
 from herdmind.world.ledger import read_terrain
 from herdmind.world.model import WorldModel
@@ -175,6 +176,16 @@ def test_grass_and_mates_behind_rock_are_hidden():
     assert ready_mates(w, a) == 0
     w.rock[5, 6] = False
     assert ready_mates(w, a) == 1 == ready_mates(w, a, PositionIndex([a, b], w.spec.grid))
+
+
+def test_a_mate_behind_rock_does_not_allow_breeding():
+    w, (a, _) = _world([(6, 5)], [("sheep", 5, 5), ("sheep", 7, 5)])
+    law = breeding.KINDS["needs_mate"]
+    before = w.rng.bit_generator.state
+    assert not any(law.apply(w, a) for _ in range(200))
+    assert w.rng.bit_generator.state == before  # no mate, no draw
+    w.rock[5, 6] = False
+    assert any(law.apply(w, a) for _ in range(200))
 
 
 # --- hearing ---
