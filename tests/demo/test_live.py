@@ -11,15 +11,17 @@ from collections.abc import Iterator
 import pytest
 
 from herdmind.brains.registry import make_brains
-from herdmind.demo.live import LiveWorld, serve
+from herdmind.common.config import CONFIGS_DIR, load_config
+from herdmind.demo.live import LiveWorld, changed_spec, load_controls, serve
 from herdmind.world.model import WorldModel
+from herdmind.world.spec import WorldSpec
 from tests.specs import micro_spec
 
 SPEC = micro_spec(steps=3)
 
 
 def _live() -> LiveWorld:
-    return LiveWorld(SPEC, make_brains({"sheep": "rules", "wolf": "rules"}))
+    return LiveWorld(SPEC, make_brains({"sheep": "rules", "wolf": "rules"}), load_controls())
 
 
 def test_frames_match_a_plain_world_and_carry_next_move_probs() -> None:
@@ -81,3 +83,78 @@ def test_server_refuses_other_sites_and_hosts(server: str) -> None:
         with pytest.raises(urllib.error.HTTPError) as err:
             urllib.request.urlopen(req)
         assert err.value.code == 403
+
+
+def _restart(server: str, body: str) -> tuple[int, str]:
+    req = urllib.request.Request(server + "/restart", data=body.encode(), method="POST")
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read())["error"]
+    except urllib.error.HTTPError as err:
+        return err.code, json.loads(err.read())["error"]
+
+
+def _page_data(server: str) -> dict:
+    html = urllib.request.urlopen(server + "/").read().decode("utf-8")
+    return json.loads(html.split("const D = ", 1)[1].split(";\n", 1)[0])
+
+
+def test_restart_starts_the_changed_world_from_step_0(server: str) -> None:
+    urllib.request.urlopen(urllib.request.Request(server + "/step", method="POST"))
+
+    assert _restart(server, '{"species.wolf.count": 30, "species.sheep.count": 5}') == (200, "")
+
+    data = _page_data(server)
+    assert [f["step"] for f in data["steps"]] == [0]
+    assert data["max_bites"] == SPEC.grid.max_bites
+    assert data["total_steps"] == SPEC.steps
+    codes = [a[1] for a in data["steps"][0]["animals"]]
+    assert (codes.count(1), codes.count(0)) == (30, 5)
+    wolves = next(c for c in data["controls"] if c["key"] == "species.wolf.count")
+    assert (wolves["default"], wolves["value"]) == (SPEC.species.wolf.count, 30)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "not json",
+        "[1]",
+        '{"species.wolf.count": 100000}',
+        '{"species.wolf.count": 2.5}',
+        '{"species.wolf.count": "9"}',
+        '{"species.wolf.count": NaN}',
+        '{"seed": 1.5}',
+        '{"laws.predation": 1}',
+    ],
+)
+def test_bad_settings_are_refused_and_the_world_goes_on(server: str, body: str) -> None:
+    before = _page_data(server)
+    status, error = _restart(server, body)
+    assert status == 400 and error
+    assert _page_data(server) == before
+
+
+def test_restart_refuses_other_sites(server: str) -> None:
+    req = urllib.request.Request(
+        server + "/restart", data=b"{}", method="POST", headers={"Origin": "https://evil.example"}
+    )
+    with pytest.raises(urllib.error.HTTPError) as err:
+        urllib.request.urlopen(req)
+    assert err.value.code == 403
+
+
+def test_settings_start_at_the_world_and_seed_moves_both_seeds() -> None:
+    controls = load_controls()
+    for path in CONFIGS_DIR.glob("*.yaml"):
+        spec = load_config(path, WorldSpec)
+        offered = LiveWorld(spec, make_brains(spec.brain_choices()), controls)
+        data = {c.key: offered._control(c)["default"] for c in controls}
+        assert changed_spec(spec, controls, data) == spec  # nothing moved: the same world
+
+        keys = {c.key for c in offered.controls}
+        # always_kill never reads the kill chance, so it gets no slider
+        reads_it = spec.laws.predation != "always_kill"
+        assert ("species.wolf.predation_success" in keys) == reads_it
+
+    changed = changed_spec(SPEC, controls, {"seed": 7, "steps": 20})
+    assert (changed.seed, changed.world_seed, changed.steps) == (7, 7, 20)

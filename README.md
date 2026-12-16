@@ -13,8 +13,8 @@ probability per option; the world samples the action.
 |---|---|---|
 | `random` | uniform over the offered options: what the world does with no intelligence | baseline |
 | `rules` | hand-written heuristics; numbers in `configs/brains/rules/default.yaml` | baseline |
-| `jev` | hosted Jev via OpenRouter, the teacher | planned |
-| `decider` | local Mapika Decider 2B, LoRA-distilled from Jev's decisions, the student | planned |
+| `jev` | hosted Jev via OpenRouter, the teacher | working |
+| `decider` | local Mapika Decider 2B, LoRA-distilled from Jev's decisions, the student | base model works; loading a trained adapter is open |
 
 Two questions:
 
@@ -42,7 +42,8 @@ uv run python scripts/catalogue.py list               # every setup and what it 
 uv run python scripts/catalogue.py run micro-rules    # about 40 s
 ```
 
-Worlds are declared in YAML (`configs/micro.yaml`, `configs/herd.yaml`). Every
+Worlds are declared in YAML (`configs/baseline.yaml` is the main world; `configs/micro.yaml`
+and `configs/herd.yaml` are smaller ones). Every
 run is written into a batch, e.g. `runs/20261129-try-first-look/micro_rules_100st_s0/`
 (gitignored); `docs/runs.md` explains the names and what each file holds.
 
@@ -55,6 +56,11 @@ uv run python scripts/system_metrics.py runs/<batch>           # latency, cache 
 uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir runs/<batch>
 uv run python scripts/jev_smoke.py                             # check Jev access
 ```
+
+`live_view.py` has a settings panel: move the sliders (number of wolves and sheep, energy,
+breeding, grass, seed, ...) and press *Restart with these settings*. The changes stay in
+memory, so no world YAML changes, and a live view is a demo, never a result. Which
+sliders it offers, and their ranges, is in `configs/demo/live.yaml`.
 
 World balance (traits, laws, counts) is decided only in a dedicated `/balance` Claude
 session; open issues are in `docs/balance/queue.yaml` and the history of the numbers is in

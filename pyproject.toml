@@ -17,7 +17,9 @@ dependencies = [
 [project.optional-dependencies]
 # The student model: fine-tuning and the local `decider` brain. Worlds and the fast
 # tests do not need it; install with `uv sync --extra train`.
-train = ["decider-ai>=1.10", "peft>=0.13", "torch>=2.5"]
+# flash-linear-attention: newer kernels need more GPU shared memory than a T4 has (64 KB)
+# (docs/research/lora-pilot.md); pinned here so a plain pip install gets the working one.
+train = ["decider-ai>=1.10", "flash-linear-attention==0.6.0", "peft>=0.13", "torch>=2.5"]
 
 # PyPI's Windows torch is CPU-only, so Windows takes the CUDA 13.2 build (needs an
 # NVIDIA driver that supports CUDA >= 13.2). Linux and Colab keep PyPI's CUDA builds.

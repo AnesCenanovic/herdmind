@@ -1,0 +1,26 @@
+# The settings panel of the live view (schema: LiveConfig in src/herdmind/demo/live.py).
+# These are slider ranges, not world numbers: every slider starts at the world's own value.
+# key: a path in the world YAML, or the run settings seed (sets world_seed too) and steps.
+# predation: offered only in worlds with one of these predation laws; left out = in every world.
+controls:
+  - {group: Wolves, key: species.wolf.count, label: number, min: 0, max: 150, step: 1}
+  - {group: Wolves, key: species.wolf.start_energy, label: start energy, min: 1, max: 100, step: 1}
+  - {group: Wolves, key: species.wolf.energy_gain, label: energy per sheep, min: 0, max: 60, step: 1}
+  - {group: Wolves, key: species.wolf.breed_threshold, label: energy to breed, min: 2, max: 100, step: 1}
+  - {group: Wolves, key: species.wolf.breed_chance, label: breed chance, min: 0, max: 1, step: 0.01}
+  - {group: Wolves, key: species.wolf.predation_success, label: kill chance, min: 0, max: 1, step: 0.05, predation: [group_odds, herd_odds]}
+  - {group: Wolves, key: species.wolf.speed, label: speed, min: 1, max: 3, step: 1}
+  - {group: Wolves, key: species.wolf.vision, label: vision, min: 0, max: 10, step: 1}
+
+  - {group: Sheep, key: species.sheep.count, label: number, min: 0, max: 300, step: 1}
+  - {group: Sheep, key: species.sheep.start_energy, label: start energy, min: 1, max: 100, step: 1}
+  - {group: Sheep, key: species.sheep.energy_gain, label: energy per bite, min: 0, max: 20, step: 1}
+  - {group: Sheep, key: species.sheep.breed_threshold, label: energy to breed, min: 2, max: 100, step: 1}
+  - {group: Sheep, key: species.sheep.breed_chance, label: breed chance, min: 0, max: 1, step: 0.01}
+  - {group: Sheep, key: species.sheep.speed, label: speed, min: 1, max: 3, step: 1}
+  - {group: Sheep, key: species.sheep.vision, label: vision, min: 0, max: 10, step: 1}
+
+  - {group: World, key: grid.grass_fraction, label: grass at start, min: 0, max: 1, step: 0.05}
+  - {group: World, key: grid.grass_regrow_steps, label: grass regrow steps, min: 1, max: 60, step: 1}
+  - {group: World, key: steps, label: steps, min: 10, max: 1000, step: 10}
+  - {group: World, key: seed, label: seed, min: 0, max: 99, step: 1}

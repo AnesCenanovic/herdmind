@@ -1,7 +1,8 @@
 # Pilot LoRA fine-tune (backlog item 21)
 
 Status: **two measurements on Colab free (Tesla T4); a T4 with `dtype: float16`
-is fast enough. Platform not formally picked; Kaggle has not been measured.**
+is fast enough. Colab free T4 is the platform in use (the first distillation check below
+trained there, with `notebooks/lora_train.ipynb`); Kaggle has not been measured.**
 
 ## What the pilot does
 
@@ -152,12 +153,12 @@ predates two perception changes (#42's lines, and the tie-break in
 `perception-tiebreak.md`), so the next dataset needs a fresh Jev run. One seed, one
 training run. Loading the adapter in the `decider` brain is still open.
 
-## Provisional choices to confirm before item 40
+## Choices made for the pilot (item 40 is done; status of each below)
 
-- **Question text** is the constant `question_text` in the pilot config
-  ("What does this animal do next?"), i.e. option A of the open contract
-  question in `decider-2b.md`. Not a decision; it only has to exist for the pilot.
+- **Question text:** decided (option A in `decider-2b.md`). `question_text` in the pilot
+  config and the Decider profile is "Which action do you take this step?", the same line
+  as Jev's; a test checks this.
 - **Briefing** is placed before the perceptions in the context
-  (`distill/dataset.py: make_context`).
+  (`distill/student.py: make_context`), in training and at run time.
 - **LoRA alpha (128) and target modules** are ours; the card gives only rank
-  and learning rate.
+  and learning rate. Still unverified against the vendor's recipe.
