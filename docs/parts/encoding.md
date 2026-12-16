@@ -33,6 +33,15 @@ Changing this type changes every brain; ask the team first.
 What an animal can sense (distances, `vision`, neighbours within a law's radius) is
 decided in `world/perception.py`; this part only decides how it is written down.
 
+In a world with rock the text also says where the next cell is rock, and in a world with
+hearing how many animals are heard out of sight in each direction:
+
+```
+rock next to you: north, east
+sheep heard beyond sight: 5 west, 1 north
+wolves heard beyond sight: none
+```
+
 ## Rules
 
 - Perceptions, not advice: "wolf 2 cells north", never "you should flee". Otherwise we
