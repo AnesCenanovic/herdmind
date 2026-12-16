@@ -14,7 +14,7 @@ probability per option; the world samples the action.
 | `random` | uniform over the offered options: what the world does with no intelligence | baseline |
 | `rules` | hand-written heuristics; numbers in `configs/brains/rules/default.yaml` | baseline |
 | `jev` | hosted Jev via OpenRouter, the teacher | working |
-| `decider` | local Mapika Decider 2B, LoRA-distilled from Jev's decisions, the student | base model works; loading a trained adapter is open |
+| `decider` | local Mapika Decider 2B, LoRA-distilled from Jev's decisions, the student | works: base model, or a trained adapter by profile; retraining on fresh Jev data is open |
 
 Two questions:
 

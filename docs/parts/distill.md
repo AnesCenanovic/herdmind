@@ -4,15 +4,15 @@
 answer like the hosted teacher (Jev). The research question is whether it keeps the
 teacher's behaviour and calibration at a fraction of the cost and latency.
 
-**Status:** collecting Jev decisions, building the dataset and a LoRA cost pilot exist.
-Training a real student and loading its adapter in the `decider` brain are not on `main`
-yet (backlog item 44): today `decider` runs the untrained base model.
+**Status:** every step of the pipeline below exists, and a first adapter is trained (10k Jev
+decisions from `baseline`). Still open (backlog item 44): retraining on fresh Jev data and a
+full comparison with Jev in the world.
 
 ## The pipeline
 
 ```
 Jev runs ──► decisions.parquet ──► build_dataset ──► train/val parquet ──► LoRA training ──► decider brain
- (runs/)       (world/log.py)       (dataset.py)       (data/datasets/)     (pilot.py, Colab)   (brains/decider.py)
+ (runs/)       (world/log.py)       (dataset.py)       (data/datasets/)     (Colab notebook)    (brains/decider.py)
 ```
 
 1. **Collect.** Run worlds with the `jev` brain. Every decision (question, options,
@@ -23,13 +23,14 @@ Jev runs ──► decisions.parquet ──► build_dataset ──► train/val
    data card with how often each action is Jev's top choice. Output goes to the
    gitignored `data/datasets/<name>/`.
 3. **Train** with LoRA: only a small adapter is trained instead of the whole model,
-   which fits a free Colab T4. What exists is the pilot, `pilot.py`
-   (`scripts/pilot_lora.py configs/train/pilot-lora.yaml`): a few timed steps that answer
-   what training costs on a machine (a platform question, not a quality one). It writes
-   a timing report, not a usable student. `docs/research/lora-pilot.md` has the results
-   so far. Full training is item 44.
-4. **Use** the trained student as the `decider` brain (see [brains.md](brains.md)) once
-   the brain can load an adapter (item 44); until then it runs the base weights.
+   which fits a free Colab T4. `notebooks/lora_train.ipynb` trains the student. The pilot,
+   `pilot.py` (`scripts/pilot_lora.py configs/train/pilot-lora.yaml`), only times a few
+   steps to show what training costs on a machine. `docs/research/lora-pilot.md` has the
+   results so far.
+4. **Use** the trained student as the `decider` brain (see [brains.md](brains.md)): a
+   profile names the adapter file, e.g. `--brains sheep=decider:lora-jev-baseline-v1`. The
+   file is gitignored; the profile says where to get it. The `default` profile runs the
+   base weights.
 
 ## Same prompt in training and in the world
 
