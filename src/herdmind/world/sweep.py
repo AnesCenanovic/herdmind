@@ -3,6 +3,10 @@
 A thin piece of the multi-seed runner (backlog item 19): enough for balance work,
 which needs ≥5 seeds per claim. The summary counts heads and events; it is not a
 calibration metric (those live in ``eval/metrics.py``).
+
+``run_comparison`` runs the same world and seeds under several brain sets into one
+batch, so random, rules, Jev and mixed setups (Jev wolves, rules sheep) are compared on
+identical maps and luck seeds, with one table side by side.
 """
 
 from __future__ import annotations
@@ -15,12 +19,13 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from herdmind.brains.registry import DEFAULT_PROFILE
 from herdmind.common.config import MIN_SEEDS
 from herdmind.common.run import read_meta
 from herdmind.world.experiment import run_experiment
 from herdmind.world.ledger import read_ledger
 from herdmind.world.log import read_events
-from herdmind.world.spec import WorldSpec
+from herdmind.world.spec import SPECIES, WorldSpec, with_brains
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +55,7 @@ def run_summary(run_dir: str | Path) -> dict[str, float]:
     boards = read_ledger(run_dir)
     events = [e for e in read_events(run_dir) if e.step > 0]  # step 0 = initial animals
     out: dict[str, float] = {}
-    for sp in ("sheep", "wolf"):
+    for sp in SPECIES:
         heads = [b.count(sp) for b in boards]
         out[f"{sp}_end"] = heads[-1]
         out[f"{sp}_min"] = min(heads)
@@ -111,3 +116,99 @@ def sweep_report(run_dirs: Sequence[str | Path]) -> str:
         format_table(aggregate([run_summary(d) for d in run_dirs])),
     ]
     return "\n".join(lines)
+
+
+def brain_set_choices(brain_set: str) -> list[str]:
+    """``with_brains`` choices for a brain set written as in run names.
+
+    ``rules`` gives every species the same brain; ``rules+jev`` is sheep then wolf; a
+    non-default profile is ``brain@profile`` (``rules@calm+jev``). Using the run-name
+    notation means the set you ask for is the one you see in the folder names.
+
+    Raises:
+        ValueError: If the set names neither one brain nor one per species, or a part is empty.
+    """
+    parts = brain_set.split("+")
+    if len(parts) == 1:
+        parts = parts * len(SPECIES)
+    if len(parts) != len(SPECIES) or not all(_valid_part(p) for p in parts):
+        raise ValueError(
+            f"expected brain[@profile] or {'+'.join(SPECIES)} brains, got {brain_set!r}"
+        )
+    return [f"{sp}={p.replace('@', ':')}" for sp, p in zip(SPECIES, parts, strict=True)]
+
+
+def _valid_part(part: str) -> bool:
+    """``brain`` or ``brain@profile``, both non-empty, one ``@`` at most."""
+    brain, sep, profile = part.partition("@")
+    return bool(brain) and (not sep or (bool(profile) and "@" not in profile))
+
+
+def check_brain_sets(brain_sets: Sequence[str]) -> dict[str, list[str]]:
+    """Each brain set's ``with_brains`` choices, refusing sets that would run the same brains.
+
+    ``rules``, ``rules+rules`` and ``rules@default`` are spelled differently but name the
+    same run folders, so they are compared by the brain and profile each species gets.
+    Pure, so a script can check before it opens a batch.
+
+    Raises:
+        ValueError: If a set is malformed, or two sets give every species the same brains.
+    """
+    choices = {b: brain_set_choices(b) for b in brain_sets}
+    seen: dict[tuple, str] = {}
+    for b, c in choices.items():
+        key = tuple(
+            (sp, brain, profile or DEFAULT_PROFILE) for sp, brain, profile in map(_split, c)
+        )
+        if key in seen or len(choices) != len(brain_sets):
+            raise ValueError(f"brain sets {seen.get(key, b)!r} and {b!r} run the same brains")
+        seen[key] = b
+    return choices
+
+
+def _split(choice: str) -> tuple[str, str, str]:
+    species, _, brain = choice.partition("=")
+    name, _, profile = brain.partition(":")
+    return species, name, profile
+
+
+def run_comparison(
+    spec: WorldSpec,
+    brain_sets: Sequence[str],
+    seeds: Sequence[int],
+    batch_dir: str | Path,
+    overrides: Mapping[str, Any] | None = None,
+    variant: str = "",
+) -> dict[str, list[Path]]:
+    """``run_sweep`` once per brain set, same world, seeds and overrides, into one batch.
+
+    Returns:
+        Brain set -> its run folders, in the order asked.
+
+    Raises:
+        ValueError: If a set is malformed or two run the same brains (``check_brain_sets``),
+            checked before any run starts.
+    """
+    choices = check_brain_sets(brain_sets)
+    return {
+        b: run_sweep(with_brains(spec, c), seeds, batch_dir, overrides, variant)
+        for b, c in choices.items()
+    }
+
+
+def comparison_table(groups: Mapping[str, Sequence[str | Path]]) -> str:
+    """Head counts of each brain set side by side, mean ± std over its seeds."""
+    stats = {b: aggregate([run_summary(d) for d in runs]) for b, runs in groups.items()}
+    keys = next(iter(stats.values())).keys() if stats else ()  # run_summary: same keys for all
+    rows = [
+        f"| {k} | " + " | ".join(f"{s[k][0]:.1f} ± {s[k][1]:.1f}" for s in stats.values()) + " |"
+        for k in keys
+    ]
+    head = "| stat | " + " | ".join(stats) + " |"
+    return "\n".join([head, "|---" * (len(stats) + 1) + "|", *rows])
+
+
+def comparison_report(groups: Mapping[str, Sequence[str | Path]]) -> str:
+    """The side-by-side table, then each brain set's own ``sweep_report``."""
+    sections = [f"### {b}\n\n{sweep_report(runs)}" for b, runs in groups.items()]
+    return "\n\n".join(["### side by side", comparison_table(groups), *sections])
