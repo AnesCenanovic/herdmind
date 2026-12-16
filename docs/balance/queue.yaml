@@ -137,3 +137,16 @@ issues:
       micro's wolf numbers wolves never bred (try-baseline); for viability only: wolf count 12 -> 24,
       start_energy 20 -> 40, energy_gain 15 -> 20, breed_threshold 40 -> 30. Neither species extinct in
       5/5 seeds under rules and random over 500 steps (try-baseline-3). micro and herd unchanged.
+
+  - id: BAL-010
+    title: No world has a generated map (rock ridges, grass islands, grouped starts, hearing)
+    worlds: [islands]
+    status: investigating
+    opened: "2026-12-16"
+    decision: >-
+      Open. Pass mark, written before any sweep: neither species extinct in any of 5 seeds (0-4) x 500
+      steps, under the rules brain and under the random brain, with the same numbers for both. Start:
+      baseline's numbers and laws on 30x30 with a layout block, counts scaled to walkable cells (sheep
+      79, wolves 31), grass_fraction 0.35, bare_slowdown 4, hearing 8. Fixed by the user: the map, grid
+      size, vision, hearing, bare_slowdown and the herd, pack and disease laws. Herding, pack hunting
+      and cycles are not targets.
