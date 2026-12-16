@@ -161,3 +161,6 @@ issues:
       (2/5 random seeds end with one wolf), so 30 was preferred; at 30 the lowest wolf count in any run
       is 2. 35 fails (1/5 rules seeds), wolf count 45 fails (1/5 rules), and 30 with breed_threshold 25
       passes but is no safer.
+      The user accepted energy_gain 30 with two changes before shipping: fair_diagonals on (a diagonal
+      sighting is told along either axis at random) and wolf count 31 -> 36. Same pass mark, repeated
+      on seeds 0-4 and 5-9 with both brains (balance-islands-final); it ships only if all 20 runs pass.

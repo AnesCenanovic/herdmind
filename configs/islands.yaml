@@ -1,10 +1,11 @@
 # A world declaration. Every world number and law kind is stated here: world/spec.py has
-# no defaults for them. Only description, brains and layout may be left out.
+# no defaults for them. Only description, brains, layout and fair_diagonals may be left out.
 name: islands
 description: Baseline's laws on a bigger map that is generated instead of scattered. Rock ridges block movement and sight but not sound; grass starts as islands and grows back slower away from other grass; sheep start in loose groups on grass and wolves in loose groups out of their sight, with some of each alone; both see 4 cells and hear movement within 8.
 steps: 500
 seed: 0        # run seed: option shuffles, action sampling, law rolls
 world_seed: 0  # layout seed: the map (rock, grass) and where animals start
+fair_diagonals: true  # a diagonal sighting is told along either axis at random, not always north/south
 
 grid:
   width: 30   # baseline 25
@@ -40,7 +41,7 @@ species:
     predation_success: 1.0  # unused: sheep do not hunt
     goal: stay alive and have offspring
   wolf:
-    count: 31  # baseline's 24 per cell, on 819 walkable cells
+    count: 36  # the user's choice; baseline's 24 per cell would be 31
     start_energy: 40
     metabolism: 1
     speed: 1
