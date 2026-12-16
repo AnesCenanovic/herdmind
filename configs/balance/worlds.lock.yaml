@@ -15,6 +15,7 @@ baseline:
     grass_fraction: 0.5
     grass_regrow_steps: 15
     max_bites: 3
+    bare_slowdown: null
   species:
     sheep:
       count: 60
@@ -27,6 +28,7 @@ baseline:
       breed_chance: 0.1
       predation_success: 1.0
       goal: stay alive and have offspring
+      hearing: null
     wolf:
       count: 24
       start_energy: 40
@@ -38,6 +40,7 @@ baseline:
       breed_chance: 0.05
       predation_success: 0.5
       goal: stay alive and have offspring
+      hearing: null
   laws:
     predation: herd_odds
     pack_radius: 1
@@ -55,6 +58,8 @@ baseline:
     disease_base: 0.0005
     disease_per_neighbour: 0.00025
     contagion_radius: 1
+  layout: null
+  fair_diagonals: null
   brains:
     sheep: rules
     wolf: rules
@@ -71,6 +76,7 @@ herd:
     grass_fraction: 0.5
     grass_regrow_steps: 15
     max_bites: 3
+    bare_slowdown: null
   species:
     sheep:
       count: 60
@@ -83,6 +89,7 @@ herd:
       breed_chance: 0.1
       predation_success: 1.0
       goal: stay alive and have offspring
+      hearing: null
     wolf:
       count: 12
       start_energy: 20
@@ -94,6 +101,7 @@ herd:
       breed_chance: 0.05
       predation_success: 0.9
       goal: stay alive and have offspring
+      hearing: null
   laws:
     predation: group_odds
     pack_radius: 1
@@ -111,6 +119,82 @@ herd:
     disease_base: null
     disease_per_neighbour: null
     contagion_radius: null
+  layout: null
+  fair_diagonals: null
+  brains:
+    sheep: rules
+    wolf: rules
+islands:
+  name: islands
+  description: Baseline's laws on a bigger map that is generated instead of scattered.
+    Rock ridges block movement and sight but not sound; grass starts as islands and
+    grows back slower away from other grass; sheep start in loose groups on grass
+    and wolves in loose groups out of their sight, with some of each alone; both see
+    4 cells and hear movement within 8.
+  steps: 500
+  seed: 0
+  world_seed: 0
+  grid:
+    width: 30
+    height: 30
+    grass_fraction: 0.35
+    grass_regrow_steps: 15
+    max_bites: 3
+    bare_slowdown: 4
+  species:
+    sheep:
+      count: 79
+      start_energy: 15
+      metabolism: 1
+      speed: 1
+      vision: 4
+      energy_gain: 3
+      breed_threshold: 20
+      breed_chance: 0.1
+      predation_success: 1.0
+      goal: stay alive and have offspring
+      hearing: 8
+    wolf:
+      count: 36
+      start_energy: 40
+      metabolism: 1
+      speed: 1
+      vision: 4
+      energy_gain: 30
+      breed_threshold: 30
+      breed_chance: 0.05
+      predation_success: 0.5
+      goal: stay alive and have offspring
+      hearing: 8
+  laws:
+    predation: herd_odds
+    pack_radius: 1
+    group_effect: 0.1
+    kill_radius: 0
+    breeding: needs_mate
+    child_energy_share: 0.5
+    disease: contagious
+    metabolism: flat
+    grazing: random_order
+    eat_on_arrival: true
+    herd_min_others: 4
+    herd_effect: 0.05
+    herd_extra_effect: 0.01
+    disease_base: 0.0005
+    disease_per_neighbour: 0.00025
+    contagion_radius: 1
+  layout:
+    rock_fraction: 0.09
+    ridges: 6
+    ridge_turn: 0.25
+    grass_islands: 6
+    grass_roughness: 0.7
+    sheep_groups: 7
+    wolf_groups: 5
+    loner_share: 0.2
+    group_spread: 1.8
+    wolf_gap: 5
+  fair_diagonals: true
   brains:
     sheep: rules
     wolf: rules
@@ -127,6 +211,7 @@ micro:
     grass_fraction: 0.5
     grass_regrow_steps: 15
     max_bites: 3
+    bare_slowdown: null
   species:
     sheep:
       count: 60
@@ -139,6 +224,7 @@ micro:
       breed_chance: 0.1
       predation_success: 1.0
       goal: stay alive and have offspring
+      hearing: null
     wolf:
       count: 12
       start_energy: 20
@@ -150,6 +236,7 @@ micro:
       breed_chance: 0.05
       predation_success: 1.0
       goal: stay alive and have offspring
+      hearing: null
   laws:
     predation: always_kill
     pack_radius: 1
@@ -167,6 +254,8 @@ micro:
     disease_base: null
     disease_per_neighbour: null
     contagion_radius: null
+  layout: null
+  fair_diagonals: null
   brains:
     sheep: rules
     wolf: rules

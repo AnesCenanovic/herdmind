@@ -141,20 +141,23 @@ issues:
   - id: BAL-010
     title: No world has a generated map (rock ridges, grass islands, grouped starts, hearing)
     worlds: [islands]
-    status: proposed
+    status: fixed
     opened: "2026-12-16"
+    closed: "2026-12-16"
+    patch: "1.0.4"
     evidence:
       - 20261216-balance-islands-start
       - 20261216-balance-islands-wolves
       - 20261216-balance-islands-confirm
+      - 20261216-balance-islands-final
     decision: >-
-      Open. Pass mark, written before any sweep: neither species extinct in any of 5 seeds (0-4) x 500
+      New world islands. Pass mark, written before any sweep: neither species extinct in any of 5 seeds (0-4) x 500
       steps, under the rules brain and under the random brain, with the same numbers for both. Start:
       baseline's numbers and laws on 30x30 with a layout block, counts scaled to walkable cells (sheep
       79, wolves 31), grass_fraction 0.35, bare_slowdown 4, hearing 8. Fixed by the user: the map, grid
       size, vision, hearing, bare_slowdown and the herd, pack and disease laws. Herding, pack hunting
       and cycles are not targets.
-      Proposed, waiting for the user: the start numbers with wolf energy_gain 20 -> 30. At 20 the mark
+      Proposed: the start numbers with wolf energy_gain 20 -> 30. At 20 the mark
       failed (wolves extinct in 1/5 random seeds, one wolf left in most others). At 30 neither species
       is extinct in 5/5 seeds under both brains, on seeds 0-4 and again on fresh seeds 5-9. Added after
       the sweeps: a lone wolf passes the mark but cannot breed. energy_gain 25 passes only that way
@@ -163,4 +166,5 @@ issues:
       passes but is no safer.
       The user accepted energy_gain 30 with two changes before shipping: fair_diagonals on (a diagonal
       sighting is told along either axis at random) and wolf count 31 -> 36. Same pass mark, repeated
-      on seeds 0-4 and 5-9 with both brains (balance-islands-final); it ships only if all 20 runs pass.
+      on seeds 0-4 and 5-9 with both brains (balance-islands-final): all 20 runs pass. The lowest wolf
+      count is 2, and one random run (seed 5) also ends with 2, so the wolf margin stays thin.

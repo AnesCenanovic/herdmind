@@ -41,6 +41,24 @@ Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
 
 ---
 
+## 1.0.4 — 2026-12-16
+
+- Summary: PATCH. New world `islands`: baseline's laws on a generated 30x30 map with rock ridges, grass
+  islands, grouped starts and hearing. baseline, micro and herd are unchanged (runs bit-identical);
+  baseline stays as the control.
+- Changes:
+  - islands: new world. baseline's numbers except: `grid` 25x25 → 30x30, `grass_fraction` 0.5 → 0.35,
+    sheep `count` 60 → 79, wolf `count` 24 → 36, wolf `energy_gain` 20 → 30. Optional settings baseline
+    leaves out: `bare_slowdown` 4, `hearing` 8 for both species, `fair_diagonals` true (a diagonal
+    sighting is told along either axis at random) and the `layout` block (the generated map).
+  - Law `breeding: needs_mate` now counts mates with perception's `ready_mates`, so a mate hidden behind
+    rock does not count. Worlds without rock are unaffected: baseline ran identically before and after.
+- Evidence: BAL-010. `20261216-balance-islands-start` and `20261216-balance-islands-wolves` (wolf
+  `energy_gain` 30 chosen; at 20 the wolves died out or dwindled to one), `20261216-balance-islands-confirm`
+  (fresh seeds 5–9, with 31 wolves) and `20261216-balance-islands-final` (the shipped numbers: neither
+  species extinct in seeds 0–9 under rules and random, 500 steps; lowest wolf count 2).
+- Open: BAL-007
+
 ## 1.0.3 — 2026-12-06
 
 - Summary: PATCH. New world `baseline` with three new law kinds (herd_odds, needs_mate, contagious);
