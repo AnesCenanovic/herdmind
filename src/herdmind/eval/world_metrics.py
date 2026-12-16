@@ -329,6 +329,7 @@ def herd_alignment(
     burn_in = int(math.floor(burn_in_frac * len(boards)))
     orders: list[float] = []
     nnds: list[float] = []
+    area = _walkable(terrain, *_grid(boards[0])) if boards else 0
     for prev, curr in zip(boards[:-1], boards[1:], strict=True):
         if curr.step < burn_in:
             continue
@@ -351,7 +352,6 @@ def herd_alignment(
             wrap_delta(x[:, None], x[None, :], width), wrap_delta(y[:, None], y[None, :], height)
         ).astype(float)
         np.fill_diagonal(dist, np.inf)
-        area = _walkable(terrain, width, height)
         nnds.append(float(dist.min(axis=1).mean()) / (0.5 * math.sqrt(area / len(sheep))))
     return _mean(orders), _mean(nnds)
 

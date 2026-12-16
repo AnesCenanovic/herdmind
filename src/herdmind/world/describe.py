@@ -16,8 +16,9 @@ def describe_species(species: str, t: SpeciesTraits) -> list[str]:
         []
         if t.hearing is None
         else [
-            f"{name} hear every animal up to {cells(t.hearing)} away that moved in the step "
-            "before, even one they cannot see; an animal that stayed in place is not heard."
+            f"{name} hear every animal up to {cells(t.hearing)} away, counted along rows "
+            "and columns, that moved in the step before, even one they cannot see; "
+            "an animal that stayed in place is not heard."
         ]
     )
     return [

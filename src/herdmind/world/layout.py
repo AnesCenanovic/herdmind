@@ -45,7 +45,7 @@ def make_layout(spec: WorldSpec, rng: np.random.Generator) -> Layout:
         raise ValueError(f"world {spec.name!r} has no layout block")
     for _ in range(MAX_TRIES):
         rock = _ridges(p, spec.grid.width, spec.grid.height, rng)
-        if not connected(~rock):
+        if rock is None or not connected(~rock):
             continue
         grass = _islands(p, ~rock, spec.grid.grass_fraction, rng)
         sheep = _place(p, spec.species.sheep.count, p.sheep_groups, ~rock, grass, rng)
@@ -57,7 +57,8 @@ def make_layout(spec: WorldSpec, rng: np.random.Generator) -> Layout:
         wolves = _place(p, spec.species.wolf.count, p.wolf_groups, free, free, rng)
         return Layout(rock, grass, {"sheep": sheep, "wolf": wolves})
     raise ValueError(
-        f"no valid map in {MAX_TRIES} tries: lower layout.rock_fraction or layout.wolf_gap"
+        f"no valid map in {MAX_TRIES} tries: lower layout.rock_fraction or layout.wolf_gap, "
+        "or raise layout.ridge_turn"
     )
 
 
@@ -78,21 +79,28 @@ def connected(walkable: np.ndarray) -> bool:
     return len(seen) == len(cells)
 
 
-def _ridges(p: LayoutParams, width: int, height: int, rng: np.random.Generator) -> np.ndarray:
-    """Random walks that mostly keep their heading and never turn back, so rock forms lines."""
+def _ridges(
+    p: LayoutParams, width: int, height: int, rng: np.random.Generator
+) -> np.ndarray | None:
+    """Random walks that mostly keep their heading and never turn back, so rock forms lines.
+
+    None if a walk gets stuck on rock it already laid (one that never turns circles its row).
+    """
     rock = np.zeros((height, width), dtype=bool)
     total = round(p.rock_fraction * rock.size)
     for i in range(p.ridges):
         target = total * (i + 1) // p.ridges
         x, y = int(rng.integers(width)), int(rng.integers(height))
         dx, dy = _HEADINGS[rng.integers(len(_HEADINGS))]
-        while rock.sum() < target:
+        for _ in range(rock.size):  # far more steps than a ridge needs
+            if rock.sum() >= target:
+                break
             rock[y, x] = True
             if rng.random() < p.ridge_turn:
                 side = 1 if rng.random() < 0.5 else -1  # left or right, equally likely
                 dx, dy = dy * side, dx * side
             x, y = (x + dx) % width, (y + dy) % height
-    return rock
+    return rock if rock.sum() >= total else None
 
 
 def _manhattan(dx: np.ndarray, dy: np.ndarray) -> np.ndarray:

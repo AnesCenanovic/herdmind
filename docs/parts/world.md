@@ -45,7 +45,7 @@ A world can also declare these; one that leaves them out behaves as if they did 
   wolves in loose packs out of the sheep's sight, and a share of both placed alone. Drawn
   from `world_seed`, with no favoured place or direction.
 - Rock: nobody can enter or cross it, nothing grows on it and it hides what is behind it.
-  A blocked move is not offered as an option. The run folder keeps it in `terrain.json`.
+  A blocked move is not offered as an option. Neighbour counts and `kill_radius` ignore it. The run folder keeps it in `terrain.json`.
 - `grid.bare_slowdown`: an empty cell with no grass beside it regrows this many times
   slower, so grass creeps outwards from where it is but can never die out.
 - `species.<kind>.hearing`: how far an animal hears others that moved in the last step, rock

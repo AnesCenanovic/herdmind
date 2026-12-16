@@ -237,11 +237,15 @@ class WorldSpec:
     def __post_init__(self) -> None:
         if self.steps < 1 or min(self.seed, self.world_seed) < 0:
             raise ValueError("steps must be at least 1, seed and world_seed at least 0")
-        # At half the board or more "straight towards" is ambiguous, so sight past rock would be.
-        if self.has_rock and 2 * max(self.species.of(s).vision for s in SPECIES) >= min(
-            self.grid.width, self.grid.height
-        ):
-            raise ValueError("a world with rock needs a grid more than twice as wide as vision")
+        # From half the board on, "which way" has two answers, so sight past rock and the
+        # direction of a sound would favour one side.
+        reach = max(self.species.of(s).hearing or 0 for s in SPECIES)
+        if self.has_rock:
+            reach = max(reach, *(self.species.of(s).vision for s in SPECIES))
+        if 2 * reach >= min(self.grid.width, self.grid.height):
+            raise ValueError(
+                "hearing, and vision in a world with rock, must be under half the grid"
+            )
         share = self.laws.child_energy_share
         for f in fields(self.species):
             threshold = getattr(self.species, f.name).breed_threshold

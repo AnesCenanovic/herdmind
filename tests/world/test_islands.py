@@ -50,8 +50,8 @@ def _spec(size=30, hearing=8, speed=1, layout=LAYOUT, **grid):
 
 
 def _world(rock=(), placements=(), **kw):
-    """A bare 12x12 world with rock on exactly ``rock`` and only the placed animals."""
-    spec = _spec(12, layout=dataclasses.replace(LAYOUT, wolf_gap=0), **kw)
+    """A bare 18x18 world with rock on exactly ``rock`` and only the placed animals."""
+    spec = _spec(18, layout=dataclasses.replace(LAYOUT, wolf_gap=0), **kw)
     w = WorldModel(spec, make_brains(spec.brain_choices()))
     for a in w.animals():
         a.remove()
@@ -109,6 +109,18 @@ def test_impossible_map_is_an_error():
         make_layout(spec, make_rng(0))
 
 
+def test_a_ridge_that_cannot_grow_is_an_error_not_a_hang():
+    # It never turns, so it circles one row of 30 cells and can never reach 180.
+    stuck = dataclasses.replace(LAYOUT, ridges=1, ridge_turn=0.0, rock_fraction=0.2)
+    with pytest.raises(ValueError, match="ridge_turn"):
+        make_layout(_spec(layout=stuck), make_rng(1))
+
+
+def test_hearing_across_half_the_grid_is_refused():
+    with pytest.raises(ValueError, match="under half the grid"):
+        _spec(size=16, hearing=8)
+
+
 # --- rock ---
 
 
@@ -150,9 +162,9 @@ def test_sight_works_both_ways():
     rng = make_rng(0)
     w.rock[:] = rng.random(w.rock.shape) < 0.3
     for _ in range(400):
-        x, y = (int(v) for v in rng.integers(12, size=2))
+        x, y = (int(v) for v in rng.integers(18, size=2))
         dx, dy = (int(v) for v in rng.integers(-4, 5, size=2))
-        bx, by = (x + dx) % 12, (y + dy) % 12
+        bx, by = (x + dx) % 18, (y + dy) % 18
         assert can_see(w, x, y, dx, dy) == can_see(w, bx, by, -dx, -dy)
 
 
