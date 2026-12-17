@@ -47,7 +47,8 @@ wolves heard beyond sight: none
 - Perceptions, not advice: "wolf 2 cells north", never "you should flee". Otherwise we
   measure our prompt instead of the model.
 - The briefing states laws as facts ("wolves always kill a sheep they reach"), never as
-  strategy.
+  strategy. With `fair_diagonals` it also says what the sighting lines mean: only the
+  nearest of each kind is listed, and a direction is the longer axis of a diagonal.
 - Shuffle before every query; mapping back is by label.
 - Whether the shuffling works is measured by the option-position bias metric (see
   [eval.md](eval.md)).
