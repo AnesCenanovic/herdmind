@@ -236,3 +236,7 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   sheep start 79, min 0 (step 359, extinct), peak 136 (step 241); wolf start 31, min 0 (step 433, extinct), peak 78 (step 138); wolf births 320 (the 31 starting wolves not counted), sheep eaten 604 (sheep starved 145, disease 26; wolves starved 328, disease 23) · stay share sheep 0.12, wolf 0.22 (rules s0: 0.13, 0.15) · rules s0 on the same map: sheep 79 to min 49 / peak 152 / end 63, wolf 31 to min 15 / peak 51 / end 38 ·
   usage: 39752 decisions, 39748 requests, 0 cached, $1.96, 668 s wall · the direction facts were in the briefing; the rules comparison (`runs/20261216-balance-islands-31/`) predates them ·
   why: first look at Jev on islands, with the two direction facts in the briefing
+- 2026-12-17 · user session via runner · islands~g32-pack05 · patch 1.0.4, overrides (variant g32-pack05: grid 32x32, laws.group_effect 0.05 = BAL-011 proposal) · NOT a current-patch run ·
+  jev=typesafe/jev-1.13/default@c3896924 both species · seed 0 only, 500 steps · 1 seed, a lead not a finding ·
+  complete; no extinction: sheep 79 start, min 24 (step 336), peak 177 (402), end 64; wolf 31 start, min 20 (398), peak 90 (288), end 43; sheep eaten 835, starved 339, disease 38; wolf starved 358, disease 27; pack_kill_share 0.72, 3 sheep peaks / 2 wolf peaks ·
+  jev 61324 req, $3.031, 978 s · `runs/20261217-try-islands-32-jev/` on @AnesCenanovic · one Jev seed on the BAL-011 proposal after the 1.0.4 Jev run collapsed (sheep extinct step 359, wolves 433)
