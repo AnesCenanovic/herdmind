@@ -8,8 +8,8 @@ what it does.
 
 Every world is declared in `configs/<name>.yaml` (`islands.yaml` is the main one,
 `baseline.yaml` has the same laws on an open, scattered map, `micro.yaml` and `herd.yaml` are
-simpler). baseline and islands also differ in numbers (wolf energy per kill, hearing, grass
-regrowth), so comparing them does not isolate the effect of the map. A world file holds:
+simpler). baseline and islands also differ in numbers (wolf energy per kill, pack bonus, hearing,
+grass regrowth), so comparing them does not isolate the effect of the map. A world file holds:
 
 - `grid`: size, how much starts as grass, bites per cell, regrowth time;
 - `species.sheep` / `species.wolf`: *traits*, the numbers (count, energy, speed,
