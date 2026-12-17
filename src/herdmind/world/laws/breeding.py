@@ -7,7 +7,7 @@ of the parent's energy.
 from __future__ import annotations
 
 from herdmind.world.laws.base import Law, pct
-from herdmind.world.perception import wrap_delta
+from herdmind.world.perception import ready_mates
 
 
 def _split(world, a) -> bool:
@@ -16,23 +16,16 @@ def _split(world, a) -> bool:
 
 
 def _needs_mate(world, a) -> bool:
-    """Like ``split``, but only with a mate: another of its kind it can see (within its
-    ``vision``, Manhattan, as perception counts) that is itself at its ``breed_threshold``.
+    """Like ``split``, but only with a mate: another of its kind it can see that is itself
+    at its ``breed_threshold`` (``ready_mates``, the count the animal is told).
 
     The mate pays nothing and may breed in the same step on its own roll: there are no
     sexes and no cooldown, so a mate is a condition, not a cost.
     """
     t = world.traits(a.species)
-    if a.energy < t.breed_threshold:
-        return False
-    g = world.spec.grid
-    has_mate = any(
-        o is not a
-        and o.energy >= t.breed_threshold
-        and abs(wrap_delta(a.x, o.x, g.width)) + abs(wrap_delta(a.y, o.y, g.height)) <= t.vision
-        for o in world.animals(a.species)
-    )
-    return has_mate and world.rng.random() < t.breed_chance
+    if a.energy < t.breed_threshold or not ready_mates(world, a):
+        return False  # no mate, no draw
+    return world.rng.random() < t.breed_chance
 
 
 def _child(s) -> str:

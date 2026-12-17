@@ -24,6 +24,8 @@ def test_launch_setups_exist() -> None:
         "herd-random",
         "baseline-rules",
         "baseline-random",
+        "islands-rules",
+        "islands-random",
         "micro-jev",
     } <= set(SETUPS)
 

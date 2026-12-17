@@ -22,9 +22,10 @@ from herdmind.encoding.question import Question
 from herdmind.world.agents import Animal
 from herdmind.world.describe import briefing
 from herdmind.world.laws import make_laws
+from herdmind.world.layout import make_layout
 from herdmind.world.ledger import BoardState, snapshot
 from herdmind.world.log import DecisionRecord, EventRecord, LogSink
-from herdmind.world.perception import animals_near, perceive
+from herdmind.world.perception import PositionIndex, animals_near, perceive
 from herdmind.world.scenario import ClimateEvent, Scenario
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
@@ -50,6 +51,9 @@ class WorldModel(mesa.Model):
         self.spec, self.brains, self.log = spec, brains, log
         self.event_plan = scenario  # not `self.scenario`: Mesa uses that name
         self.climate: ClimateEvent | None = None  # the spell this step falls in
+        # The board by cell, kept only through phases where no one moves or is born
+        # (hunt, disease and breeding); ``animals_near`` reads it while it is set.
+        self.positions: PositionIndex | None = None
         self.laws = make_laws(spec.laws)
         self.actions = {
             s: actions_for(s, spec.species.of(s).speed, eat_option=not spec.laws.eat_on_arrival)
@@ -62,15 +66,26 @@ class WorldModel(mesa.Model):
 
     def _lay_out(self, rng: np.random.Generator) -> None:
         g = self.spec.grid
-        grassy = rng.random((g.height, g.width)) < g.grass_fraction
+        layout = make_layout(self.spec, rng) if self.spec.layout else None
+        if layout:
+            self.rock, grassy = layout.rock, layout.grass
+        else:
+            self.rock = np.zeros((g.height, g.width), dtype=bool)
+            grassy = rng.random((g.height, g.width)) < g.grass_fraction
         self.bites = np.where(grassy, g.max_bites, 0)  # grass left on each cell
         # Steps until the next bite grows; 0 means full. Bare cells start mid-regrowth,
         # otherwise they would stay barren forever.
-        self.regrow = np.where(grassy, 0, rng.integers(1, g.grass_regrow_steps + 1, grassy.shape))
+        # Rock has no timer, so nothing ever grows on it.
+        self.regrow = np.where(
+            grassy | self.rock, 0, rng.integers(1, g.grass_regrow_steps + 1, grassy.shape)
+        )
         for s in SPECIES:
             t = self.traits(s)
-            for _ in range(t.count):
-                x, y = int(rng.integers(g.width)), int(rng.integers(g.height))
+            for i in range(t.count):
+                if layout:
+                    x, y = layout.starts[s][i]
+                else:
+                    x, y = int(rng.integers(g.width)), int(rng.integers(g.height))
                 self._event("birth", Animal(self, s, x, y, t.start_energy))  # step 0
 
     def traits(self, species: str) -> SpeciesTraits:
@@ -79,15 +94,35 @@ class WorldModel(mesa.Model):
     def animals(self, species: str | None = None) -> list[Animal]:
         return [a for a in self.agents if species in (None, a.species)]
 
+    def is_rock(self, x: int, y: int, dx: int = 0, dy: int = 0) -> bool:
+        """Whether the cell ``(dx, dy)`` away from ``(x, y)`` is rock."""
+        g = self.spec.grid
+        return bool(self.rock[(y + dy) % g.height, (x + dx) % g.width])
+
+    def open_actions(self, a: Animal) -> tuple[Action, ...]:
+        """The actions ``a`` can take from where it stands: no move onto or across rock."""
+        if not self.spec.has_rock:
+            return self.actions[a.species]
+        return tuple(
+            act
+            for act in self.actions[a.species]
+            if act.kind != "move"
+            or not any(
+                self.is_rock(a.x, a.y, *Action("move", act.direction, n).delta)
+                for n in range(1, act.distance + 1)
+            )
+        )
+
     def step(self) -> None:
         self.step_no += 1
         self._start_events()
         acting = self.animals()
+        index = PositionIndex(acting, self.spec.grid)  # the board is frozen until everyone moves
         questions = [
             encode(
                 a.unique_id,
-                perceive(self, a),
-                self.actions[a.species],
+                perceive(self, a, index),
+                self.open_actions(a),
                 self.briefings[a.species],
                 self.rng,
             )
@@ -114,8 +149,12 @@ class WorldModel(mesa.Model):
         for a in self.laws["grazing"].apply(self, grazers):
             self._graze(a)
         wolves = [a for a in acting if a.species == "wolf"]
-        for i in self.rng.permutation(len(wolves)):
-            self._hunt(wolves[i])
+        self.positions = PositionIndex(self.animals(), self.spec.grid)  # kills update it
+        try:
+            for i in self.rng.permutation(len(wolves)):
+                self._hunt(wolves[i])
+        finally:
+            self.positions = None
         self._upkeep()
         self._regrow()
         self._write_board()
@@ -132,10 +171,14 @@ class WorldModel(mesa.Model):
                 self.add_animals(e.species, e.count)
 
     def add_animals(self, species: str, count: int) -> None:
-        """Put ``count`` new animals on random cells (occupied or not) with their start energy."""
-        g = self.spec.grid
+        """Put ``count`` new animals on random open cells (occupied or not), at start energy.
+
+        Rock is left out: an animal dropped on rock could never move off it.
+        """
+        open_ys, open_xs = np.nonzero(~self.rock)
         for _ in range(count):
-            x, y = int(self.rng.integers(g.width)), int(self.rng.integers(g.height))
+            c = int(self.rng.integers(len(open_xs)))
+            x, y = int(open_xs[c]), int(open_ys[c])
             # Not a "birth": birth counts are about breeding.
             self._event("arrival", Animal(self, species, x, y, self.traits(species).start_energy))
 
@@ -153,6 +196,7 @@ class WorldModel(mesa.Model):
         g = self.spec.grid
         dx, dy = action.delta
         a.x, a.y = (a.x + dx) % g.width, (a.y + dy) % g.height
+        a.moved = action.kind == "move"
 
     def _graze(self, a: Animal) -> None:
         """Take one bite. A full cell starts regrowing; a regrowing one keeps its timer."""
@@ -163,11 +207,19 @@ class WorldModel(mesa.Model):
             a.energy += self.traits("sheep").energy_gain
 
     def _regrow(self) -> None:
-        """Every cell short of bites grows one back per ``grass_regrow_steps``."""
+        """Every cell short of bites grows one back per ``grass_regrow_steps``.
+
+        With ``bare_slowdown`` the timer of an empty cell with no grass beside it only
+        ticks every that many steps, so grass creeps outwards but always comes back.
+        """
         if self.climate and not self.climate.grass_grows(self.step_no):
             return  # a drought skips ticks, so every timer runs slower by the same factor
         g = self.spec.grid
         growing = self.regrow > 0
+        if g.bare_slowdown is not None and self.step_no % g.bare_slowdown:
+            grass = self.bites > 0
+            beside = [np.roll(grass, n, axis) for n in (1, -1) for axis in (0, 1)]
+            growing &= grass | np.logical_or.reduce(beside)
         self.regrow[growing] -= 1
         grown = growing & (self.regrow == 0)
         self.bites[grown] += 1
@@ -202,13 +254,17 @@ class WorldModel(mesa.Model):
             if a.energy <= 0:
                 self._kill(a, "starved")
         survivors = self.animals()
-        sick = [a for a in survivors if self.laws["disease"].apply(self, a)]
-        sick_ids = {a.unique_id for a in sick}
-        breeders = [
-            a
-            for a in survivors
-            if a.unique_id not in sick_ids and self.laws["breeding"].apply(self, a)
-        ]
+        self.positions = PositionIndex(survivors, self.spec.grid)  # the snapshot, by cell
+        try:
+            sick = [a for a in survivors if self.laws["disease"].apply(self, a)]
+            sick_ids = {a.unique_id for a in sick}
+            breeders = [
+                a
+                for a in survivors
+                if a.unique_id not in sick_ids and self.laws["breeding"].apply(self, a)
+            ]
+        finally:
+            self.positions = None
         for a in sick:
             self._kill(a, "disease")
         for a in breeders:
@@ -219,6 +275,8 @@ class WorldModel(mesa.Model):
 
     def _kill(self, a: Animal, cause: str, other_id: int = -1) -> None:
         a.remove()
+        if self.positions is not None:
+            self.positions.remove(a)
         self._event("death", a, cause=cause, other_id=other_id)
 
     def _event(self, kind: str, a: Animal, cause: str = "", other_id: int = -1) -> None:

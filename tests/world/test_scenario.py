@@ -20,7 +20,7 @@ from herdmind.world.scenario import (
     Scenario,
     load_scenario,
 )
-from herdmind.world.sweep import run_summary, run_sweep, sweep_report
+from herdmind.world.sweep import run_comparison, run_summary, run_sweep, sweep_report
 from tests.specs import micro_spec
 
 RULES = make_brains({"sheep": "rules", "wolf": "rules"})
@@ -82,6 +82,23 @@ def test_runs_are_identical_until_the_first_event():
         plain.step()
         hit.step()
         assert (plain.board() == hit.board()) == (step < 9)
+
+
+def test_arrivals_never_land_on_rock():
+    w = _empty_world(None)
+    w.rock[:] = True
+    w.rock[3, 5] = w.rock[7, 1] = False  # only two open cells
+    w.add_animals("wolf", 40)
+    assert {(a.x, a.y) for a in w.animals()} == {(5, 3), (1, 7)}
+
+
+def test_a_comparison_runs_the_scenario_under_every_brain_set(tmp_path):
+    s = _scenario(arrivals=[ArrivalEvent(2, "wolf", 2)], name="influx")
+    groups = run_comparison(micro_spec(steps=2), ["random", "rules"], [0, 1], tmp_path, scenario=s)
+    for runs in groups.values():
+        for run in runs:
+            assert read_meta(run)["scenario"]["name"] == "influx"
+            assert run_summary(run)["wolf_arrivals"] == 2
 
 
 def test_arrivals_are_logged_as_arrivals_and_not_counted_as_births(tmp_path):

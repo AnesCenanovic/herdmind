@@ -501,7 +501,7 @@ input.who{width:110px}
   ],
   "id": "34",
   "label": "34",
-  "note": "Perception radius partly done in #12 (per-species `vision` trait). Remaining: the call action.",
+  "note": "Perception radius partly done in #12 (per-species `vision` trait). Remaining: the call action. #58: hearing (moving makes noise, staying is silent) takes its place for now: information beyond sight without a new action.",
   "order": 34,
   "status": "open",
   "title": "\"Call\" action + perception radius so signalling can emerge",
@@ -529,7 +529,7 @@ input.who{width:110px}
   ],
   "id": "36",
   "label": "36",
-  "note": "Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). #32: perception adds 'sheep in sight: N' / 'wolves in sight: N' for both species, and 'grass here: k of n' when grid.max_bites > 1; no 'eat' option when laws.eat_on_arrival. Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions.",
+  "note": "Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). #32: perception adds 'sheep in sight: N' / 'wolves in sight: N' for both species, and 'grass here: k of n' when grid.max_bites > 1; no 'eat' option when laws.eat_on_arrival. Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions. Perception tie-break: equally near sightings picked with the run's RNG, not scan order (docs/research/perception-tiebreak.md; item 63). #60: the islands briefing says what the sighting lines mean (nearest only; a diagonal is told by one axis).",
   "order": 36,
   "status": "open",
   "title": "State → question encoding: perceptions only, 5–14 runtime options (4 × speed moves + stay, + eat for sheep), shuffle and map back",
@@ -559,7 +559,7 @@ input.who{width:110px}
   ],
   "id": "38",
   "label": "38",
-  "note": "#24 adds the tooling: /balance session, scripts/sweep.py (mean ± std over seeds), docs/balance-log.md with BAL-001 (wolves die out in micro) and BAL-002 (early sheep starvation) as the first evidence. Criteria still to write down. #26 (Jev pilot): wolves starve in pack-hunters under every brain (5/5 seeds, needs a BAL entry); Jev wolves survive micro with unchanged numbers, so BAL-001 is partly a rules-brain weakness. #28 (patch 0.1.1): pack_share predation + grazing order law + new world pack-share; wolves still extinct 5/5 under rules and random (kills too rare, BAL-003 open), BAL-004 grazing proposal only, BAL-005 fixed in pack-share only. #33 (patch 1.0.0, MAJOR): criterion used = no species extinct by construction under rules and random (5 seeds × 300 steps); behaviour metrics observed, never targets. micro passes (0/5 extinct for both species, both brains) and new world herd passes; pack-hunters and pack-share still fail (wolves 5/5, BAL-003 open). Freeze waits on the Jev check (BAL-007).",
+  "note": "#24 adds the tooling: /balance session, scripts/sweep.py (mean ± std over seeds), docs/balance-log.md with BAL-001 (wolves die out in micro) and BAL-002 (early sheep starvation) as the first evidence. Criteria still to write down. #26 (Jev pilot): wolves starve in pack-hunters under every brain (5/5 seeds, needs a BAL entry); Jev wolves survive micro with unchanged numbers, so BAL-001 is partly a rules-brain weakness. #28 (patch 0.1.1): pack_share predation + grazing order law + new world pack-share; wolves still extinct 5/5 under rules and random (kills too rare, BAL-003 open), BAL-004 grazing proposal only, BAL-005 fixed in pack-share only. #33 (patch 1.0.0, MAJOR): criterion used = no species extinct by construction under rules and random (5 seeds × 300 steps); behaviour metrics observed, never targets. micro passes (0/5 extinct for both species, both brains) and new world herd passes; pack-hunters and pack-share still fail (wolves 5/5, BAL-003 open). Freeze waits on the Jev check (BAL-007). #59: islands is the main world; its pass mark (no species extinct in 5 seeds x 500 steps under rules and random) was written into BAL-010 before any sweep. Remaining: a Jev check on islands before paid sweeps.",
   "order": 38,
   "status": "open",
   "title": "World viability: write the criteria down first (no extinction or explosion in the first steps, energy balance allows survival; nothing about the behaviours we measure), tune laws with the random + rules brains until micro and pack-hunters pass, then freeze those worlds before any model run",
@@ -574,9 +574,9 @@ input.who{width:110px}
   ],
   "id": "39",
   "label": "39",
-  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs. #31: runs land in dated batches with batch.json + summary.md (docs/runs.md), and meta.json records Jev requests, cache hits and cost per run. #43: system metrics per brain (latency p50/p95 over uncached decisions, cache hit rate, $/1k decisions, run throughput) in eval/system_metrics.py + scripts/system_metrics.py. Remaining: multi-brain runs.",
+  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs. #31: runs land in dated batches with batch.json + summary.md (docs/runs.md), and meta.json records Jev requests, cache hits and cost per run. #43: system metrics per brain (latency p50/p95 over uncached decisions, cache hit rate, $/1k decisions, run throughput) in eval/system_metrics.py + scripts/system_metrics.py. Closed by #54: multi-brain runs (scripts/sweep.py --compare: same seeds per brain set, one batch, head counts side by side).",
   "order": 39,
-  "status": "open",
+  "status": "done",
   "title": "Multi-seed experiment runner + system metrics (throughput, p50/p95 latency, $/1k decisions, cache hits)",
   "type": "code"
  },
@@ -589,9 +589,9 @@ input.who{width:110px}
   ],
   "id": "40",
   "label": "40",
-  "note": "Partly done in #38: brains/decider.py runs the base Decider 2B (pinned v12 commit) locally, registered as `decider`, profile configs/brains/decider/default.yaml; prompt and weights shared with training in distill/student.py. Question line stays in the profile (option A, no Question change) and must equal Jev's; a test checks it. Windows installs CUDA torch (cu132) via `uv sync --extra train`. Smoke run on micro (RTX 4050 6 GB, 20 steps, docs/run-log.md): 0.135 s per decision, peak 5.3 GB. Remaining: loading item 44's fine-tuned adapter.",
+  "note": "Partly done in #38: brains/decider.py runs the base Decider 2B (pinned v12 commit) locally, registered as `decider`, profile configs/brains/decider/default.yaml; prompt and weights shared with training in distill/student.py. Question line stays in the profile (option A, no Question change) and must equal Jev's; a test checks it. Windows installs CUDA torch (cu132) via `uv sync --extra train`. Smoke run on micro (RTX 4050 6 GB, 20 steps, docs/run-log.md): 0.135 s per decision, peak 5.3 GB. A profile can now name a LoRA adapter file, loaded over the pinned base weights and recorded in model_version by hash (profile lora-jev-baseline-v1). Closed by #52.",
   "order": 40,
-  "status": "open",
+  "status": "done",
   "title": "Decider brain: local inference of the fine-tuned model behind the `Brain` interface",
   "type": "code"
  },
@@ -649,7 +649,7 @@ input.who{width:110px}
   ],
   "id": "44",
   "label": "44",
-  "note": "",
+  "note": "Small LoRA check done (docs/research/lora-pilot.md): 10k rows of jev-baseline-v1, one pass on a Colab T4; on 2,000 held-out Jev rows agreement 0.22 -> 0.97, KL 1.42 -> 0.02, first-option excess +0.12 -> +0.01, 'stay' 53% -> 1.3%. Remaining: retrain on fresh Jev data (current perceptions), world run against Jev. #52: adapter loading in the decider brain (item 40): profiles name an adapter file + its LoRA shape; model_version gets +lora-<sha256[:12]>; profile lora-jev-baseline-v1. 5-step baseline smoke run: loads and runs, 0.17 s/decision. World run (docs/run-log.md, 2026-12-14): 3 of 5 seeds on baseline, partial, not a result: wolves and sheep coexist to step 500 in 2 of 3 (wolves overshoot and die out in seed 0), stay share 0.06 sheep / 0.15 wolf, position excess within +0.023; 66 min/seed on Windows (no Triton, slow fallback). Remaining: 2 more seeds and a 5-seed Jev run under current code. #62: the Colab run notebook takes world, seed and profile; next, the baseline adapter on islands seed 0 (does it adapt?).",
   "order": 44,
   "status": "open",
   "title": "Full fine-tune: soft vs hard labels + calibration fix (e.g. temperature scaling); adapters on HF Hub",
@@ -680,7 +680,7 @@ input.who{width:110px}
   ],
   "id": "46",
   "label": "46",
-  "note": "From item 11: a position index so perception stays fast on larger worlds.",
+  "note": "From item 11: a position index so perception stays fast on larger worlds. Partly done in #55 and #56: a position index for perception and for the laws' neighbour counts (runs unchanged; a 100x100 step 9x faster). Remaining: the showcase world and demo polish (item 40 is done).",
   "order": 46,
   "status": "open",
   "title": "Medium showcase world on the local model + demo polish (god-mode buttons, presets, offline fallback)",
@@ -692,7 +692,7 @@ input.who{width:110px}
   "deps": [],
   "id": "47",
   "label": "47",
-  "note": "Partly done in #24: README rewritten around what exists (brains, setup, scripts, balance and run docs). Remaining: a docs/ page per part, seeded reproduce script.",
+  "note": "Partly done in #24: README rewritten around what exists (brains, setup, scripts, balance and run docs). #53: a docs/ page per part (docs/parts/), adapter status corrected in #57. Remaining: seeded reproduce script.",
   "order": 47,
   "status": "open",
   "title": "README + `docs/` page per part + seeded reproduce script (start early, update per PR)",
@@ -800,6 +800,21 @@ input.who{width:110px}
   "assignee": "",
   "bundle": "",
   "deps": [
+   "36",
+   "53"
+  ],
+  "id": "55",
+  "label": "55",
+  "note": "The baseline laws turn on facts an animal cannot perceive: herd_odds and contagious count others of a kind within 1 cell (Chebyshev), needs_mate needs a partner in sight that is itself ready to breed. Perception gives only the nearest of each kind and a count within vision (Manhattan). Wording agreed: `<kind> within N cell(s): n` for the radii herd_odds and contagious count at (Chebyshev; group_odds left out so the herd text is unchanged), and `<own kind> in sight ready to breed: n` under needs_mate. micro and herd text unchanged. The rules brain still ignores both. Closed by #42.",
+  "order": 55,
+  "status": "done",
+  "title": "Perception for the baseline laws: neighbours within the law radius, partners ready to breed",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
    "17"
   ],
   "id": "56",
@@ -808,6 +823,146 @@ input.who{width:110px}
   "order": 56,
   "status": "done",
   "title": "Option-position bias: how much more than chance the first and last shown option get",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "31",
+   "53"
+  ],
+  "id": "57",
+  "label": "57",
+  "note": "Closed by #42: baseline-rules and baseline-random (5 seeds, 500 steps); baseline-rules: neither species extinct in 5/5 seeds. Was item 54 in #42; renumbered because #41 reused 54.",
+  "order": 57,
+  "status": "done",
+  "title": "Catalogue setups for the baseline world (baseline-rules, baseline-random)",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "22"
+  ],
+  "id": "58",
+  "label": "58",
+  "note": "Closed by #47: sheep and wolf icons and grass shaded by bites left in replays and the live view; the live view restarts the world in memory with other numbers (counts, energy, breeding, grass, steps, seed). Sliders and ranges in configs/demo/live.yaml; no world YAML changes. Not included: choose brains, world and scenario in the page.",
+  "order": 58,
+  "status": "done",
+  "title": "Live view settings panel (number of wolves, sheep, ...) and animal icons",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "58"
+  ],
+  "id": "59",
+  "label": "59",
+  "note": "Closed by #48: card layout, settings side panel, population chart with axes and hover, speeds, animals sliding between cells, event summary, one light and dark palette. Same page for the live view and replays.",
+  "order": 59,
+  "status": "done",
+  "title": "Replay and live view page: professional look",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "13"
+  ],
+  "id": "60",
+  "label": "60",
+  "note": "Closed by #60: 2,000 cached answers all sum to 1 with at most two decimals; sum_tolerance stays as a guard.",
+  "order": 60,
+  "status": "done",
+  "title": "Check Jev's raw probability sums on real responses (the TODO(verify) in `brains/jev.py`)",
+  "type": "research"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "41",
+   "56"
+  ],
+  "id": "61",
+  "label": "61",
+  "note": "Run scripts/position_bias.py on the two Jev baseline runs (free, from their logs; the runs are on Anes's machine). Also check direction: sheep have 'move north' as top choice in 48% of the jev-baseline-v1 train rows (#45), which position_excess does not measure. Decide before item 44, because the student would learn either bias. Closed by #50: Jev position excess on jev-baseline-v1 (32,486 rows) is small (first slot sheep +0.001, wolf +0.018; last slot sheep +0.012), top choice spread 19-21% over slots. The north skew was not Jev: tied nearest grass was always reported north (item 63, docs/research/perception-tiebreak.md).",
+  "order": 61,
+  "status": "done",
+  "title": "Jev option-position and direction bias, before the fine-tune",
+  "type": "research"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "35"
+  ],
+  "id": "62",
+  "label": "62",
+  "note": "In #49 events are not announced: the briefing keeps the normal regrowth time and energy burn, so it is wrong while an event lasts. Not announcing tests a shift in states under a known prompt; announcing tests reading a new rule, and changes the briefing mid-run (shared contract, logs, dataset). Only brains that read the briefing are affected (Jev, Decider). Decide before paid Jev drought runs (items 41 and 45).",
+  "order": 62,
+  "status": "open",
+  "title": "Decide whether animals are told about scenario events (drought, ice age)",
+  "type": "research"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "36"
+  ],
+  "id": "63",
+  "label": "63",
+  "note": "Found in jev-baseline-v1: sheep top choice north 48%, because tied nearest grass was always reported north (scan order). Fix: reservoir pick with the run's RNG; reported grass directions on baseline 53/24/14/9% -> 27/23/23/27% (N/W/E/S). Golden test re-pinned. Closed by #50.",
+  "order": 63,
+  "status": "done",
+  "title": "Perception tie-break: equally near sightings picked at random, not by scan order",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [],
+  "id": "64",
+  "label": "64",
+  "note": "Post-merge audit fixes: flash-linear-attention==0.6.0 pinned in the train extra (newer kernels fail on a T4); Colab training notebook committed as notebooks/lora_train.ipynb (trains on main, records the commit), pilot helper _batches made public as make_batches; group_odds counts now perceivable (counted_radii), stale comment removed; README and CLAUDE.md brain status; micro-jev-300 / herd-jev-300 descriptions no longer claim to build the dataset; resolved questions marked in docs/research/decider-2b.md and lora-pilot.md; two unused constants removed; .gitignore trimmed from 237 to 38 lines (same files ignored). Closed by #51.",
+  "order": 64,
+  "status": "done",
+  "title": "Repo cleanup after the December merges",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "36"
+  ],
+  "id": "65",
+  "label": "65",
+  "note": "world/perception.py counts mates 'ready to breed' with a copy of the needs_mate test in world/laws/breeding.py ('keep the two in step'). Move the test into one function in world/perception.py and have the law call it. The law file is balance-owned: do it in a /balance session or a balance subagent. Closed by #59.",
+  "order": 65,
+  "status": "done",
+  "title": "One shared ready-mate test for perception and the needs_mate law (balance session)",
+  "type": "code"
+ },
+ {
+  "assignee": "",
+  "bundle": "",
+  "deps": [
+   "65"
+  ],
+  "id": "66",
+  "label": "66",
+  "note": "#58: the mechanics, all optional, existing worlds bit-identical: generated layout (rock ridges, grass islands, grouped starts), rock blocks movement and sight, bare_slowdown, hearing; cohesion metrics count walkable cells only. The world (patch 1.0.4, BAL-010): 79 sheep, 31 wolves, wolf energy_gain 30, fair_diagonals; no species extinct in seeds 0-4 x 500 steps under rules, lowest wolf count 8. Random ran only close variants (31 wolves without fair_diagonals, 36 with it): no extinctions in seeds 0-9, lowest wolf count 2. Closed by #59. #61 (patch 1.0.5, BAL-011): islands 32x32 and pack bonus +5% per other wolf (was +10%), counts unchanged, because the first Jev run on 1.0.4 collapsed (sheep extinct at step 359, wolves at 433). No species extinct in seeds 0-4 x 500 steps under rules and random (lowest wolves 4 and 3, both seed 3); one Jev seed alive all 500 steps.",
+  "order": 66,
+  "status": "done",
+  "title": "New main world `islands`: 30x30 with rock, grass islands, grouped starts and hearing; baseline stays as the control",
   "type": "code"
  }
 ]

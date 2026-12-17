@@ -25,7 +25,13 @@ from herdmind.common.config import load_config
 from herdmind.common.run import FAILED, finish_run, run_name, start_run
 from herdmind.common.seeding import make_rng
 from herdmind.distill.dataset import DistillRow, load_rows
-from herdmind.distill.student import PromptRow, build_items, load_student
+from herdmind.distill.student import (  # LoraParams, add_lora: re-exported for callers
+    LoraParams,
+    PromptRow,
+    add_lora,
+    build_items,
+    load_student,
+)
 from herdmind.world.experiment import run_experiment
 from herdmind.world.spec import WorldSpec
 
@@ -37,23 +43,8 @@ logger = logging.getLogger(__name__)
 REPORT_FILE = "pilot_report.json"
 LABEL_KINDS = ("soft", "hard")
 DTYPES = ("bfloat16", "float16", "float32")
-ALL_LINEAR = "all-linear"
 BYTES_PER_GB = 1e9
 ROWS_PER_THOUSAND = 1000.0
-
-
-@dataclass(frozen=True)
-class LoraParams:
-    """LoRA shape. Rank follows the Decider v12 card.
-
-    TODO(verify): the card gives rank and learning rate only; alpha and the
-    target modules are our choice, the vendor's LoRA script is not public.
-    """
-
-    rank: int
-    alpha: int
-    # ("all-linear",) adapts every linear layer except the output head.
-    target_modules: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -136,37 +127,6 @@ def distill_loss(
     log_q = torch.log_softmax(logits, dim=1).masked_fill(~valid, 0.0)
     log_p = torch.log(targets.clamp_min(torch.finfo(targets.dtype).tiny))
     return (targets * (log_p - log_q)).masked_fill(~valid, 0.0).sum(dim=1).mean()
-
-
-def add_lora(lm: torch.nn.Module, params: LoraParams) -> int:
-    """Freeze ``lm`` and add trainable LoRA adapters to it, in place.
-
-    Adapters are kept in float32 whatever the base dtype is: in half precision
-    a 1e-4 update is partly rounded away, and float16 gradients cannot be
-    unscaled. The forward pass mixes the two under autocast.
-
-    Returns:
-        Number of trainable parameters.
-
-    Raises:
-        RuntimeError: If nothing became trainable, or the output head did: the
-            student reads its answer from frozen head rows, so the head must not move.
-    """
-    import torch
-    from peft import LoraConfig, inject_adapter_in_model
-
-    targets = ALL_LINEAR if params.target_modules == (ALL_LINEAR,) else list(params.target_modules)
-    cfg = LoraConfig(r=params.rank, lora_alpha=params.alpha, target_modules=targets)
-    inject_adapter_in_model(cfg, lm)
-    trainable = {n: p for n, p in lm.named_parameters() if p.requires_grad}
-    if not trainable:
-        raise RuntimeError(f"no module matched target_modules={params.target_modules}")
-    stray = [n for n in trainable if "lora_" not in n or "lm_head" in n]
-    if stray:
-        raise RuntimeError(f"unexpected trainable parameters, e.g. {stray[:3]}")
-    for p in trainable.values():
-        p.data = p.data.to(torch.float32)
-    return sum(p.numel() for p in trainable.values())
 
 
 def train_steps(
@@ -279,7 +239,7 @@ def run_pilot(cfg: PilotConfig, batch_dir: str | Path) -> Path:
         model.to(device).train()
         if cuda:
             torch.cuda.reset_peak_memory_stats()
-        batches = _batches(items, rows, cfg.batch_size, model.tok.pad_token_id, device, rng)
+        batches = make_batches(items, rows, cfg.batch_size, model.tok.pad_token_id, device, rng)
         params = [p for p in model.parameters() if p.requires_grad]
         timings = train_steps(model, params, batches, cfg, device)
 
@@ -328,7 +288,7 @@ def _load_student(cfg: PilotConfig, rows: Sequence[DistillRow]) -> tuple[Any, li
     return model, items
 
 
-def _batches(
+def make_batches(
     items: Sequence[dict],
     rows: Sequence[DistillRow],
     batch_size: int,

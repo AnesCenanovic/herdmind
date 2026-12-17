@@ -28,12 +28,46 @@ class GridParams:
     grass_fraction: float  # share of cells with grass at the start
     grass_regrow_steps: int  # steps for a cell to grow back one bite
     max_bites: int  # bites a full cell holds; each eat takes one (1 = all-or-nothing)
+    # An empty cell with no grass on the 4 cells beside it regrows this many times slower
+    # (None: the same speed everywhere). Never zero growth, so grass cannot die out.
+    bare_slowdown: int | None = None
 
     def __post_init__(self) -> None:
         if min(self.width, self.height, self.grass_regrow_steps, self.max_bites) < 1:
             raise ValueError("width, height, grass_regrow_steps and max_bites must be at least 1")
         if not 0.0 <= self.grass_fraction <= 1.0:
             raise ValueError(f"grass_fraction must be in [0, 1], got {self.grass_fraction}")
+        if self.bare_slowdown is not None and self.bare_slowdown < 1:
+            raise ValueError(f"bare_slowdown must be at least 1, got {self.bare_slowdown}")
+
+
+@dataclass(frozen=True)
+class LayoutParams:
+    """A generated starting map (``world/layout.py``); a world without one scatters uniformly."""
+
+    rock_fraction: float  # share of all cells that are rock
+    ridges: int  # rock formations
+    ridge_turn: float  # chance per cell that a ridge turns left or right
+    grass_islands: int  # how many islands share the starting grass (``grid.grass_fraction``)
+    grass_roughness: float  # cells of random wobble on an island's edge (0: round)
+    sheep_groups: int
+    wolf_groups: int
+    loner_share: float  # share of each species that starts anywhere instead of in a group
+    group_spread: float  # cells: standard deviation of a member's distance from its centre
+    wolf_gap: int  # every wolf starts at least this far from every sheep (cells, Manhattan)
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.rock_fraction < 0.5:
+            raise ValueError(f"rock_fraction must be in [0, 0.5), got {self.rock_fraction}")
+        for name in ("ridge_turn", "loner_share"):
+            if not 0.0 <= getattr(self, name) <= 1.0:
+                raise ValueError(f"{name} must be in [0, 1], got {getattr(self, name)}")
+        if min(self.ridges, self.grass_islands, self.sheep_groups, self.wolf_groups) < 1:
+            raise ValueError("ridges, grass_islands and both group counts must be at least 1")
+        if self.group_spread <= 0 or self.grass_roughness < 0 or self.wolf_gap < 0:
+            raise ValueError(
+                "group_spread > 0, grass_roughness >= 0 and wolf_gap >= 0 are required"
+            )
 
 
 @dataclass(frozen=True)
@@ -51,6 +85,8 @@ class SpeciesTraits:
     predation_success: float  # per kill attempt; used only by predators
     # Shown verbatim to brains: an end ("stay alive"), never a strategy.
     goal: str
+    # How far it hears an animal that moved in the last step (cells, Manhattan; None: deaf)
+    hearing: int | None = None
 
     def __post_init__(self) -> None:
         if not 1 <= self.speed <= MAX_SPEED:
@@ -60,6 +96,8 @@ class SpeciesTraits:
                 raise ValueError(f"{name} must be in [0, 1], got {getattr(self, name)}")
         if self.count < 0 or self.start_energy <= 0 or self.vision < 0:
             raise ValueError("count >= 0, start_energy > 0 and vision >= 0 are required")
+        if self.hearing is not None and self.hearing < 1:
+            raise ValueError(f"hearing must be at least 1, got {self.hearing}")
         if self.metabolism < 0 or self.energy_gain < 0:
             raise ValueError("metabolism and energy_gain must be at least 0")
         if self.breed_threshold < 2:  # below 2 a child would be born with 0 energy
@@ -180,8 +218,9 @@ class BrainsConfig:
 class WorldSpec:
     """A whole world. ``world_seed`` fixes the starting map, ``seed`` everything after.
 
-    Only ``description`` and ``brains`` have defaults: neither is a world number, and
-    brains are swapped per run anyway (``with_brains``).
+    Only ``description``, ``brains``, ``layout`` and ``fair_diagonals`` have defaults: the
+    first two are not world numbers (brains are swapped per run, ``with_brains``), and the
+    others are optional mechanics that are off when left out.
     """
 
     name: str
@@ -192,11 +231,24 @@ class WorldSpec:
     grid: GridParams
     species: Species
     laws: LawsConfig
+    layout: LayoutParams | None = None
+    # Something seen on an exact diagonal is reported along either axis, at random. None:
+    # always north or south, as worlds from before this setting do.
+    fair_diagonals: bool | None = None
     brains: BrainsConfig = field(default_factory=BrainsConfig)
 
     def __post_init__(self) -> None:
         if self.steps < 1 or min(self.seed, self.world_seed) < 0:
             raise ValueError("steps must be at least 1, seed and world_seed at least 0")
+        # From half the board on, "which way" has two answers, so sight past rock and the
+        # direction of a sound would favour one side.
+        reach = max(self.species.of(s).hearing or 0 for s in SPECIES)
+        if self.has_rock:
+            reach = max(reach, *(self.species.of(s).vision for s in SPECIES))
+        if 2 * reach >= min(self.grid.width, self.grid.height):
+            raise ValueError(
+                "hearing, and vision in a world with rock, must be under half the grid"
+            )
         share = self.laws.child_energy_share
         for f in fields(self.species):
             threshold = getattr(self.species, f.name).breed_threshold
@@ -205,6 +257,10 @@ class WorldSpec:
                     f"{f.name}: breed_threshold {threshold} with child_energy_share {share} "
                     "gives a child 0 energy"
                 )
+
+    @property
+    def has_rock(self) -> bool:
+        return self.layout is not None and self.layout.rock_fraction > 0
 
     def brain_choices(self) -> dict[str, tuple[str, str]]:
         """Species -> ``(brain, profile)``, the form ``make_brains`` takes."""

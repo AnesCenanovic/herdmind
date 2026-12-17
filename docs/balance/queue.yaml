@@ -137,3 +137,62 @@ issues:
       micro's wolf numbers wolves never bred (try-baseline); for viability only: wolf count 12 -> 24,
       start_energy 20 -> 40, energy_gain 15 -> 20, breed_threshold 40 -> 30. Neither species extinct in
       5/5 seeds under rules and random over 500 steps (try-baseline-3). micro and herd unchanged.
+
+  - id: BAL-010
+    title: No world has a generated map (rock ridges, grass islands, grouped starts, hearing)
+    worlds: [islands]
+    status: fixed
+    opened: "2026-12-16"
+    closed: "2026-12-16"
+    patch: "1.0.4"
+    evidence:
+      - 20261216-balance-islands-start
+      - 20261216-balance-islands-wolves
+      - 20261216-balance-islands-confirm
+      - 20261216-balance-islands-final
+      - 20261216-balance-islands-31
+    decision: >-
+      New world islands. Pass mark, written before any sweep: neither species extinct in any of 5 seeds (0-4) x 500
+      steps, under the rules brain and under the random brain, with the same numbers for both. Start:
+      baseline's numbers and laws on 30x30 with a layout block, counts scaled to walkable cells (sheep
+      79, wolves 31), grass_fraction 0.35, bare_slowdown 4, hearing 8. Fixed by the user: the map, grid
+      size, vision, hearing, bare_slowdown and the herd, pack and disease laws. Herding, pack hunting
+      and cycles are not targets.
+      Proposed: the start numbers with wolf energy_gain 20 -> 30. At 20 the mark
+      failed (wolves extinct in 1/5 random seeds, one wolf left in most others). At 30 neither species
+      is extinct in 5/5 seeds under both brains, on seeds 0-4 and again on fresh seeds 5-9. Added after
+      the sweeps: a lone wolf passes the mark but cannot breed. energy_gain 25 passes only that way
+      (2/5 random seeds end with one wolf), so 30 was preferred; at 30 the lowest wolf count in any run
+      is 2. 35 fails (1/5 rules seeds), wolf count 45 fails (1/5 rules), and 30 with breed_threshold 25
+      passes but is no safer.
+      The user accepted energy_gain 30 with two changes before shipping: fair_diagonals on (a diagonal
+      sighting is told along either axis at random) and wolf count 31 -> 36. Same pass mark, repeated
+      on seeds 0-4 and 5-9 with both brains (balance-islands-final): all 20 runs pass. The lowest wolf
+      count is 2, and one random run (seed 5) also ends with 2, so the wolf margin stays thin.
+      36 wolves were no clearly safer than 31, so the user went back to 31 before 1.0.4 was merged.
+      Shipped: energy_gain 30, 31 wolves, fair_diagonals on. That exact combination was run under rules
+      on seeds 0-4 only, by the user's choice (balance-islands-31): 5/5 pass, lowest wolf count 8. Random
+      was not run on it; random passed seeds 0-9 with 31 wolves without fair_diagonals and with 36 wolves
+      with it.
+
+  - id: BAL-011
+    title: islands under Jev collapsed (wolves overshoot to 78, sheep extinct s0 step 359); 78% pack kills
+    worlds: [islands]
+    status: fixed
+    opened: "2026-12-17"
+    closed: "2026-12-17"
+    patch: "1.0.5"
+    evidence: [20261217-balance-islands-32]
+    decision: >-
+      The user's request: grid 30x30 -> 32x32 and laws.group_effect 0.1 -> 0.05 (+5% kill chance per
+      other wolf near the prey instead of +10%). Pass mark, written before any sweep (as BAL-010):
+      neither species extinct in any of 5 seeds (0-4) x 500 steps, under the rules brain and under the
+      random brain, with the same numbers for both. Herding, pack hunting and cycles are not targets;
+      brain profiles untouched; the balance sweeps use free brains only.
+      Proposed: exactly the two changes, counts unchanged (79 sheep, 31 wolves, now on 932 walkable cells instead of 819).
+      Neither species extinct in 5/5 seeds under rules and under random (balance-islands-32). Lowest
+      counts: sheep 15 (rules s3), wolves 3 (random s3, which also ends with 3). The briefing text
+      changes with both numbers (grid size, the +N% pack line). Shipped as 1.0.5
+      on the user's yes, with those numbers only. One Jev run on them (20261217-try-islands-32-jev, seed 0,
+      a lead, not a finding; its run-log entry is on PR #60): both species alive all 500 steps, wolves
+      min 20 and peak 90, sheep min 24, pack kill share 0.72 (0.78 on 1.0.4, where Jev seed 0 went extinct).

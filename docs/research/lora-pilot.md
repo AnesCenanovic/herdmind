@@ -1,7 +1,8 @@
 # Pilot LoRA fine-tune (backlog item 21)
 
 Status: **two measurements on Colab free (Tesla T4); a T4 with `dtype: float16`
-is fast enough. Platform not formally picked; Kaggle has not been measured.**
+is fast enough. Colab free T4 is the platform in use (the first distillation check below
+trained there, with `notebooks/lora_train.ipynb`); Kaggle has not been measured.**
 
 ## What the pilot does
 
@@ -113,12 +114,52 @@ offers the same GPU class with a fixed weekly quota and is unmeasured. Long
 runs must save checkpoints, because a free Colab session can end without
 warning (the first run's session expired shortly after it finished).
 
-## Provisional choices to confirm before item 40
+## First distillation check (item 44, 2026-12-13)
 
-- **Question text** is the constant `question_text` in the pilot config
-  ("What does this animal do next?"), i.e. option A of the open contract
-  question in `decider-2b.md`. Not a decision; it only has to exist for the pilot.
+The base Decider failed zero-shot on `baseline` (stopped at step 127: wolves near extinct,
+"stay" in 45 % of sheep and 60 % of wolf decisions, first-option excess +0.13). Before any
+larger training, one small LoRA asked whether the 2B student can learn the task at all.
+
+- **Data:** `jev-baseline-v1` (`configs/train/dataset-jev.yaml`): 10,000 train rows from
+  the seed-1 Jev baseline run, scored on 2,000 rows drawn from the seed-0 run (split by
+  run, never by row).
+- **Training:** the shipped pilot shape (rank 64, alpha 128, all linear layers, lr 1e-4,
+  batch 8, KL to Jev's full distribution, float16), one pass, 1,250 steps, Colab T4.
+  Loss fell from 0.59 (mean of the first 100 steps) to 0.022 (last 100). Each row is
+  seen once, so the low loss is not memorised rows.
+- **Notebook:** in the project Drive (`MPVI/herdmind-lora`), not in the repo. Two Colab
+  fixes it needed: put `src/` first on `sys.path` (the clone folder `/content/herdmind`
+  shadows the package), and pin `flash-linear-attention==0.6.0` (a newer kernel asked for
+  72 KB of shared memory; a T4 has 64 KB).
+
+Scored on an RTX 3060, base and trained on the same 2,000 held-out rows (label: Jev's
+distribution, and its argmax for agreement):
+
+| measure | base | trained | Jev |
+|---|---|---|---|
+| agreement (top choice = Jev's) | 0.216 | 0.969 | |
+| KL(Jev ‖ student) | 1.415 | 0.021 | |
+| first-option excess | +0.116 | +0.011 | +0.012 |
+| last-option excess | −0.067 | +0.002 | −0.004 |
+| "stay" as top choice | 53.1 % | 1.3 % | 1.3 % |
+| mean top probability | 0.596 | 0.727 | 0.727 |
+
+Wolves gained most (agreement 0.06 → 0.97, "stay" 88 % → 4.3 %); sheep 0.28 → 0.97.
+The remaining position lean matches Jev's own: distillation copies the teacher's habits.
+
+What this does not show: behaviour in a world. Held-out rows come from the same world,
+patch and briefing; a student's own mistakes lead to states Jev never saw. The data also
+predates two perception changes (#42's lines, and the tie-break in
+`perception-tiebreak.md`), so the next dataset needs a fresh Jev run. One seed, one
+training run. The `decider` brain loads the adapter through the
+profile `lora-jev-baseline-v1` (#52).
+
+## Choices made for the pilot (item 40 is done; status of each below)
+
+- **Question text:** decided (option A in `decider-2b.md`). `question_text` in the pilot
+  config and the Decider profile is "Which action do you take this step?", the same line
+  as Jev's; a test checks this.
 - **Briefing** is placed before the perceptions in the context
-  (`distill/dataset.py: make_context`).
+  (`distill/student.py: make_context`), in training and at run time.
 - **LoRA alpha (128) and target modules** are ours; the card gives only rank
-  and learning rate.
+  and learning rate. Still unverified against the vendor's recipe.

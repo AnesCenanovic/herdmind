@@ -13,8 +13,8 @@ probability per option; the world samples the action.
 |---|---|---|
 | `random` | uniform over the offered options: what the world does with no intelligence | baseline |
 | `rules` | hand-written heuristics; numbers in `configs/brains/rules/default.yaml` | baseline |
-| `jev` | hosted Jev via OpenRouter, the teacher | planned |
-| `decider` | local Mapika Decider 2B, LoRA-distilled from Jev's decisions, the student | planned |
+| `jev` | hosted Jev via OpenRouter, the teacher | working |
+| `decider` | local Mapika Decider 2B, LoRA-distilled from Jev's decisions, the student | works: base model, or a trained adapter by profile; retraining on fresh Jev data is open |
 
 Two questions:
 
@@ -42,14 +42,17 @@ uv run python scripts/catalogue.py list               # every setup and what it 
 uv run python scripts/catalogue.py run micro-rules    # about 40 s
 ```
 
-Worlds are declared in YAML (`configs/micro.yaml`, `configs/herd.yaml`). Every
-run is written into a batch, e.g. `runs/20261129-try-first-look/micro_rules_100st_s0/`
+Worlds are declared in YAML (`configs/islands.yaml` is the main world, a generated map with
+rock, grass islands and grouped starts; `configs/baseline.yaml` has the
+same laws on an open, scattered map, with some other numbers too; `configs/micro.yaml` and
+`configs/herd.yaml` are simpler). Every run is written into a batch, e.g. `runs/20261129-try-first-look/micro_rules_100st_s0/`
 (gitignored); `docs/runs.md` explains the names and what each file holds.
 
 ```
 uv run python scripts/run_world.py configs/micro.yaml --batch try-first-look --why "first run"
 uv run python scripts/sweep.py configs/micro.yaml --batch eval-micro --why "baseline" --seeds 5
 uv run python scripts/sweep.py configs/baseline.yaml --batch try-drought --why "drought" --scenario drought
+uv run python scripts/sweep.py configs/micro.yaml --batch eval-brains --why "compare" --compare random rules rules+jev
 uv run python scripts/render_run.py runs/<batch>/<run>         # replay.html for a run
 uv run python scripts/live_view.py configs/micro.yaml           # watch a world live, hover for probabilities
 uv run python scripts/system_metrics.py runs/<batch>           # latency, cache hits, $/1k decisions per brain
@@ -57,11 +60,19 @@ uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir ru
 uv run python scripts/jev_smoke.py                             # check Jev access
 ```
 
+`live_view.py` has a settings panel: move the sliders (number of wolves and sheep, energy,
+breeding, grass, seed, ...) and press *Restart with these settings*. The changes stay in
+memory, so no world YAML changes, and a live view is a demo, never a result. Which
+sliders it offers, and their ranges, is in `configs/demo/live.yaml`.
+
 World balance (traits, laws, counts) is decided only in a dedicated `/balance` Claude
 session; open issues are in `docs/balance/queue.yaml` and the history of the numbers is in
 `docs/patch-notes.md`. Notable runs are listed in
 `docs/run-log.md`. Runs use the current patch; add `--local` to apply your personal
 `configs/local/overrides.yaml`. Research notes are in `docs/research/`.
+
+How the code is put together, one page per part (world, encoding, brains, evaluation,
+distillation, viewing): [`docs/parts/`](docs/parts/README.md).
 
 ## Development
 

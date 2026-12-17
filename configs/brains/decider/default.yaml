@@ -9,3 +9,8 @@ dtype: bfloat16         # 3.8 GB of weights; compute capability 8.9 runs bf16 na
 batch_size: 16          # TODO(verify): batch 32 fit with a toy prompt; ours carry a ~700-token briefing
 max_ctx_tokens: 1536    # as in training (configs/train/pilot-lora.yaml)
 temperature: 1.0        # raw model; item 44 refits it on our own logs
+adapter: ""             # base weights only; a LoRA profile names its adapter file here
+lora:                   # the adapter's shape as trained (unused without an adapter)
+  rank: 64
+  alpha: 128
+  target_modules: [all-linear]
