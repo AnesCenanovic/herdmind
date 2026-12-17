@@ -1,7 +1,8 @@
 # Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run islands-rules
 about: >-
-  islands is baseline's laws on a generated 30x30 map: rock ridges that block movement and
-  sight, grass that starts in islands, grouped starts, and hearing beyond sight. Played by
+  islands is baseline's laws (pack bonus +5% per wolf, not +10%) on a generated 32x32 map:
+  rock ridges that block movement and sight, grass that starts in islands, grouped starts,
+  and hearing beyond sight. Played by
   the rules brain, which ignores what it hears; compare with islands-random and baseline-rules.
 world: islands
 brains: {sheep: rules, wolf: rules}

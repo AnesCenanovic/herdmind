@@ -174,3 +174,25 @@ issues:
       on seeds 0-4 only, by the user's choice (balance-islands-31): 5/5 pass, lowest wolf count 8. Random
       was not run on it; random passed seeds 0-9 with 31 wolves without fair_diagonals and with 36 wolves
       with it.
+
+  - id: BAL-011
+    title: islands under Jev collapsed (wolves overshoot to 78, sheep extinct s0 step 359); 78% pack kills
+    worlds: [islands]
+    status: fixed
+    opened: "2026-12-17"
+    closed: "2026-12-17"
+    patch: "1.0.5"
+    evidence: [20261217-balance-islands-32]
+    decision: >-
+      The user's request: grid 30x30 -> 32x32 and laws.group_effect 0.1 -> 0.05 (+5% kill chance per
+      other wolf near the prey instead of +10%). Pass mark, written before any sweep (as BAL-010):
+      neither species extinct in any of 5 seeds (0-4) x 500 steps, under the rules brain and under the
+      random brain, with the same numbers for both. Herding, pack hunting and cycles are not targets;
+      brain profiles untouched; the balance sweeps use free brains only.
+      Proposed: exactly the two changes, counts unchanged (79 sheep, 31 wolves, now on 932 walkable cells instead of 819).
+      Neither species extinct in 5/5 seeds under rules and under random (balance-islands-32). Lowest
+      counts: sheep 15 (rules s3), wolves 3 (random s3, which also ends with 3). The briefing text
+      changes with both numbers (grid size, the +N% pack line). Shipped as 1.0.5
+      on the user's yes, with those numbers only. One Jev run on them (20261217-try-islands-32-jev, seed 0,
+      a lead, not a finding; its run-log entry is on PR #60): both species alive all 500 steps, wolves
+      min 20 and peak 90, sheep min 24, pack kill share 0.72 (0.78 on 1.0.4, where Jev seed 0 went extinct).

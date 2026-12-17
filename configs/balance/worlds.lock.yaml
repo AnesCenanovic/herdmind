@@ -135,8 +135,8 @@ islands:
   seed: 0
   world_seed: 0
   grid:
-    width: 30
-    height: 30
+    width: 32
+    height: 32
     grass_fraction: 0.35
     grass_regrow_steps: 15
     max_bites: 3
@@ -169,7 +169,7 @@ islands:
   laws:
     predation: herd_odds
     pack_radius: 1
-    group_effect: 0.1
+    group_effect: 0.05
     kill_radius: 0
     breeding: needs_mate
     child_energy_share: 0.5

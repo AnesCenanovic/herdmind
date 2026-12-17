@@ -231,3 +231,17 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   rules-0.4.0/default@31968a5b, both species · seeds 0–4, 500 steps, all 5 runs status complete ·
   rules: sheep end 84.4±28.0 (min 48.2±11.4, peak 154.6±9.0), wolf end 37.6±12.1 (min 11.2±4.0, peak 50.4±6.8), extinct 0/5 both, wolf births 177.2±57.1, sheep eaten 444.8±98.1 · random not run on this exact combination, by the user's choice ·
   `runs/20261216-balance-islands-31/` (replay.html in seed 0) on @AnesCenanovic · BAL-010: check of the shipped numbers
+- 2026-12-16 · user session via runner · `runs/20261216-try-islands-jev/` on @AnesCenanovic · islands (1.0.4 numbers), jev group · patch 1.0.4, overrides none, dirty False ·
+  jev typesafe/jev-1.13/default@c3896924, both species · seed 0 (one run, a lead, not a finding), 500 steps asked, ended at step 433 (wolves extinct), status complete ·
+  sheep start 79, min 0 (step 359, extinct), peak 136 (step 241); wolf start 31, min 0 (step 433, extinct), peak 78 (step 138); wolf births 320 (the 31 starting wolves not counted), sheep eaten 604 (sheep starved 145, disease 26; wolves starved 328, disease 23) · stay share sheep 0.12, wolf 0.22 (rules s0: 0.13, 0.15) · rules s0 on the same map: sheep 79 to min 49 / peak 152 / end 63, wolf 31 to min 15 / peak 51 / end 38 ·
+  usage: 39752 decisions, 39748 requests, 0 cached, $1.96, 668 s wall · the direction facts were in the briefing; the rules comparison (`runs/20261216-balance-islands-31/`) predates them ·
+  why: first look at Jev on islands, with the two direction facts in the briefing
+- 2026-12-17 · user session via runner · islands~g32-pack05 · patch 1.0.4, overrides (variant g32-pack05: grid 32x32, laws.group_effect 0.05 = BAL-011 proposal) · NOT a current-patch run ·
+  jev=typesafe/jev-1.13/default@c3896924 both species · seed 0 only, 500 steps · 1 seed, a lead not a finding ·
+  complete; no extinction: sheep 79 start, min 24 (step 336), peak 177 (402), end 64; wolf 31 start, min 20 (398), peak 90 (288), end 43; sheep eaten 835, starved 339, disease 38; wolf starved 358, disease 27; pack_kill_share 0.72, 3 sheep peaks / 2 wolf peaks ·
+  jev 61324 req, $3.031, 978 s · `runs/20261217-try-islands-32-jev/` on @AnesCenanovic · one Jev seed on the BAL-011 proposal after the 1.0.4 Jev run collapsed (sheep extinct step 359, wolves 433)
+- 2026-12-17 · balance session (worktree subagent, BAL-011) · islands~g32-pack05 (grid 30x30 -> 32x32, laws.group_effect 0.1 -> 0.05, the user's request), rules and random groups side by side · patch 1.0.4, overrides grid 32x32, group_effect 0.05 (variant g32-pack05), dirty True (only the uncommitted BAL-011 queue entry) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps, all 10 runs status complete ·
+  rules: sheep end 100.0±37.6 (min 45.8±23.5, peak 185.6±16.7), wolf end 36.2±23.5 (min 10.2±5.1, peak 61.8±12.1), extinct 0/5 both, wolf births 181.0±74.3, sheep eaten 459.6±141.5; lowest sheep 15 (s3), lowest wolves 4 (s3, ends 4) ·
+  random: sheep end 124.8±32.2 (min 70.0±9.7, peak 176.0±16.8), wolf end 30.4±19.8 (min 6.6±3.6, peak 46.8±7.2), extinct 0/5 both, wolf births 134.0±75.7, sheep eaten 349.8±169.2; lowest wolves 3 (s3, ends 3) ·
+  `runs/20261217-balance-islands-32/` (made in the balance-islands-32 worktree, copied to the main checkout) (replay.html in rules seed 0) on @AnesCenanovic · BAL-011: after the Jev collapse, the user's 32x32 grid and weaker pack bonus

@@ -41,6 +41,28 @@ Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
 
 ---
 
+## 1.0.5 — 2026-12-17
+
+- Summary: PATCH by the user's choice of version number (the rule above would make a balance change to an
+  existing world MINOR). islands: grid 30x30 → 32x32 and pack bonus +10% → +5% per other wolf near the
+  prey, after the first Jev run on 1.0.4 collapsed. Animal counts unchanged (79 sheep, 31 wolves, now on
+  932 walkable cells instead of 819). baseline, micro and herd are unchanged. The briefing text changes
+  with both numbers (grid size, the pack line), so Jev and Decider runs on 1.0.4 and 1.0.5 differ in prompt.
+- Changes:
+  - islands: grid.height 30 → 32
+  - islands: grid.width 30 → 32
+  - islands: laws.group_effect 0.1 → 0.05
+- Evidence: BAL-011, 500 steps each. `20261217-balance-islands-32` (variant g32-pack05 = these numbers),
+  seeds 0–4: neither species extinct in any run under rules or random. rules: sheep end 100.0±37.6 (min
+  45.8±23.5), wolf end 36.2±23.5 (min 10.2±5.1); random: sheep end 124.8±32.2 (min 70.0±9.7), wolf end
+  30.4±19.8 (min 6.6±3.6). Lowest wolf count 4 under rules (s3, ends 4) and 3 under random (s3, ends 3):
+  the wolf margin stays thin. One Jev run on the same numbers, `20261217-try-islands-32-jev`, seed 0 (a
+  lead, not a finding; $3.03, 61324 requests): both species alive all 500 steps; sheep min 24 (step 336),
+  peak 177, end 64; wolves min 20 (step 398), peak 90 (step 288), end 43; sheep eaten 835; pack kill share
+  0.72. On 1.0.4 Jev seed 0 (`20261216-try-islands-jev`) went extinct: sheep at step 359, wolves at 433,
+  pack kill share 0.78.
+- Open: BAL-007
+
 ## 1.0.4 — 2026-12-16
 
 - Summary: PATCH. New world `islands`: baseline's laws on a generated 30x30 map with rock ridges, grass
