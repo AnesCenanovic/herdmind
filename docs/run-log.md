@@ -231,3 +231,8 @@ Folder names follow `docs/runs.md`; entries before 2026-11-29 use the older name
   rules-0.4.0/default@31968a5b, both species · seeds 0–4, 500 steps, all 5 runs status complete ·
   rules: sheep end 84.4±28.0 (min 48.2±11.4, peak 154.6±9.0), wolf end 37.6±12.1 (min 11.2±4.0, peak 50.4±6.8), extinct 0/5 both, wolf births 177.2±57.1, sheep eaten 444.8±98.1 · random not run on this exact combination, by the user's choice ·
   `runs/20261216-balance-islands-31/` (replay.html in seed 0) on @AnesCenanovic · BAL-010: check of the shipped numbers
+- 2026-12-17 · balance session (worktree subagent, BAL-011) · islands~g32-pack05 (grid 30x30 -> 32x32, laws.group_effect 0.1 -> 0.05, the user's request), rules and random groups side by side · patch 1.0.4, overrides grid 32x32, group_effect 0.05 (variant g32-pack05), dirty True (only the uncommitted BAL-011 queue entry) · NOT a current-patch run ·
+  rules-0.4.0/default@31968a5b / random-1.0.0/default@44136fa3, both species · seeds 0–4, 500 steps, all 10 runs status complete ·
+  rules: sheep end 100.0±37.6 (min 45.8±23.5, peak 185.6±16.7), wolf end 36.2±23.5 (min 10.2±5.1, peak 61.8±12.1), extinct 0/5 both, wolf births 181.0±74.3, sheep eaten 459.6±141.5; lowest sheep 15 (s3), lowest wolves 4 (s3, ends 4) ·
+  random: sheep end 124.8±32.2 (min 70.0±9.7, peak 176.0±16.8), wolf end 30.4±19.8 (min 6.6±3.6, peak 46.8±7.2), extinct 0/5 both, wolf births 134.0±75.7, sheep eaten 349.8±169.2; lowest wolves 3 (s3, ends 3) ·
+  `runs/20261217-balance-islands-32/` in the balance-islands-32 worktree (replay.html in rules seed 0) on @AnesCenanovic · BAL-011: after the Jev collapse, the user's 32x32 grid and weaker pack bonus
