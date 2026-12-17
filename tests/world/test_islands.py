@@ -263,6 +263,14 @@ def test_tied_diagonal_sightings_favour_no_direction():
     assert all(150 < got.count(d) < 250 for d in ("north", "south", "east", "west"))
 
 
+def test_briefing_explains_sighting_lines_only_with_fair_diagonals():
+    spec = _spec()
+    fact = "A direction is the longer of the two ways to get there"
+    for species in ("wolf", "sheep"):
+        assert fact not in briefing(spec, species)
+        assert fact in briefing(dataclasses.replace(spec, fair_diagonals=True), species)
+
+
 # --- grass ---
 
 
