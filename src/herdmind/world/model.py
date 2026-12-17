@@ -173,7 +173,7 @@ class WorldModel(mesa.Model):
     def add_animals(self, species: str, count: int) -> None:
         """Put ``count`` new animals on random open cells (occupied or not), at start energy.
 
-        Rock is left out: an animal dropped on rock could never move off it.
+        Rock is left out: no one else ever stands on rock, and an arrival should not either.
         """
         open_ys, open_xs = np.nonzero(~self.rock)
         for _ in range(count):
