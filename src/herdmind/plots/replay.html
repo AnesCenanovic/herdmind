@@ -85,6 +85,7 @@ td{padding:3px 8px 3px 0;white-space:nowrap}td:last-child{padding:0;text-align:r
 td.bar{width:45%}
 .b{height:8px;min-width:1px;background:var(--muted);opacity:.55;border-radius:0 4px 4px 0}
 .pick td{font-weight:600}.pick .b{background:var(--accent);opacity:1}
+#note{min-height:2.9em}tr.spare{visibility:hidden}  /* the card keeps its height on hover */
 
 #settings{position:fixed;inset:0 0 0 auto;width:min(360px,100%);z-index:1;display:flex;
 flex-direction:column;background:var(--card);border-left:1px solid var(--line);
@@ -182,6 +183,10 @@ let glide = null;  // {from: previous animals by id, start, ms} while animals sl
 let pending = 0;  // the animation frame asked for
 const tally = s => [0, 1].map(k => s.animals.filter(a => a[1] === k).length);
 const counts = S.map(tally);
+// Most options any decision offers: the animal card always holds that many rows, so
+// hovering an animal does not make the page taller.
+const offered = s => s.decisions.reduce((m, d) => Math.max(m, d[1].length), 0);
+let rows = S.reduce((m, s) => Math.max(m, offered(s)), 0);
 $('rocknote').hidden = !D.rock.length;
 
 // --- board -------------------------------------------------------------------------
@@ -333,7 +338,19 @@ function drawEvents() {
     + (e.cause === 'eaten' ? ` by wolf ${e.other_id}` : '')
     + (e.kind === 'birth' && e.other_id >= 0 ? ` (parent ${e.other_id})` : ''))));
 }
+function spareRows() {  // invisible rows up to the most options, so the card never grows
+  const t = $('probs');
+  while (t.rows.length < rows) {
+    const tr = el('tr', 'spare'), bar = el('td', 'bar');
+    bar.append(el('div', 'b'));
+    tr.append(el('td', '', '\u00a0'), bar, el('td', '', '0%'));
+    t.append(tr);
+  }
+}
 function drawAnimal() {
+  drawAnimalRows(); spareRows();
+}
+function drawAnimalRows() {
   const id = pinned ?? hover, s = S[i], a = s.animals.find(a => a[0] === id);
   $('probs').replaceChildren(); $('where').textContent = '';
   if (!a) {
@@ -392,7 +409,9 @@ async function fetchFrame() {
   try {
     const f = await (await fetch('step', {method: 'POST'})).json();
     if (f.done) done = true;
-    if (f.frame) { S.push(f.frame); counts.push(tally(f.frame)); }
+    if (f.frame) {
+      S.push(f.frame); counts.push(tally(f.frame)); rows = Math.max(rows, offered(f.frame));
+    }
   } catch (err) { done = gone = true; }
   finally { busy = false; drawStatus(); }
 }
