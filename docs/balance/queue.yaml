@@ -102,11 +102,15 @@ issues:
   - id: BAL-007
     title: Patch 1.0.0 is confirmed only under rules and random
     worlds: [micro, herd]
-    status: noticed
+    status: discarded
     opened: "2026-11-29"
+    closed: "2026-12-18"
     decision: >-
       An evidence gap, not a symptom: Jev for both species on micro and herd, seeds 0–4, 300 steps,
-      about $10 (TODO(verify)). The user chose not to run it with 1.0.0.
+      about $10 (TODO(verify)). The user chose not to run it with 1.0.0. Closed by the freeze of patch
+      1.0.5 as final (the user's decision, 2026-12-18): no balance check runs any more, so a Jev result
+      can no longer change the numbers. Jev on islands now runs as the 5-seed eval sweep on 1.0.5, a
+      result, not a balance check. Reopening needs an explicit unfreeze decision.
 
   - id: BAL-008
     title: species.*.disease_chance is a world number no law reads
