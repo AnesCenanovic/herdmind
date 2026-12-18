@@ -551,6 +551,15 @@ wheels = [
 ]
 
 [[package]]
+name = "diskcache"
+version = "5.6.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/6b/06b84518f61ca6f965c2b68c46d2b2ee90121eff18f101d8a3f59c94d4a3/diskcache-5.6.4.tar.gz", hash = "sha256:2aef168044f9ca1323b7771423b60f63af912430795f82e868891bf4f2f0a21c", size = 68052, upload-time = "2026-12-15T06:08:04.97Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/15/5f/95d2929ca0075b9f0a58661e2b5c3e3eb2f57a934073538655b9dafae726/diskcache-5.6.4-py3-none-any.whl", hash = "sha256:b7e1a5b62f7a3846abce2e809251c681af45e53f6b1f2ef30d354026cdafb622", size = 45631, upload-time = "2026-12-15T06:08:03.536Z" },
+]
+
+[[package]]
 name = "einops"
 version = "0.8.2"
 source = { registry = "https://pypi.org/simple" }
@@ -725,6 +734,10 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+gguf = [
+    { name = "llama-cpp-python", version = "0.3.37", source = { registry = "https://abetlen.github.io/llama-cpp-python/whl/cu132" }, marker = "sys_platform == 'win32'" },
+    { name = "llama-cpp-python", version = "0.3.37", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32'" },
+]
 train = [
     { name = "decider-ai" },
     { name = "flash-linear-attention" },
@@ -743,6 +756,8 @@ dev = [
 requires-dist = [
     { name = "decider-ai", marker = "extra == 'train'", specifier = ">=1.10" },
     { name = "flash-linear-attention", marker = "extra == 'train'", specifier = "==0.6.0" },
+    { name = "llama-cpp-python", marker = "sys_platform == 'win32' and extra == 'gguf'", specifier = "==0.3.37", index = "https://abetlen.github.io/llama-cpp-python/whl/cu132" },
+    { name = "llama-cpp-python", marker = "sys_platform != 'win32' and extra == 'gguf'", specifier = "==0.3.37" },
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "mesa", specifier = ">=3.3.1" },
     { name = "numpy", specifier = ">=1.26" },
@@ -754,7 +769,7 @@ requires-dist = [
     { name = "torch", marker = "sys_platform == 'win32' and extra == 'train'", specifier = ">=2.5", index = "https://download.pytorch.org/whl/cu132" },
     { name = "torch", marker = "sys_platform != 'win32' and extra == 'train'", specifier = ">=2.5" },
 ]
-provides-extras = ["train"]
+provides-extras = ["train", "gguf"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1004,6 +1019,47 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/10/b1/d61c61a84ff85d1a36a99df2c152b59ffedb1d356c598902aba44abcdb60/kiwisolver-1.5.1-pp311-pypy311_pp73-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:cdaeeb6c350106df6bf9d873395973e5f066a9713200b72cd64f55d0a3eafab6", size = 77605, upload-time = "2026-08-28T10:28:24.322Z" },
     { url = "https://files.pythonhosted.org/packages/d3/52/5aef56f21a460a6e43ab3cdfc7697d59d7b87deb0ec97a0f7b91aa4a521b/kiwisolver-1.5.1-pp311-pypy311_pp73-win_amd64.whl", hash = "sha256:17851e5dad4484be0cbccbde3b15331deae036de9aebd45eed964487802b172f", size = 98465, upload-time = "2026-08-28T10:28:25.696Z" },
 ]
+
+[[package]]
+name = "llama-cpp-python"
+version = "0.3.37"
+source = { registry = "https://abetlen.github.io/llama-cpp-python/whl/cu132" }
+resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
+]
+dependencies = [
+    { name = "diskcache" },
+    { name = "jinja2" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "typing-extensions" },
+]
+wheels = [
+    { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.37-cu132/llama_cpp_python-0.3.37-py3-none-win_amd64.whl", hash = "sha256:ba1afbd5b7f5010cdb4c3312a504eac7e562b7aae34c8d16c4f5b7e1d761ecab" },
+]
+
+[[package]]
+name = "llama-cpp-python"
+version = "0.3.37"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'emscripten'",
+    "python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "diskcache" },
+    { name = "jinja2" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7f/9a/3ebc0b3ef42b8d9cc7d15dc9b147b3e8ce11bfdb61eb381c3eb7d9762373/llama_cpp_python-0.3.37.tar.gz", hash = "sha256:bf4108fc76e933ea4969b61b1e281a2d232dd3e43361d1fdca5e2e029d62f729", size = 80885950, upload-time = "2026-11-15T09:14:07.435Z" }
 
 [[package]]
 name = "markdown-it-py"

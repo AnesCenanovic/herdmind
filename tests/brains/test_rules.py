@@ -84,10 +84,13 @@ def test_missing_profile_fails(tmp_path):
 @pytest.mark.parametrize("path", sorted(PROFILES.glob("*/*.yaml")), ids=lambda p: p.as_posix())
 def test_every_shipped_profile_loads(path, tmp_path, monkeypatch):
     # Adapter weights are gitignored, so CI has none: a stand-in file lets the profile load.
-    if adapter := OmegaConf.load(path).get("adapter"):
-        (tmp_path / adapter).parent.mkdir(parents=True)
-        (tmp_path / adapter).write_bytes(b"weights")
-        monkeypatch.setattr(decider, "REPO_ROOT", tmp_path)
+    # Adapter and GGUF weights are gitignored too.
+    cfg = OmegaConf.load(path)
+    for stand_in in (cfg.get("adapter"), cfg.get("gguf")):
+        if stand_in:
+            (tmp_path / stand_in).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / stand_in).write_bytes(b"weights")
+            monkeypatch.setattr(decider, "REPO_ROOT", tmp_path)
     brain = make_brain(path.parent.name, path.stem, PROFILES)
     # Live backends (network, local GPU): their contracts run on fakes in their own tests.
     if brain.name not in ("jev", "decider"):

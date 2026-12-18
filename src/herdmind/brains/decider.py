@@ -17,13 +17,22 @@ A profile may name a LoRA adapter (``adapter``, the ``{name: tensor}`` file the 
 notebook saves) to load over the pinned base weights. ``model_version`` is
 ``<repo>@<commit>``, plus ``+lora-<first 12 hex of the file's sha256>`` with an adapter, so
 a run records exactly which weights decided.
+
+Two backends run the same prompt. ``torch`` loads the Hub weights (plus the adapter) in
+PyTorch; on Windows it runs eager kernels, about 1.1 s a decision on an RTX 4050 Laptop.
+``llama_cpp`` reads a GGUF file with the adapter already merged in (``scripts/export_gguf.py``),
+about 0.1 s a decision on the same GPU, with the same top choice on 97 % of decisions
+(docs/research/decider-llama-cpp.md). Its ``model_version`` adds ``+gguf-<sha256[:12]>``.
+It needs ``llama-cpp-python`` (the ``gguf`` extra).
 """
 
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import logging
 import math
+import os
 import re
 import time
 from collections.abc import Callable, Sequence
@@ -39,6 +48,7 @@ from herdmind.distill.student import (
     build_items,
     load_adapter,
     load_student,
+    load_tokenizer,
     make_context,
 )
 from herdmind.encoding.question import Question
@@ -46,6 +56,7 @@ from herdmind.encoding.question import Question
 logger = logging.getLogger(__name__)
 
 DEVICES = ("cuda", "cpu")
+BACKENDS = ("torch", "llama_cpp")
 DTYPES = ("bfloat16", "float16", "float32")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 
@@ -64,8 +75,11 @@ class DeciderParams:
     model: str  # Hub repo id
     revision: str  # 40-hex Hub commit, never a branch
     question_text: str  # prompt text: must equal the Jev profile's ``instructions``
+    backend: str  # "torch" (Hub weights + adapter) or "llama_cpp" (the ``gguf`` file)
+    gguf: str  # GGUF file relative to the repo root, adapter merged in; "" with torch
+    n_ctx: int  # llama.cpp context size in tokens, >= a whole prompt; unused with torch
     device: str
-    dtype: str
+    dtype: str  # torch only: a GGUF file carries its own
     batch_size: int  # prompts per forward pass
     max_ctx_tokens: int  # context budget per prompt, as in training
     temperature: float  # probs = softmax(logits / temperature)
@@ -77,6 +91,12 @@ class DeciderParams:
             raise ValueError(f"pin a 40-hex Hub commit, not {self.revision!r}")
         if self.device not in DEVICES or self.dtype not in DTYPES:
             raise ValueError(f"device in {DEVICES} and dtype in {DTYPES} required")
+        if self.backend not in BACKENDS:
+            raise ValueError(f"backend in {BACKENDS} required, got {self.backend!r}")
+        if bool(self.gguf) != (self.backend == "llama_cpp"):
+            raise ValueError("name a gguf file exactly when the backend is llama_cpp")
+        if self.n_ctx <= self.max_ctx_tokens:
+            raise ValueError("n_ctx must exceed max_ctx_tokens: a prompt adds the question")
         if self.batch_size < 1 or self.max_ctx_tokens < 1:
             raise ValueError("batch_size and max_ctx_tokens must be >= 1")
         if not (math.isfinite(self.temperature) and self.temperature > 0):
@@ -137,6 +157,68 @@ def torch_backend(p: DeciderParams) -> Scorer:
     return score
 
 
+def llama_cpp_backend(p: DeciderParams) -> Scorer:
+    """Load the profile's GGUF file now and return a scorer over it.
+
+    One prompt per ``llama_decode`` and a cleared cache before each: several prompts in one
+    decode change each other's probabilities (Mapika's GGUF card), one at a time repeats
+    exactly. The scores are the logits of the option letters at the answer slot, as
+    ``decider.model.DecisionModel`` reads them (Qwen has no logit softcap).
+    """
+    import llama_cpp as lc
+    from decider.prompt import letter_ids
+
+    tok, chat = load_tokenizer(p.model, p.revision)
+    letters = np.asarray(letter_ids(tok))
+    quiet = lc.llama_log_callback(lambda *_: None)  # held by score(): llama.cpp calls it later
+    lc.llama_log_set(quiet, ctypes.c_void_p(0))
+    lc.llama_backend_init()
+    mp = lc.llama_model_default_params()
+    mp.n_gpu_layers = -1 if p.device == "cuda" else 0  # -1: every layer on the GPU
+    model = lc.llama_model_load_from_file(os.fsencode(REPO_ROOT / p.gguf), mp)
+    if not model:
+        raise DeciderError(f"llama.cpp could not load {p.gguf}")
+    cp = lc.llama_context_default_params()
+    cp.n_ctx = cp.n_batch = cp.n_ubatch = p.n_ctx
+    cp.n_seq_max = 1
+    ctx = lc.llama_init_from_model(model, cp)
+    n_vocab = lc.llama_vocab_n_tokens(lc.llama_model_get_vocab(model))
+    batch = lc.llama_batch_init(p.n_ctx, 0, 1)
+    logger.info("decider: loaded %s with llama.cpp (device %s)", p.gguf, p.device)
+
+    def score(rows: Sequence[PromptRow]) -> list[list[float]]:
+        _ = quiet, model  # keep the callback and the model alive with the context
+        items = build_items(rows, tok, p.question_text, p.max_ctx_tokens, chat=chat)
+        out = []
+        for row, item in zip(rows, items, strict=True):
+            ids, slots = item["ids"], item["slots"]
+            if len(slots) != 1 or len(ids) > p.n_ctx:
+                raise DeciderError(
+                    f"{len(slots)} answer slots, {len(ids)} tokens (n_ctx {p.n_ctx})"
+                )
+            lc.llama_memory_clear(lc.llama_get_memory(ctx), True)
+            for i, t in enumerate(ids):
+                batch.token[i], batch.pos[i], batch.n_seq_id[i] = t, i, 1
+                batch.seq_id[i][0], batch.logits[i] = 0, i == slots[0]
+            batch.n_tokens = len(ids)
+            if lc.llama_decode(ctx, batch) != 0:
+                raise DeciderError("llama_decode failed")
+            raw = lc.llama_get_logits_ith(ctx, slots[0])
+            logits = np.ctypeslib.as_array(
+                ctypes.cast(raw, ctypes.POINTER(ctypes.c_float)), (n_vocab,)
+            )
+            out.append(logits[letters][: len(row.options)].astype(float).tolist())
+        return out
+
+    return score
+
+
+_BACKENDS: dict[str, Callable[[DeciderParams], Scorer]] = {
+    "torch": torch_backend,
+    "llama_cpp": llama_cpp_backend,
+}
+
+
 class DeciderBrain:
     """Scores every offered option with the local student and returns the distribution."""
 
@@ -149,11 +231,13 @@ class DeciderBrain:
         if params.adapter:  # hashed now, so a missing file fails before the run starts
             digest = hashlib.sha256((REPO_ROOT / params.adapter).read_bytes()).hexdigest()
             self.model_version += f"+lora-{digest[:12]}"
+        if params.gguf:  # the file that actually runs, so the version names it too
+            self.model_version += f"+gguf-{_sha256(REPO_ROOT / params.gguf)[:12]}"
         self._score = backend  # the real model loads on the first batch, before timing
 
     def decide_batch(self, questions: Sequence[Question]) -> list[Decision]:
         if self._score is None:
-            self._score = torch_backend(self.params)
+            self._score = _BACKENDS[self.params.backend](self.params)
         out: list[Decision] = []
         size = self.params.batch_size
         for i in range(0, len(questions), size):
@@ -175,3 +259,12 @@ class DeciderBrain:
                 for q, s in zip(chunk, scores, strict=True)
             )
         return out
+
+
+def _sha256(path: os.PathLike[str] | str) -> str:
+    """Hash a file in chunks: a GGUF file is about 2 GB."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 24), b""):
+            h.update(chunk)
+    return h.hexdigest()

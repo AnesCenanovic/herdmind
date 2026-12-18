@@ -9,6 +9,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from herdmind.brains import decider
 from herdmind.brains.decider import DeciderBrain, DeciderError, DeciderParams, probs_from_logits
 from herdmind.brains.jev import JevParams
 from herdmind.brains.registry import PROFILES_DIR, brain_record, make_brain
@@ -98,6 +99,10 @@ def test_missing_score_row_fails_loudly():
         {"dtype": "int8"},
         {"batch_size": 0},
         {"temperature": 0.0},
+        {"backend": "onnx"},
+        {"gguf": "data/gguf/x.gguf"},  # a gguf file with the torch backend
+        {"backend": "llama_cpp"},  # llama_cpp without a gguf file
+        {"n_ctx": 1536},  # no room for the question after a full context
     ],
 )
 def test_bad_params_fail_loudly(bad):
@@ -130,3 +135,18 @@ def test_an_adapter_is_named_in_model_version(tmp_path):
 def test_a_missing_adapter_fails_before_the_run(tmp_path):
     with pytest.raises(FileNotFoundError):
         DeciderBrain(_params(adapter=str(tmp_path / "nope.pt")), "test", backend=FakeScorer())
+
+
+def test_a_gguf_file_is_named_in_model_version(tmp_path, monkeypatch):
+    (tmp_path / "m.gguf").write_bytes(b"gguf")
+    monkeypatch.setattr(decider, "REPO_ROOT", tmp_path)
+    params = _params(backend="llama_cpp", gguf="m.gguf")
+    brain = DeciderBrain(params, "test", backend=FakeScorer())
+    assert brain.model_version.endswith("+gguf-" + hashlib.sha256(b"gguf").hexdigest()[:12])
+    check_brain_contract(brain, _qs())
+
+
+def test_a_missing_gguf_file_fails_before_the_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(decider, "REPO_ROOT", tmp_path)
+    with pytest.raises(FileNotFoundError):
+        DeciderBrain(_params(backend="llama_cpp", gguf="nope.gguf"), "test", backend=FakeScorer())
