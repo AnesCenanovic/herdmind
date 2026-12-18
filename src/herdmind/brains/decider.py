@@ -165,7 +165,12 @@ def llama_cpp_backend(p: DeciderParams) -> Scorer:
     exactly. The scores are the logits of the option letters at the answer slot, as
     ``decider.model.DecisionModel`` reads them (Qwen has no logit softcap).
     """
-    import llama_cpp as lc
+    try:
+        import llama_cpp as lc
+    except ImportError as e:
+        raise DeciderError(
+            "backend llama_cpp needs the gguf extra: uv sync --extra train --extra gguf"
+        ) from e
     from decider.prompt import letter_ids
 
     tok, chat = load_tokenizer(p.model, p.revision)
@@ -182,6 +187,8 @@ def llama_cpp_backend(p: DeciderParams) -> Scorer:
     cp.n_ctx = cp.n_batch = cp.n_ubatch = p.n_ctx
     cp.n_seq_max = 1
     ctx = lc.llama_init_from_model(model, cp)
+    if not ctx:  # e.g. no GPU memory left for the context: fail here, not in a decode
+        raise DeciderError(f"llama.cpp could not make a {p.n_ctx}-token context for {p.gguf}")
     n_vocab = lc.llama_vocab_n_tokens(lc.llama_model_get_vocab(model))
     batch = lc.llama_batch_init(p.n_ctx, 0, 1)
     logger.info("decider: loaded %s with llama.cpp (device %s)", p.gguf, p.device)

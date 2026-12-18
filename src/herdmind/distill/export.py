@@ -49,7 +49,7 @@ def merge_adapter(
         lora: The adapter's shape as trained (alpha and rank give the scale).
 
     Returns:
-        A new dict: merged tensors in their original dtype, the rest unchanged.
+        A new dict: merged tensors in float32, the rest unchanged.
 
     Raises:
         ValueError: If an adapter entry has no A/B partner, or names no single weight.
@@ -75,7 +75,8 @@ def merge_adapter(
         delta = adapter[module + _B].float() @ adapter[module + _A].float() * scale
         if delta.shape != w.shape:
             raise ValueError(f"{module}: update {tuple(delta.shape)} vs weight {tuple(w.shape)}")
-        merged[target[0]] = (w.float() + delta).to(w.dtype)
+        # float32: a LoRA update is near bf16's resolution, so only the converter rounds it.
+        merged[target[0]] = w.float() + delta
     logger.info("merged %d LoRA updates (scale %.3g)", len(modules), scale)
     return merged
 

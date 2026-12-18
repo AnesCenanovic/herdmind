@@ -24,9 +24,12 @@ kernels (no Triton, so no `flash-linear-attention`): about 1.1 s a decision on i
   give the same answers on every question; ours stores some linear-attention weights fused
   (newer llama.cpp layout).
 - **With an adapter**: a random LoRA (rank 64, B ~ N(0, 0.002²)) merged and exported, against
-  the torch brain loading the same adapter, 150 islands questions: same top option 94.7 %, KL
-  0.005. The base GGUF against the same torch run: 85.3 %, KL 0.043, so the merge carries the
-  adapter's effect.
+  the torch brain loading the same adapter, 150 islands questions (seed 4): same top option
+  95.3 %, KL 0.003. The base GGUF against the same torch run: 88.0 %, KL 0.028, so the merge
+  carries the adapter's effect. Merged layers are saved in float32 so only the converter
+  rounds them (rounding to bf16 first gave KL 0.005 on another random adapter).
+- A random adapter is not the trained one: after training, compare the exported file with
+  the torch brain on the real adapter before trusting world runs.
 - Repeating a question gives exactly the same numbers (one prompt per decode, cleared cache).
 
 ## How to use it

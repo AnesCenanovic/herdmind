@@ -25,12 +25,12 @@ def test_merge_adds_scaled_low_rank_update():
     assert weights[_W].abs().sum() == 0  # the input is not changed
 
 
-def test_merge_keeps_the_weight_dtype():
+def test_merged_weights_are_float32():
     weights = {_W: torch.zeros(2, 3, dtype=torch.bfloat16)}
     merged = merge_adapter(
         weights, {_A: torch.ones(1, 3), _B: torch.ones(2, 1)}, LoraParams(1, 1, ("all-linear",))
     )
-    assert merged[_W].dtype == torch.bfloat16
+    assert merged[_W].dtype == torch.float32  # not rounded back to bf16 before conversion
 
 
 @pytest.mark.parametrize(
