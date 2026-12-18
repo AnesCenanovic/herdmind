@@ -2,8 +2,8 @@
 # Build: uv run python scripts/build_dataset.py configs/train/dataset-jev-islands.yaml
 # Source: the 5-seed Jev eval sweep (seeds 0-4, 500 steps each, 233,610 decisions).
 # Seed 4 is validation, so no state is split across sides.
-# 20k train rows: about 3.5 h of one-pass LoRA on a free Colab T4 in float16
-# (docs/research/lora-pilot.md: about 611 s per 1k rows), inside one session.
+# 20k train rows built; notebooks/lora_train.ipynb trains on 10k of them first (about
+# 3.5-4 h on a free Colab T4 at ~900-token prompts). All 20k take about two sessions.
 name: jev-islands-v1
 batches: [20261218-eval-islands-final]
 teacher: jev

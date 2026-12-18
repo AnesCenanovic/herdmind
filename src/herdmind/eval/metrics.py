@@ -11,6 +11,9 @@ from collections.abc import Callable, Sequence
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from herdmind.encoding.actions import Action
+from herdmind.encoding.state import parse
+
 EPS = 1e-12
 DEFAULT_ECE_BINS = 15
 
@@ -251,9 +254,6 @@ def step_onto_mass(
     Raises:
         ValueError: If the three inputs differ in length or a row is not a distribution.
     """
-    from herdmind.encoding.actions import Action
-    from herdmind.encoding.state import parse
-
     if not len(states) == len(options) == len(probs):
         raise ValueError("states, options and probs must have the same length")
     out = []
