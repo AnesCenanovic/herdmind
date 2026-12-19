@@ -1,0 +1,11 @@
+# Scenario (schema: Scenario in world/scenario.py). Chosen on baseline with the rules brain,
+# 10 seeds: wolves fall to about half their usual low and die out in 0 of 10. Short because
+# 1 extra energy doubles what an animal burns: 15 steps already lost the wolves in 3 of 10.
+name: ice-age
+about: For 10 steps grass grows back twice as slowly and every animal burns 1 more energy per step.
+climate:
+  - start: 150
+    duration: 10
+    grass_slowdown: 2
+    extra_metabolism: 1
+arrivals: []

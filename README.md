@@ -51,6 +51,7 @@ same laws on an open, scattered map, with some other numbers too; `configs/micro
 ```
 uv run python scripts/run_world.py configs/micro.yaml --batch try-first-look --why "first run"
 uv run python scripts/sweep.py configs/micro.yaml --batch eval-micro --why "baseline" --seeds 5
+uv run python scripts/sweep.py configs/baseline.yaml --batch try-drought --why "drought" --scenario drought
 uv run python scripts/sweep.py configs/micro.yaml --batch eval-brains --why "compare" --compare random rules rules+jev
 uv run python scripts/render_run.py runs/<batch>/<run>         # replay.html for a run
 uv run python scripts/live_view.py configs/micro.yaml           # watch a world live, hover for probabilities

@@ -11,6 +11,7 @@ from herdmind.common.config import MIN_SEEDS
 from herdmind.common.run import SUMMARY_FILE
 from herdmind.plots.replay import REPLAY_FILE
 from herdmind.world.catalogue import run_setup, setup_spec, setups
+from herdmind.world.scenario import ClimateEvent, Scenario, load_scenario
 
 SETUPS = setups()
 
@@ -61,3 +62,22 @@ def test_run_setup_writes_tables_figure_and_replay_once(tmp_path) -> None:
 
 def test_setups_have_enough_seeds_for_mean_and_std() -> None:
     assert all(s.seeds >= MIN_SEEDS for s in SETUPS.values())
+
+
+def test_a_changed_scenario_is_not_served_from_todays_batch(tmp_path, monkeypatch) -> None:
+    setup = replace(SETUPS["micro-rules"], seeds=1, steps=3, scenario="dry")
+    dry = Scenario("dry", "a test", [ClimateEvent(1, 2, 4, 0)], [])
+    monkeypatch.setattr("herdmind.world.catalogue.load_scenario", lambda *_: dry)
+    batch = run_setup("micro-dry", setup, tmp_path, "test")
+    assert run_setup("micro-dry", setup, tmp_path, "again") == batch
+    drier = replace(dry, climate=[ClimateEvent(1, 2, 9, 0)])
+    monkeypatch.setattr("herdmind.world.catalogue.load_scenario", lambda *_: drier)
+    with pytest.raises(FileExistsError, match="delete it to rerun"):
+        run_setup("micro-dry", setup, tmp_path, "changed")
+
+
+def test_setup_scenarios_exist_and_fit_their_runs() -> None:
+    used = [s for s in SETUPS.values() if s.scenario]
+    assert used
+    for s in used:
+        load_scenario(s.scenario).check_fits(setup_spec(s))
