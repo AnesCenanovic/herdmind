@@ -20,6 +20,18 @@ and live or replayed runs. There are no accounts and no database: the app reads 
 
 The screens link to each other: open one full size and click through.
 
+## Screenshots
+
+Taken from the canvas on 2026-12-19, at 1440 px wide. The canvas is the source of truth: retake these if it changes.
+
+| | |
+|---|---|
+| [Look & feel](ui-design/00-look-and-feel.png) | [Title](ui-design/01-title.png) |
+| [Library · cards](ui-design/02a-library-cards.png) | [Library · table](ui-design/02b-library-table.png) |
+| [Batch details](ui-design/03-batch-details.png) | [Run details](ui-design/04-run-details.png) |
+| [World builder](ui-design/05-world-builder.png) | [Run · live](ui-design/06a-run-live.png) |
+| [Run · replay](ui-design/06b-run-replay.png) | |
+
 ## Rules the design keeps
 
 - Custom worlds are saved to gitignored `configs/local/` as variants. The UI never writes
