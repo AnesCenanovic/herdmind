@@ -30,7 +30,8 @@ Jev runs ──► decisions.parquet ──► build_dataset ──► train/val
 4. **Use** the trained student as the `decider` brain (see [brains.md](brains.md)): a
    profile names the adapter file, e.g. `--brains sheep=decider:lora-jev-baseline-v1`. The
    file is gitignored; the profile says where to get it. The `default` profile runs the
-   base weights.
+   base weights. For fast runs, `scripts/export_gguf.py` merges the adapter into a GGUF file
+   for llama.cpp (`backend: llama_cpp` profiles; docs/research/decider-llama-cpp.md).
 
 ## Same prompt in training and in the world
 

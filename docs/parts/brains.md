@@ -10,7 +10,7 @@ returns, for each, a probability per option. It never picks; the world samples.
 | `random` | `uniform.py` | every option equally likely: what the world does with no intelligence. Behaviour only counts if a brain clearly beats this. |
 | `rules` | `rules.py` | hand-written heuristics with soft weights (never zero), so runs stay random like the model brains. It reads the perception text and ignores the briefing. |
 | `jev` | `jev.py` | the **teacher**: hosted Jev through OpenRouter's Decisions API. One request per animal, run in parallel; identical requests are answered from a disk cache. The only module allowed to use the network. |
-| `decider` | `decider.py` | the **student**: Mapika Decider 2B running on your own machine (GPU), scoring every option in one pass. The `default` profile runs the base weights; `lora-jev-baseline-v1` loads the first trained adapter over them (see [distill.md](distill.md)). It needs the `train` extra (`uv sync --extra train`). |
+| `decider` | `decider.py` | the **student**: Mapika Decider 2B running on your own machine (GPU), scoring every option in one pass. The `default` profile runs the base weights; `lora-jev-baseline-v1` loads the first trained adapter over them (see [distill.md](distill.md)). It needs the `train` extra (`uv sync --extra train`). A profile with `backend: llama_cpp` runs a GGUF file with the adapter merged in instead, about 10x faster on Windows (`lora-jev-islands-v1`; needs the `gguf` extra too; [decider-llama-cpp.md](../research/decider-llama-cpp.md)). |
 
 ## The contract (shared)
 
