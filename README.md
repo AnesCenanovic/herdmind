@@ -33,6 +33,17 @@ uv sync --extra train        # only on a GPU / Colab machine, for distillation
 
 ## Running
 
+The app is the easiest way in: a library of every run in `runs/`, batch and run pages,
+replays, a world builder for every world number, and live runs. It runs locally and reads
+from disk:
+
+```
+uv run python scripts/app.py          # opens http://127.0.0.1:8766
+```
+
+Variants saved in the builder go to the gitignored `configs/local/variants/`; batches
+started from it are `demo` batches, for looking, not results.
+
 The quickest way to see results is the catalogue: ready-made setups (world, brains,
 seeds, steps) in `configs/catalogue/`. One command runs a setup and writes its tables,
 population figure and a replay into `runs/<date>-demo-<setup>/`:

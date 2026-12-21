@@ -41,12 +41,23 @@ Taken from the canvas on 2026-12-19, at 1440 px wide. The canvas is the source o
 - Lamb and pup sprites show for the first 10 steps after birth. This is a rule of the viewer
   alone, because the world has no age.
 
-## Open before building
+## Built
 
-- World builder behaviour: how a variant is named and saved, how changed numbers are marked,
-  and what happens when a preset changes in a new patch.
-- Runs started from the app ("Run 5 seeds") and the rule that runs go through the `runner`
-  agent into `docs/run-log.md`: decide whether app runs are logged, or count as looking-only
-  runs like catalogue `demo` batches.
+The app is `src/herdmind/app/` (server, library, worlds, jobs) with the page in
+`app/static/`; start it with `uv run python scripts/app.py`. Decisions made while building:
+
+- A variant is saved by name to `configs/local/variants/<name>.yaml`, the overrides file
+  `sweep.py --variant` reads, with a first line `# world: <base>`. The builder marks changed
+  numbers and lists them under the map.
+- Batches started from the app are `demo` batches, for looking like catalogue runs, and are
+  not logged in `docs/run-log.md`. A batch with changed numbers must run a saved variant.
+  Each batch records the `sweep.py` command that redoes it.
+- A brain whose profile has `max_cost_usd` (today `jev`) needs a yes before it runs.
+- A preset that changes in a new patch: the builder always starts from the current YAML;
+  a variant holds only overrides, so it moves with the patch.
+
+## Still open
+
 - Brain tuning in the UI (random skews, rules numbers, extra goal text): left out for now.
+- Cohesion and pack-share metrics in the batch table, once they are in `eval/`.
 - Logo and poster in this look.

@@ -165,8 +165,8 @@ reports raw head counts (end, min, peak, deaths by cause) for balance sweeps.
 - Runs and sweeps go through the `runner` agent, which appends to the committed
   `docs/run-log.md`; run folders stay local. The catalogue (`configs/catalogue/`,
   `scripts/catalogue.py`) holds ready-made setups of current worlds; it picks worlds
-  and brains, never numbers, so editing it is everyday work. Catalogue runs (`demo`
-  batches) are for looking, not results: anyone runs them directly, not through the
+  and brains, never numbers, so editing it is everyday work. Catalogue runs and batches
+  started from the app (`scripts/app.py`), both `demo` batches, are for looking, not results: anyone runs them directly, not through the
   `runner`, and they are not logged in `docs/run-log.md`.
 - **Run folders follow `docs/runs.md`:** every run lives in a batch
   `runs/<yyyymmdd>-<purpose>-<slug>/` (purpose: try, demo, balance, eval, distill)

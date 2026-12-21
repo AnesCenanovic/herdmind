@@ -173,6 +173,8 @@ class LiveWorld:
         # Every label the world can offer, so the first page already knows them all.
         self.labels = Labels(a.label for s in SPECIES for a in self.world.actions[s])
         self.frames: list[dict] = []  # handed out so far, so a reload shows them again
+        # (step, agent id) -> what it perceived when it decided; the frames leave it out.
+        self.perceptions: dict[tuple[int, int], str] = {}
 
     @property
     def done(self) -> bool:
@@ -190,29 +192,31 @@ class LiveWorld:
         if self.world.step_no < self.spec.steps:
             self.world.step()  # step s + 1: decided from board s
         log = self.log
-        out = frame(
-            log.boards.pop(s), log.events.pop(s, []), log.decisions.pop(s + 1, []), self.labels
-        )
+        decisions = log.decisions.pop(s + 1, [])
+        self.perceptions.update({(d["step"], d["agent_id"]): d["state_text"] for d in decisions})
+        out = frame(log.boards.pop(s), log.events.pop(s, []), decisions, self.labels)
         self.frames.append(out)
         return out
 
-    def current_page(self) -> str:
-        """The page with every frame so far embedded (at least frame 0); the rest comes
-        from ``POST step``."""
+    def data(self) -> dict:
+        """Every frame so far (at least frame 0) in the replay data shape; the rest comes
+        from ``next_frame``."""
         if not self.frames:
             self.next_frame()
-        return page(
-            {
-                "run": self.spec.name,
-                "labels": self.labels.names,
-                "steps": self.frames,
-                "rock": terrain(self.world),
-                "live": True,
-                "total_steps": self.spec.steps,
-                "max_bites": shown_max(self.spec.grid.max_bites),
-                "controls": [self._control(c) for c in self.controls],
-            }
-        )
+        return {
+            "run": self.spec.name,
+            "labels": self.labels.names,
+            "steps": self.frames,
+            "rock": terrain(self.world),
+            "live": True,
+            "total_steps": self.spec.steps,
+            "max_bites": shown_max(self.spec.grid.max_bites),
+            "controls": [self._control(c) for c in self.controls],
+        }
+
+    def current_page(self) -> str:
+        """The viewer page with ``data`` embedded."""
+        return page(self.data())
 
     def _control(self, c: Control) -> dict:
         """A slider as the page draws it: its range widened to hold the world's own value."""
@@ -223,6 +227,17 @@ class LiveWorld:
             "default": default,
             "value": _value(self.spec, c.key),
         }
+
+
+def own_request(host: str | None, origin: str | None, port: int) -> bool:
+    """A request addressed to this server (no DNS rebinding) and not sent by another site.
+
+    Any website open in the same browser can send requests to a loopback port; a
+    browser always names the site in ``Origin`` on a cross-site POST, and ``Host`` is
+    what the page was loaded as.
+    """
+    hosts = {f"{LOOPBACK}:{port}", f"localhost:{port}"}
+    return host in hosts and origin in (None, *(f"http://{h}" for h in hosts))
 
 
 def make_handler(live: LiveWorld) -> type[BaseHTTPRequestHandler]:
@@ -236,12 +251,7 @@ def make_handler(live: LiveWorld) -> type[BaseHTTPRequestHandler]:
         def _ours(self) -> bool:
             """Addressed to this server (no DNS rebinding) and not sent by another site."""
             port = self.server.server_address[1]
-            hosts = {f"{LOOPBACK}:{port}", f"localhost:{port}"}
-            origin = self.headers.get("Origin")
-            if self.headers.get("Host") in hosts and origin in (
-                None,
-                *(f"http://{h}" for h in hosts),
-            ):
+            if own_request(self.headers.get("Host"), self.headers.get("Origin"), port):
                 return True
             self.send_error(403)
             return False
