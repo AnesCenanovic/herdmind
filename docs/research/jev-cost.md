@@ -1,52 +1,41 @@
-# Research: cutting the cost of Jev calls
+# Cutting the cost of Jev calls
 
-Status: **closed 2026-12-05 (backlog item 51); see the closing review below. First pass
-2026-11-28. Verdict: Jev is cheap enough that cost is not what limits the plan; wall
-time is. Do the three safe levers below and never trade validity for cents.** No live
-API call was made for this write-up. Token counts come from the pilot's local cache,
-prices from the model pages (read 2026-11-28).
+First pass 2026-11-28, closing review 2026-12-05. **Verdict: Jev is cheap enough that cost
+does not limit the plan; wall time does.** Take the safe savings below and never trade
+validity for cents. No live API call was made for this write-up: token counts come from the
+pilot's local cache, prices from the model pages (read 2026-11-28).
+
+## How it turned out
+
+The main experiment, `islands` with Jev for both species over five seeds of 500 steps
+(`docs/run-log.md`, 2026-12-18), took 233,610 decisions and about $11.50: $8.51 for seeds
+1–4 and $3.03 for seed 0, which an earlier run had already paid for, so the rerun was
+answered entirely from the cache. The same runs became the student's training data, so
+the teacher was paid once. The two savings that mattered were the ones ranked first below:
+spend once, and size the dataset to the training budget.
 
 ## Closing review (2026-12-05)
 
-**Verdict holds: there is little money left to save. The remaining work is protecting
-what is spent, not spending less.** No new API call was made; the numbers come from
-`docs/run-log.md`.
+There was little money left to save; the remaining work was protecting what had been
+spent. The numbers come from `docs/run-log.md`.
 
-What changed since the first pass:
-
-- Patch 1.0.1 retired `pack-hunters`, so the current Jev worlds are `micro` and `herd`.
-  The pack-hunters rows below are history.
+- Patch 1.0.1 retired `pack-hunters`, so the pack-hunters rows below are history.
 - **Measured on patch 1.0.2** (micro, both species on Jev, seed 0, 100 steps;
   run-log 2026-12-04): 13,242 decisions, 13,197 requests, 40 cached, $0.4268, 357 s.
   That is **$0.0000322 per decision** (the pilot gave $0.0000302) and **37 decisions
   per second**, 2.6× the pilot's 14.
-- The next planned spend is the BAL-007 check: micro and herd, both on Jev, seeds 0–4,
-  300 steps. Those runs also become item 41's dataset (spend once). Estimate: about
-  400k decisions, **about $13 and 3 hours**. Herd has not been measured under Jev, so
-  its half assumes it behaves like micro.
-
-Lever status:
 
 | # | Lever | Status |
 |---|---|---|
-| 1 | Spend once | Planned: the BAL-007 runs double as item 41's data. Open risk below. |
-| 2 | Size the dataset to training | Done on branch `jev-dataset`: 50k target rows in `configs/train/dataset-jev.yaml` (about 100k decisions, about $3) |
-| 3 | Compact briefing | Not done. It saves about $2 of the $13, and it changes prompt text every brain sees and needs a paid re-pilot. Not worth it for cost. If it is wanted, it is for shorter Decider prompts and must land before item 41 collects data. |
-| 4 | Spend guard plus cost record | Cost record per run done in #31. Guard (`max_cost_usd`, $2 per run, a fresh cap per run) done on branch `jev-dataset`; it reaches `main` with item 41's PR. A 300-step micro run is about 40k decisions, about $1.30, so the cap leaves room for normal runs. |
+| 1 | Spend once | Done: the evaluation runs are also the training data, and reruns replay from the cache |
+| 2 | Size the dataset to training | Done: each dataset config sets a target row count (10,000–20,000 rows) |
+| 3 | Compact briefing | Not done. It would save about 15 % and changes prompt text every brain sees, so it needs a paid re-pilot |
+| 4 | Spend guard plus cost record | Done: `max_cost_usd` caps each run, and `meta.json` records decisions, requests, cached and `cost_usd` |
 | 5–11 | Rest | Unchanged: rejected or not offered |
 
-Open risks (not cost levers):
-
-- **Until `jev-dataset` merges, `main` has no spend guard.** A paid run from `main`
-  is uncapped. The worst case is a sheep explosion: micro's sheep peaked at 158 in the
-  1.0.2 Jev run above, and decisions grow with the herd.
-- **The only copy of the Jev cache is on one machine** (@AnesCenanovic). `data/cache/jev/`
-  is gitignored and holds answers that cannot be reproduced. Back it up (a zip in shared
-  storage) before the BAL-007 runs. Losing it means every rerun is paid again, and
-  replays are no longer exact.
-- **Wall time is the constraint:** about 3 hours for BAL-007 and about 11 hours for the
-  ~1.5M decisions the first pass projected. The rate limit above 16 workers is still
-  `TODO(verify)`.
+The one lasting risk is the cache itself. `data/cache/jev/` holds the only copy of answers
+that cannot be reproduced, because Jev has no seed. Losing it means every rerun is paid
+again and replays are no longer exact, so it needs a backup outside the machine.
 
 ## Summary
 
@@ -56,8 +45,8 @@ Open risks (not cost levers):
 - **About 48 % of each request is the briefing** and **about 41 % is a fixed
   per-request overhead** we do not write and cannot shorten. The perceptions are 3 %
   and the options 8 %.
-- **Projected spend for items 41, 42 and 45: about $35–60**, and about $70 if runs
-  have to be repeated. At the pilot's 14 decisions per second, a million decisions
+- **Projected spend for the dataset, the experiments and the student comparison: about
+  $35–60**, and about $70 if runs have to be repeated. At the pilot's 14 decisions per second, a million decisions
   takes about 20 hours. **Time is the constraint, not money.**
 - Ranked levers:
   1. Spend once (frozen worlds, keep the cache, reuse runs).
@@ -68,7 +57,7 @@ Open risks (not cost levers):
   as a way to save, and query-only-on-change. The last one would save **0 %**,
   because energy changes every step.
 - **No prompt caching or repeated-prefix discount is offered for Jev** in anything we
-  read or observed. `TODO(verify)` with OpenRouter.
+  read or observed. Not confirmed with OpenRouter.
 
 ## Cost model
 
@@ -109,8 +98,8 @@ Open risks (not cost levers):
 
 - **`c0` is mostly not ours.** Our own fixed text is the instructions line ("Which
   action do you take this step?", about 8 tokens) and the JSON keys. The rest is
-  presumably TypeSafe's wrapping of the request (`TODO(verify)`). It is paid once
-  per request, whatever we send.
+  presumably TypeSafe's wrapping of the request (unconfirmed). It is paid once per
+  request, whatever we send.
 - **The briefing is the only large part we control.** It is resent unchanged on
   every request: there are 4 distinct briefings in 27,765 requests. pack-hunters'
   extra laws make it 290 characters (about 77 tokens) longer than micro's.
@@ -137,24 +126,23 @@ Assumptions:
   about 0.26 tokens per character.
 - Decisions per step with Jev for both species are about 32 in `micro` and 24 in
   `pack-hunters` (pilot, 100 steps). 30 per step is used for `micro`.
-- The "small" world does not exist yet. It is assumed to be **about 2× micro's
-  population, so 60 per step** (`TODO`: replace when its YAML exists).
+- The second, larger world was not yet built. It is assumed to be **about 2× micro's
+  population, so 60 per step**.
 - Populations over 300 steps are unknown. In the pilot, micro sheep fell to 8 by
   step 100. The counts below could be off by 2× either way.
 - Mixed-brain arms are counted at the full-Jev rate, as an upper bound.
 
 | Work | Plan assumed | Decisions | Cost |
 |---|---|---|---|
-| Item 42: experiments | micro + small, 300 steps, 5 seeds, 3 Jev arms (both species on Jev, Jev wolves with rules sheep, the reverse) | ≈ 405k | ≈ $12 |
-| Item 42: one full rerun after a balance or encoding change | same | ≈ 405k | ≈ $12 |
-| Item 41: full dataset | 20 seeds × 2 worlds × 300 steps at ≈ 45 per step, plus held-out drought | ≈ 540k–600k | ≈ $16–18 |
-| Item 45: comparison | Jev arm replayed from the item-42 cache (same seeds, patch and profile); new drought runs, 5 seeds × 2 worlds × 300 steps | ≈ 135k new | ≈ $4 |
+| Experiments | micro + the larger world, 300 steps, 5 seeds, 3 Jev arms (both species on Jev, Jev wolves with rules sheep, the reverse) | ≈ 405k | ≈ $12 |
+| One full rerun after a balance or encoding change | same | ≈ 405k | ≈ $12 |
+| Teacher dataset | 20 seeds × 2 worlds × 300 steps at ≈ 45 per step, plus held-out drought | ≈ 540k–600k | ≈ $16–18 |
+| Student comparison | Jev arm replayed from the experiments' cache (same seeds, patch and profile); new drought runs, 5 seeds × 2 worlds × 300 steps | ≈ 135k new | ≈ $4 |
 | **Total** | | **≈ 1.5M** | **≈ $45** (range $35–70) |
 
 - **Wall time:** the pilot ran 14.2 decisions per second at 16 workers. 1.5M
   decisions take about 30 hours of Jev calls. That costs more than the $45. The rate
-  limit is still unknown, so more workers is an option to test, not a plan
-  (`TODO(verify)`).
+  limit is unknown, so more workers is an option to test, not a plan.
 - **Replay is free.** A rerun with the same seed, patch, profile and code gets the
   same requests, so the cache answers every one at $0 and marks it `cached=True`.
 
@@ -166,35 +154,35 @@ research question: does the student keep the teacher's behaviour and calibration
 | # | Lever | Est. saving | Effort | Validity risk | Verdict |
 |---|---|---|---|---|---|
 | 1 | Spend once: freeze worlds first, keep the cache, replay instead of re-asking | 25–50 % (the avoided reruns; 100 % on any replay) | low (process) | none: cached answers are real answers, flagged | **do now** |
-| 2 | Size the dataset to the training budget | 50–80 % of item 41 | low | low if diversity comes from seeds and worlds | **do now** |
-| 3 | Compact briefing with the same facts | 15–20 % | low–medium | medium: new prompt, needs a re-pilot | **do before item 41** |
-| 4 | Spend guard plus a cost line in `meta.json` | 0 % (caps the worst case) | low | none | **do now (item 39)** |
+| 2 | Size the dataset to the training budget | 50–80 % of the dataset | low | low if diversity comes from seeds and worlds | **do now** |
+| 3 | Compact briefing with the same facts | 15–20 % | low–medium | medium: new prompt, needs a re-pilot | **do before collecting the dataset** |
+| 4 | Spend guard plus a cost line in `meta.json` | 0 % (caps the worst case) | low | none | **do now** |
 | 5 | Smaller or shorter worlds | ≈ 0 % per decision | low | medium–high | only for coverage reasons |
 | 6 | Model choice, 1.13 vs 1.14 | 0 % | — | — | choose on quality |
 | 7 | Hybrid worlds (a share of animals on Jev) | up to 1 − share | medium | high | **not a saving lever** |
 | 8 | Query only on change | 0 % measured | medium | high | **reject** |
 | 9 | Canonical option order for more cache hits | up to ≈ 50 % | trivial | breaks a core rule | **never** |
 | 10 | Several animals per request, shared state | ≈ 85 % | medium | breaks the question contract | **never** |
-| 11 | Prompt caching or a prefix discount | 0 % today | — | none | not offered (`TODO(verify)`) |
+| 11 | Prompt caching or a prefix discount | 0 % today | — | none | not offered |
 
 ### 1. Spend once
 
-- The pilot ran on patch 0.1.0, on worlds that are not balance-viable (BAL-001), so
+- The pilot ran on patch 0.1.0, on worlds that were not yet viable (BAL-001), so
   it will be rerun anyway.
 - Every change to the briefing, the perception text, the option labels or the
   `instructions` line changes every request. The cache is then useless, and the
   whole run is paid again.
-- So: freeze worlds (item 38) and the encoding before item 42. Then run item 45's
-  Jev arm with item 42's seeds, so it replays from the cache.
+- So: freeze the worlds and the encoding before the experiments. Then run the student
+  comparison's Jev arm with the experiments' seeds, so it replays from the cache.
 - Never delete `data/cache/jev/`. Back it up: it is gitignored and holds the only
   copy of answers that cannot be reproduced, because Jev has no seed.
 
 ### 2. Size the dataset to the training budget
 
 - The LoRA pilot puts one epoch over 10,000 rows at about 1.7 hours on a free T4
-  ([lora-pilot.md](lora-pilot.md)). Item 44 will probably train on 10⁴–10⁵ rows,
-  not millions.
-- Item 41 also dedupes, and about half the pilot's decisions repeat a
+  ([lora-pilot.md](lora-pilot.md)). Training will probably use 10⁴–10⁵ rows, not
+  millions.
+- Building the dataset also dedupes, and about half the pilot's decisions repeat a
   (briefing, state) pair. So the raw decisions needed are roughly 2× the target
   rows, not "everything we can collect".
 - Set the target N first, then collect until it is reached, the rare-action check
@@ -214,7 +202,7 @@ research question: does the student keep the teacher's behaviour and calibration
 - Rules:
   - Same facts, as facts, with no advice.
   - The change goes into `world/describe.py`, so teacher and student both get it.
-  - It must be done **before** item 41 collects teacher logs, because a briefing
+  - It must be done **before** the teacher logs are collected, because a briefing
     change mid-dataset splits the data.
 - Side benefit: a shorter prompt also makes Decider inference and training faster.
 - Risk: wording changes Jev's behaviour (the Jev tutorial notes that rewording shifts
@@ -225,7 +213,7 @@ research question: does the student keep the teacher's behaviour and calibration
 - The briefing is prompt text that every brain sees, so changing it is a
   shared-contract change. **Ask first.**
 
-### 4. Spend guard (item 39)
+### 4. Spend guard
 
 - Add a per-run budget cap in the Jev profile (`max_cost_usd`, a number in config,
   never in code). The run stops cleanly when the summed `usage.cost` passes it.
@@ -250,12 +238,11 @@ research question: does the student keep the teacher's behaviour and calibration
 - `typesafe/jev-1.13` and `typesafe/jev-1.14` are both listed at $0.042 per million
   input tokens and $0 output, on their OpenRouter pages (read 2026-11-28).
 - Neither page lists a cache price or a discount.
-- Whether 1.14 counts tokens differently for the same text is unknown
-  (`TODO(verify)`).
+- Whether 1.14 counts tokens differently for the same text is unknown.
 - Price does not decide the version; the pinned-snapshot question in
   [jev-decisions-api.md](jev-decisions-api.md) does.
 
-### 7. Hybrid worlds (item 35)
+### 7. Hybrid worlds
 
 - With a share *s* of animals on Jev, cost falls to *s*. But the world is then a
   mixed population: a Jev sheep's neighbours move by rules.
@@ -270,7 +257,7 @@ research question: does the student keep the teacher's behaviour and calibration
   - hybrid worlds as their own labelled scenario.
 - Neither is a cost saving.
 
-### 8. Query only on change (item 35)
+### 8. Query only on change
 
 - **Measured saving: 0 %.** In the pilot, an animal's state never repeated on
   consecutive steps, because the `energy:` line changes every step.
@@ -280,8 +267,7 @@ research question: does the student keep the teacher's behaviour and calibration
 - Even at a real hit rate, a reused decision is not a fresh sample. The animal would
   repeat its old distribution, and with "stay in place" the world would be biased
   toward animals freezing.
-- Reject as a cost lever. It may still be a demo-speed option for the local model
-  (item 46).
+- Reject as a cost lever. It may still be a demo-speed option for the local model.
 
 ### 9. Canonical option order (never)
 
@@ -316,21 +302,19 @@ research question: does the student keep the teacher's behaviour and calibration
 - None of our 27,648 replies contain `input_tokens_details`, and all bill the full
   rate.
 - `session_id` is for observability only and "never sent to the provider".
-- **There is no discount today.** `TODO(verify)` with OpenRouter or TypeSafe whether
-  one is planned. If it arrives, the briefing is already a fixed prefix, so the
+- **There is no discount today.** Whether one is planned is unknown. If it arrives, the briefing is already a fixed prefix, so the
   saving would be automatic.
 
 ## Recommendation
 
 **Do first:**
 
-1. **Spend guard and cost line in `meta.json`** (item 39). Cheap insurance before
-   300-step runs.
-2. **Freeze worlds and the encoding, then spend once** (items 38 and 42). Never wipe
-   the cache, and plan item 45's Jev arm as a replay of item 42's seeds.
-3. **Write down item 41's target row count** from item 44's training budget, and
-   collect to that target.
-4. **Optional, before item 41:** a compact-briefing draft with the same facts,
+1. **Spend guard and cost line in `meta.json`.** Cheap insurance before 300-step runs.
+2. **Freeze worlds and the encoding, then spend once.** Never wipe the cache, and plan
+   the student comparison's Jev arm as a replay of the experiments' seeds.
+3. **Write down the dataset's target row count** from the training budget, and collect
+   to that target.
+4. **Optional, before collecting the dataset:** a compact-briefing draft with the same facts,
    token-counted locally and re-piloted on 5 seeds. Adopt it only if behaviour holds.
    Ask first, because it changes prompt text every brain sees.
 
@@ -344,18 +328,14 @@ research question: does the student keep the teacher's behaviour and calibration
 - Change the briefing in the middle of dataset collection, or give the student a
   different briefing from the teacher.
 
-## Open questions / TODO(verify)
+## Still unanswered
 
-- [ ] Does OpenRouter or TypeSafe offer, or plan, prompt caching or a discount for
-  repeated prefixes on the Decisions endpoint?
-- [ ] What is the 296-token fixed overhead? Is it TypeSafe's wrapping of the request,
-  and is it the same on 1.14?
-- [ ] Does 1.14 count tokens differently for the same text?
-- [ ] The rate limit above 16 workers. This sets the wall time, which is now the real
-  constraint.
-- [ ] The "small" world's population, and decisions per step over 300 steps, to
-  firm up the projection.
-- [ ] Item 44's target row count, which sets item 41's size.
+- Does OpenRouter or TypeSafe offer, or plan, prompt caching or a discount for repeated
+  prefixes on the Decisions endpoint?
+- What is the 296-token fixed overhead? Is it TypeSafe's wrapping of the request, and is
+  it the same on 1.14?
+- Does 1.14 count tokens differently for the same text?
+- The rate limit above 16 workers, which sets the wall time.
 
 ## Sources
 
@@ -368,8 +348,7 @@ Read for this write-up:
 
 In the repo:
 
-- [jev-decisions-api.md](jev-decisions-api.md) (branch `jev-brain`): API research and
-  the live smoke checks
-- `jev-pilot.md` (branch `jev-pilot`): pilot cost, speed and results
+- [jev-decisions-api.md](jev-decisions-api.md): API research and the live smoke checks
+- [jev-pilot.md](jev-pilot.md): pilot cost, speed and results
 - [lora-pilot.md](lora-pilot.md): training time per row
 - Local data: `runs/pilot-jev-20261128/` and `data/cache/jev/`

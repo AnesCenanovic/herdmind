@@ -1,9 +1,11 @@
 # App UI design
 
 The design for the herdmind app lives on one Claude Design canvas:
-https://claude.ai/artifact/KPXQ7PwpP3TNTMdMdQfmTB
+https://claude.ai/artifact/KPXQ7PwpP3TNTMdMdQfmTB. The screenshots below show it for anyone
+without access.
 
-The app is one local app that replaces the live viewer (`demo/live.py` + `plots/replay.html`).
+The app is one local app that takes over from the live viewer (`demo/live.py`) and the
+standalone replay page.
 It has a library of past runs, batch and run pages, a world builder for every world number,
 and live or replayed runs. There are no accounts and no database: the app reads `runs/` and
 `configs/` from disk. Every screen is drawn from real run data.
@@ -22,7 +24,7 @@ The screens link to each other: open one full size and click through.
 
 ## Screenshots
 
-Taken from the canvas on 2026-12-19, at 1440 px wide. The canvas is the source of truth: retake these if it changes.
+Taken from the canvas on 2026-12-19, at 1440 px wide.
 
 | | |
 |---|---|
@@ -41,10 +43,11 @@ Taken from the canvas on 2026-12-19, at 1440 px wide. The canvas is the source o
 - Lamb and pup sprites show for the first 10 steps after birth. This is a rule of the viewer
   alone, because the world has no age.
 
-## Built
+## As built
 
 The app is `src/herdmind/app/` (server, library, worlds, jobs) with the page in
-`app/static/`; start it with `uv run python scripts/app.py`. Decisions made while building:
+`app/static/`; start it with `uv run python scripts/app.py`. Decisions made while building
+it:
 
 - A variant is saved by name to `configs/local/variants/<name>.yaml`, the overrides file
   `sweep.py --variant` reads, with a first line `# world: <base>`. The builder marks changed
@@ -56,8 +59,8 @@ The app is `src/herdmind/app/` (server, library, worlds, jobs) with the page in
 - A preset that changes in a new patch: the builder always starts from the current YAML;
   a variant holds only overrides, so it moves with the patch.
 
-## Still open
+## Left out
 
-- Brain tuning in the UI (random skews, rules numbers, extra goal text): left out for now.
-- Cohesion and pack-share metrics in the batch table, once they are in `eval/`.
-- Logo and poster in this look.
+- Brain tuning in the UI (random skews, rules numbers, extra goal text).
+- World metrics such as cohesion and pack share in the batch table; `scripts/world_metrics.py`
+  reports them.

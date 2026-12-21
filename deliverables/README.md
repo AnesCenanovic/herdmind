@@ -1,7 +1,5 @@
-# Project Deliverables
+# Deliverables
 
-This folder contains the final project outputs.
-
-- Poster – academic project poster.
-- Project Report – final project documentation.
-- Presentation – project presentation.
+The submitted outputs of the project: the poster, the project report and the
+presentation. The research behind them is in [`docs/`](../docs/), starting from the
+[README](../README.md).

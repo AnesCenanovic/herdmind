@@ -15,7 +15,8 @@ same input.
 | `options` | the actions it may take, **already shuffled** |
 | `briefing` | the world's laws, the species' traits and its goal, stated as facts |
 
-Changing this type changes every brain; ask the team first.
+Changing this type changes every brain, so it is a shared contract that changes only by
+team agreement.
 
 ## Files
 
@@ -26,7 +27,8 @@ Changing this type changes every brain; ask the team first.
   shuffling can never pick the wrong move.
 - `state.py`: perceptions as text (`render`) and back (`parse`). The rules brain parses
   the same text the model brains read; it gets no side channel into the world. The
-  wording is marked `TODO(verify)`: changing it changes every brain's input.
+  wording is final: changing it would change every brain's input and invalidate the
+  teacher data collected with it.
 - `engine.py`: the question engine, the one place that builds a `Question`. It shuffles
   the options again for **every** query, because decision models prefer the first option.
 

@@ -1,15 +1,15 @@
-# Jev pilot on micro and pack-hunters (backlog item 20)
+# Jev pilot on micro and pack-hunters
 
-Status: **pilot, 2026-11-28. Verdict: go with Jev as the teacher, no encoding change. The
-pack-hunting check is blocked until `pack-hunters` is balanced.**
+Pilot, 2026-11-28. **Verdict: go with Jev as the teacher, with no encoding change.** The
+pack-hunting check could not run, because `pack-hunters` wolves starved under every brain.
 
 This is a pilot, not a result:
 
-- It ran on patch 0.1.0, and `micro` is not balance-viable (BAL-001).
-- Item 38 asks for frozen worlds before model runs. These runs came before that, on
-  purpose, to learn whether Jev is worth building on.
+- It ran on patch 0.1.0, where `micro` was not yet viable (balance issue BAL-001).
+- It came before the worlds were frozen for model runs, on purpose, to learn whether
+  Jev was worth building on.
 - The run records say `dirty`, because the sweeps started before the Jev brain was
-  committed. The code they ran is what PR #25 commits.
+  committed. The code they ran is the Jev brain as first merged.
 
 ## Setup
 
@@ -85,17 +85,17 @@ decision ([jev-decisions-api.md](jev-decisions-api.md)).
    the world until one brain looks good biases the three-brain comparison").
 3. **No population cycle is visible in 100 steps.** Under Jev the sheep fall to about 8
    and the wolves level off at about 9. Whether that recovers into a cycle or ends in
-   sheep extinction needs longer runs (300+ steps) and the cycle metrics of item 18.
+   sheep extinction needs longer runs (300+ steps) and cycle metrics.
 4. **Pack hunting could not be tested.** In `pack-hunters` the wolves starve in 5/5 seeds
    under all three brains, so the world, not the brain, is the limit.
    - Jev wolves made a few more pack kills (21 in total vs 9 for rules and 8 for
      random). That is too few to mean anything.
    - Pack size at each kill is not recorded. It can be derived from the ledger's
-     positions, which is item 18's work.
+     positions.
 5. **There are signs of herding in sheep.** Breeding in `pack-hunters` needs a mate
    nearby, and Jev sheep breed (25 births vs 0.4 under rules), so they gather.
    - The same closeness spreads the contagious disease (38 deaths vs 12).
-   - That is a lead, not a finding: there is no herd-cohesion metric yet (item 18).
+   - That is a lead, not a finding: there was no herd-cohesion metric yet.
 
 ## Verdict
 
@@ -105,17 +105,17 @@ decision ([jev-decisions-api.md](jev-decisions-api.md)).
 - **No encoding change.** Perceptions-only state text plus a briefing of laws as facts
   is enough for Jev to hunt, feed and (probably) gather. Nothing suggests it
   misreads the options.
-- **No fallback teacher needed** (item 37 can stay a stretch goal).
+- **No fallback teacher needed.**
 
-## Before the real Jev experiments (item 42)
+## What came next
 
-- **Balance:** `pack-hunters` needs its own BAL entry (wolves starve under every
-  brain), in a `/balance` session. `micro`'s BAL-001 should be revisited with this
-  pilot in mind (reading 2).
-- **Emergence metrics (item 18):** population cycles, pack size at kill and herd
-  cohesion, so items 3–5 above become measurements.
-- **Mixed-brain runs:** Jev wolves with rules sheep and the reverse, to separate the
-  two species' effects.
-- **API checks still open:** variation between repeated identical calls, and order
-  sensitivity ([jev-decisions-api.md](jev-decisions-api.md)). The cache answered
-  every repeat here.
+- **Balance.** `pack-hunters` was retired in patch 1.0.1. Pack hunting is now measured in
+  every world, under laws where a lone wolf can still kill.
+- **Emergence metrics.** Population cycles, pack company at each kill and herd cohesion
+  are implemented ([emergence-metrics.md](emergence-metrics.md)), so readings 3–5 are now
+  measured. On `islands`, five seeds of 500 steps, Jev's wolves kill in company in
+  0.74 ± 0.03 of kills against 0.40 ± 0.10 for rules, and Jev's sheep cluster
+  2.52 ± 0.15 times random against 1.58 ± 0.23 (`docs/run-log.md`, 2026-12-18).
+- **Not done:** mixed-brain runs (Jev wolves with rules sheep and the reverse), and the
+  API checks for variation between repeated calls and option-order sensitivity
+  ([jev-decisions-api.md](jev-decisions-api.md)).

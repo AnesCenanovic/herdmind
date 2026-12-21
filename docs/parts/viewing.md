@@ -1,8 +1,27 @@
 # Viewing
 
-`src/herdmind/plots/` and `src/herdmind/demo/`: looking at what worlds did. Figures and
-replays are built **only from run folders**, so any of them can be rebuilt from `runs/`
-alone; the live view is a demo and writes nothing.
+`src/herdmind/plots/`, `src/herdmind/demo/` and `src/herdmind/app/`: looking at what
+worlds did. Figures and replays are built **only from run folders**, so any of them can be
+rebuilt from `runs/` alone. The live view is a demo and writes nothing.
+
+## The app (`app/`)
+
+```
+uv run python scripts/app.py          # opens http://127.0.0.1:8766
+```
+
+One local page for everything below: a library of every batch and run in `runs/`, batch
+and run pages with population charts, replays, a world builder for every world number, and
+live runs. It has no accounts or database and reads `runs/` and `configs/` from disk.
+
+- The builder saves custom worlds as variants in the gitignored `configs/local/variants/`
+  and never writes the world YAMLs, which belong to balance sessions.
+- Batches started from the app are `demo` batches, for looking rather than results. Each
+  records the `sweep.py` command that redoes it.
+- A brain that costs money (one whose profile has `max_cost_usd`, today `jev`) asks for a
+  yes before it runs.
+
+The design and the decisions behind it are in [ui-design.md](../ui-design.md).
 
 ## Figures (`plots/`)
 

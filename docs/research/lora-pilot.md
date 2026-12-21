@@ -1,8 +1,9 @@
-# Pilot LoRA fine-tune (backlog item 21)
+# LoRA pilot and the first distilled student
 
-Status: **two measurements on Colab free (Tesla T4); a T4 with `dtype: float16`
-is fast enough. Colab free T4 is the platform in use (the first distillation check below
-trained there, with `notebooks/lora_train.ipynb`); Kaggle has not been measured.**
+Two questions: can a free GPU train the student, and can a 2B student learn the teacher at
+all? A timing pilot on a free Colab T4 (2026-11-15) answered the first: yes, in float16.
+The first real training run (2026-12-13) answered the second: after one pass over 10,000
+Jev decisions, the student picks Jev's top action 97 % of the time on held-out rows.
 
 ## What the pilot does
 
@@ -19,7 +20,7 @@ trained there, with `notebooks/lora_train.ipynb`); Kaggle has not been measured.
    step, seconds per 1,000 rows, peak GPU memory, the GPU, its compute capability
    and whether it reports bfloat16 support.
 
-It answers the two open checks left by item 15 (`decider-2b.md`): whether
+It answers the two open checks from [decider-2b.md](decider-2b.md): whether
 bfloat16 and the fla/Triton kernels work on a T4-class GPU. A kernel fallback
 shows up as a warning in the run's log; an out-of-memory run ends with
 `status: "oom"` instead of a crash. (The first reports below were written by an
@@ -28,11 +29,11 @@ versions into the report.)
 
 Seconds per step cover forward, backward and the optimizer update only; batch
 preparation is left out. Downloading the weights at the pinned `revision` from
-the Hugging Face Hub is the one network call (allowed in `distill/` by CLAUDE.md).
+the Hugging Face Hub is the one network call.
 
 The loss values say nothing about model quality: rules-brain labels, 60 steps.
 
-## How to run it (Colab or Kaggle notebook, GPU runtime)
+## How to run it (Colab notebook, GPU runtime)
 
 ```
 !git clone https://github.com/AnesCenanovic/herdmind.git
@@ -49,7 +50,7 @@ path on a T4.
 The `torchao` line is needed on Colab (2026-11-15 image): it ships
 `torchao 0.10.0`, and `peft 0.21` refuses to add LoRA layers while a version
 below 0.16 is installed. Nothing here uses `torchao`. The install line worked
-on Colab as written; `TODO(verify)` on Kaggle.
+on Colab as written; it was never tried on Kaggle.
 
 The whole run took about 27 minutes on the T4, of which 6 were the first step.
 The script logs every step, so do not pipe its output through `tail` if you
@@ -61,7 +62,6 @@ want to see progress.
 |---|---|---|---|---|---|---|---|---|
 | Colab free | Tesla T4 (15.6 GB) | bfloat16 | 8 | ok | 21.7 | 2,706 | 5.8 | partly (see below) |
 | Colab free | Tesla T4 (15.6 GB) | float16 | 8 | ok | 4.89 | 611 | 5.8 | partly (see below) |
-| Kaggle | | | | | | | | |
 
 One run per row, seed 0, 2026-11-15, 55 timed steps (5 warm-up steps left out).
 The float16 row is the shipped config with only `dtype` changed.
@@ -84,12 +84,12 @@ What the Colab reports say:
   `bf16_supported: true` (compute capability 7.5), yet it is the slow path.
   This answers the open check from `decider-2b.md`: on a T4, train in float16.
 - **The first step took 368 s (bfloat16) and 321 s (float16).** It is left out
-  of the timing. Probably one-off kernel compilation; `TODO(verify)`. It is a
+  of the timing. Probably one-off kernel compilation (not confirmed). It is a
   fixed cost per session, about 5 to 6 minutes.
 - **Losses are not comparable evidence.** The float16 run ended at 0.17 and
   the bfloat16 run at 0.10, with a noisier first ten steps in float16. One
-  seed each and rules-brain labels; item 40 should check float16 training
-  quality over several seeds before relying on it.
+  seed each and rules-brain labels. The real training run below is the better
+  evidence that float16 training works.
 - **Fast kernels: partly.** Triton imports and `flash-linear-attention` is
   installed, but `transformers` warned that `causal_conv1d_fn` fell back to its
   reference PyTorch implementation ("correct but much slower") because
@@ -99,22 +99,19 @@ Not measured: `causal_conv1d` installed, gradient checkpointing off (memory
 has room for it), a larger batch, and Kaggle. Each could only make the T4
 faster than the float16 row.
 
-## Decision
+## Platform decision
 
-Open. Rule of thumb for reading the table: the full fine-tune (item 44) costs
-about `rows x epochs x (s per 1k rows) / 1000` seconds, and must fit inside one
+Rule of thumb for reading the table: a fine-tune costs about `rows x epochs x (s per 1k rows) / 1000` seconds, and must fit inside one
 session of the platform with room to spare.
 
 One epoch over 10,000 rows on a free Colab T4, plus about 6 minutes of
 start-up: about 7.5 hours in bfloat16 (too slow), about 1.7 hours in float16.
 
-Recommendation: a T4 with `dtype: float16` is enough for item 44 at that
-scale, so a free platform will do. Colab free is measured and works; Kaggle
-offers the same GPU class with a fixed weekly quota and is unmeasured. Long
-runs must save checkpoints, because a free Colab session can end without
+So a T4 with `dtype: float16` is enough at that scale, and a free platform will do. We
+train on Colab free. Long runs must save checkpoints, because a free Colab session can end without
 warning (the first run's session expired shortly after it finished).
 
-## First distillation check (item 44, 2026-12-13)
+## First distillation check (2026-12-13)
 
 The base Decider failed zero-shot on `baseline` (stopped at step 127: wolves near extinct,
 "stay" in 45 % of sheep and 60 % of wolf decisions, first-option excess +0.13). Before any
@@ -127,8 +124,7 @@ larger training, one small LoRA asked whether the 2B student can learn the task 
   batch 8, KL to Jev's full distribution, float16), one pass, 1,250 steps, Colab T4.
   Loss fell from 0.59 (mean of the first 100 steps) to 0.022 (last 100). Each row is
   seen once, so the low loss is not memorised rows.
-- **Notebook:** in the project Drive (`MPVI/herdmind-lora`), not in the repo. Two Colab
-  fixes it needed: put `src/` first on `sys.path` (the clone folder `/content/herdmind`
+- **Notebook:** `notebooks/lora_train.ipynb`. Two Colab fixes it needed: put `src/` first on `sys.path` (the clone folder `/content/herdmind`
   shadows the package), and pin `flash-linear-attention==0.6.0` (a newer kernel asked for
   72 KB of shared memory; a T4 has 64 KB).
 
@@ -149,12 +145,16 @@ The remaining position lean matches Jev's own: distillation copies the teacher's
 
 What this does not show: behaviour in a world. Held-out rows come from the same world,
 patch and briefing; a student's own mistakes lead to states Jev never saw. The data also
-predates two perception changes (#42's lines, and the tie-break in
-`perception-tiebreak.md`), so the next dataset needs a fresh Jev run. One seed, one
-training run. The `decider` brain loads the adapter through the
-profile `lora-jev-baseline-v1` (#52).
+predates two perception changes (the neighbour and ready-mate lines, and the tie-break in
+[perception-tiebreak.md](perception-tiebreak.md)). One seed, one training run. The
+`decider` brain loads this adapter through the profile `lora-jev-baseline-v1`.
 
-## Choices made for the pilot (item 40 is done; status of each below)
+Both gaps were closed on `islands`: a second adapter, `lora-jev-islands-v1`, trained on
+10,000 fresh Jev decisions from seeds 0–3 of the five-seed islands runs, then ran the
+world itself against Jev on the same five seeds. The results are in the README and
+`docs/run-log.md` (2026-12-19/20).
+
+## Choices made for the pilot
 
 - **Question text:** decided (option A in `decider-2b.md`). `question_text` in the pilot
   config and the Decider profile is "Which action do you take this step?", the same line

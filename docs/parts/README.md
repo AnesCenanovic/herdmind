@@ -1,8 +1,7 @@
 # The parts of herdmind
 
-One page per part of the code: what it is for, the files that matter, how you use
-it and the rules that keep it honest. Start with the picture below, then open the
-page for the part you are working on.
+One page per part of the code: what it is for, the files that matter, how to use it
+and the rules that keep it honest. The picture shows how the parts connect.
 
 ```
 configs/<world>.yaml ──► world/ ──perception──► encoding/ ──Question──► brains/
@@ -14,7 +13,7 @@ configs/<world>.yaml ──► world/ ──perception──► encoding/ ──
                           │
           ┌───────────────┼──────────────────┐
           ▼               ▼                  ▼
-        eval/          plots/, demo/      distill/
+        eval/        plots/, demo/, app/    distill/
      (numbers)      (figures, replays)  (train the student)
 ```
 
@@ -25,12 +24,11 @@ configs/<world>.yaml ──► world/ ──perception──► encoding/ ──
 | Brains | [brains.md](brains.md) | `random`, `rules`, `jev` (teacher), `decider` (student): probabilities, never actions |
 | Evaluation | [eval.md](eval.md) | decision, world, position-bias and system metrics, read from run folders |
 | Distillation | [distill.md](distill.md) | teacher decisions → dataset → LoRA training of the student |
-| Viewing | [viewing.md](viewing.md) | figures, replays, the live view |
+| Viewing | [viewing.md](viewing.md) | figures, replays, the live view and the app |
 | Runs | [../runs.md](../runs.md) | how run folders and batches are named and what each file holds |
 
 `common/` is small and shared by all of them: `seeding.py` (the only source of
 randomness), `config.py` (YAML → frozen dataclass, unknown keys fail) and `run.py` (the
 one place that builds run and batch names, see [../runs.md](../runs.md)).
 
-The project rules behind these pages are in `.claude/CLAUDE.md`; when a page and the
-rules disagree, the rules win and the page needs fixing.
+The project rules behind these pages are in `.claude/CLAUDE.md`.

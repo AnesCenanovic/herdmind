@@ -1,7 +1,7 @@
 [project]
 name = "herdmind"
 version = "0.1.0"
-description = "Predator-prey simulation driven by interchangeable decision models (rules, Jev, distilled Decider)."
+description = "Predator-prey simulation where every animal acts on an interchangeable decision model (random, rules, Jev, a distilled Decider)."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -20,7 +20,7 @@ dependencies = [
 # flash-linear-attention: newer kernels need more GPU shared memory than a T4 has (64 KB)
 # (docs/research/lora-pilot.md); pinned here so a plain pip install gets the working one.
 train = ["decider-ai>=1.10", "flash-linear-attention==0.6.0", "peft>=0.13", "torch>=2.5"]
-# The decider brain's llama_cpp backend (a GGUF file, ~10x faster than eager PyTorch on
+# The decider brain's llama_cpp backend (a GGUF file, ~9x faster than eager PyTorch on
 # Windows). Use with `train`, which brings the tokenizer: `uv sync --extra train --extra gguf`.
 gguf = ["llama-cpp-python==0.3.37"]
 

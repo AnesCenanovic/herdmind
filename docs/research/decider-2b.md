@@ -1,9 +1,10 @@
-# Research: Mapika Decider 2B (backlog item 15)
+# Mapika Decider 2B as the student model
 
-Status: first pass, 2026-11-08. Sources are the Hugging Face model card, the
-`Mapika/decider` GitHub repo (read directly: `train.py`, `train.sh`,
-`calibrate.py`, `prompt.py`, `model.py`, `infer.py`) and one smoke test on a
-laptop. Anything marked `TODO(verify)` is vendor-reported or not yet tested by us.
+Written 2026-11-08, before any training, to decide whether Decider 2B could be the
+student. Sources are the Hugging Face model card, the `Mapika/decider` GitHub repo (read
+directly: `train.py`, `train.sh`, `calibrate.py`, `prompt.py`, `model.py`, `infer.py`) and
+one smoke test on a laptop. Claims marked *unverified* come from the vendor or third
+parties and were not tested by us. Notes in *Later* lines say what happened after.
 
 ## Summary
 
@@ -14,10 +15,9 @@ laptop. Anything marked `TODO(verify)` is vendor-reported or not yet tested by u
   path, and only at small batch sizes.
 - Training will not fit on that laptop. Plan to train on a cloud GPU.
 - The repo's own training script is a **full fine-tune with hard labels**, not LoRA
-  and not soft labels. Soft-label distillation (our plan for item 44) needs a small
-  custom loss.
+  and not soft labels. Soft-label distillation, our plan, needs a small custom loss.
 - The model needs a **question text** that our `Question` contract does not
-  carry. See "Open contract question".
+  carry. See "Contract question: question text".
 
 ## Weights and licence
 
@@ -69,16 +69,18 @@ explicit option list, and returns a probability distribution per question.
 Probabilities are temperature-scaled per question type. Card values (fitted by the
 authors on their own validation rows): choice 2.465, score 2.833, noul 3.185.
 The default config sets yes/no to temperature 0.05, which makes answers near 0 or 1
-and breaks calibration. We use the fitted choice temperature rather than the
-default. `decider/calibrate.py` can refit temperatures on our own data: it takes
+and breaks calibration. `decider/calibrate.py` can refit temperatures on our own data: it takes
 `records.jsonl` lines of `{"type", "logits" or "probs", "gold"}` and minimises NLL,
 per type, with a fallback to a default if a type has fewer than 50 rows.
+
+*Later:* every Decider profile runs the raw model (temperature 1.0), which is how the
+trained adapters were scored. No temperature has been refitted on our data.
 
 ## Training
 
 What the card says (v12): LoRA on the language model only, rank 64, learning rate
 1e-4, 2 epochs, about 56 minutes on one B300, 39.5k text rows plus 18k image rows.
-`TODO(verify)`: the script for that recipe is not in the repo.
+Unverified: the script for that recipe is not in the repo.
 
 What the repo contains (`decider/train.py`, `scripts/train.sh`):
 
@@ -93,13 +95,16 @@ What the repo contains (`decider/train.py`, `scripts/train.sh`):
   `dict(ids, slots, golds, nopts, perms)`, where `perms` maps displayed option
   order back to original order.
 
-### What this means for soft vs hard labels (item 44)
+### What this means for soft vs hard labels
 
 `DecisionModel` returns raw logits `[N, MAX_OPTIONS]` with invalid options masked
 to `-inf`, and the loss lives outside the module. A KL loss against the teacher
 distribution is therefore a small custom loss. The teacher probabilities must be
 reordered into the displayed order using `perms`. The stock cross-entropy recipe
 is the hard-label baseline for the comparison.
+
+*Later:* `distill_loss` in `distill/pilot.py` has both (`labels: soft | hard` in the
+training config). Both trained adapters use the KL loss.
 
 `DecisionModel` adds no trainable parameters, so LoRA is a matter of wrapping
 `lm.model` with PEFT. It also supports gradient checkpointing.
@@ -126,7 +131,8 @@ Python 3.12 `uv` environment outside the repo. PyTorch 2.14.1+cu130,
 The batch-64 slowdown is consistent with Windows spilling into shared system memory.
 That is an inference, not something we measured directly. On this machine the batch
 size should be capped around 32. The probabilities themselves are from a toy prompt
-I wrote and say nothing about model quality; real behaviour is for items 20 and 40.
+I wrote and say nothing about model quality. Quality on our task was measured later
+against Jev's labels ([lora-pilot.md](lora-pilot.md)).
 
 Unofficial Triton-for-Windows builds might restore the fast path. Not tested.
 
@@ -142,23 +148,24 @@ Options, from the most to the least tested:
 3. **Google Colab (free)**: sources say the free tier usually assigns a T4 with about
    15 to 16 GB. Google publishes no fixed quota and says free resources are not
    guaranteed; session limits quoted by third parties vary (12 h session cap, 90 min
-   idle timeout). `TODO(verify)` against Google's FAQ.
+   idle timeout). Unverified. *Later:* all our training ran here.
 4. **Kaggle notebooks (free)**: community-reported weekly GPU quota of about 30 hours,
    with P100 (16 GB) or T4 x2 (2 x 16 GB). The quota is not in Kaggle's docs and the
-   session cap is reported as 9 h in some places and 12 h in others.
-   `TODO(verify)` against Kaggle's own pages.
+   session cap is reported as 9 h in some places and 12 h in others. Unverified, and
+   never used.
 
 Two unresolved risks apply to both free options:
 
 - **bfloat16.** T4 (Turing) lacks native BF16 tensor-core support and P100 is older.
   The model is shipped in BF16, so training or inference there may need FP16 or run
-  slowly. `TODO(verify)` against NVIDIA documentation.
+  slowly. *Later:* bfloat16 runs on a T4 but 4.4 times slower than float16, so we
+  train in float16 ([lora-pilot.md](lora-pilot.md)).
 - **Triton and `flash-linear-attention` on pre-Ampere GPUs.** One forum post (secondhand,
   not confirmed in the fla repo) says fla kernels target compute capability 8.0 or
   newer. If true, a T4 would fall back to the slow reference implementation, which is
   slower and more memory-hungry for training. We found no direct statement either
-  way. `TODO(verify)`: run a short Gated DeltaNet forward and backward pass on a T4 in
-  Colab and on a Kaggle GPU before choosing a platform. That test belongs to item 21.
+  way. *Later:* the LoRA pilot ran on a T4 with `flash-linear-attention` 0.6.0; newer
+  versions ask for more shared memory than a T4 has, so 0.6.0 is pinned.
 
 ## Contract question: question text (resolved: option A)
 
@@ -176,34 +183,29 @@ Our `Question` dataclass (`encoding/question.py`) carries only `state_text` and
 - **B. A new field on `Question`.** Explicit and shared, but it changes a shared
   contract.
 
-This page recommends **A for now** and lists B as the alternative; the choice is not
-made here. Per the project rules, any change to `Question` needs agreement from the
-people who work on `encoding/` and the brains first. Whatever the wording is, it
+This page recommended **A** and listed B as the alternative. Any change to `Question`
+needs agreement from the people who work on `encoding/` and the brains. Whatever the wording is, it
 must describe the choice neutrally ("What does this animal do next?") and must not
 carry advice. The distilled model must be trained on the same wording it is used with.
 
-## Recommendations
+## What we did with this
 
-1. Item 21 (pilot LoRA): run the T4 check above first. If fla/Triton do not work on
-   pre-Ampere GPUs, look at an Ampere-or-newer GPU (Colab paid, Kaggle if it offers
-   one, or a university or rented GPU) before spending effort on the pilot.
-2. Item 40 (Decider brain): use eager mode on Windows, cap the batch size (around 32 on
-   a 6 GB card), pass options in the order `encoding/` produced, and use the fitted
-   choice temperature.
-3. Item 44: plan two loss variants, stock cross-entropy on the teacher's argmax and
-   a custom KL loss on the teacher's distribution. Refit temperatures with
-   `calibrate.py` on our own logs.
-4. Resolve the open contract question before item 40 starts. (Done: option A, see above.)
+1. **Platform.** The LoRA pilot ran the T4 check first; a free Colab T4 in float16 is
+   enough ([lora-pilot.md](lora-pilot.md)).
+2. **Decider brain.** `brains/decider.py` runs eager mode on Windows with a capped batch
+   size and passes options in the order `encoding/` produced. For world runs a llama.cpp
+   backend later replaced eager PyTorch, about 9 times faster
+   ([decider-llama-cpp.md](decider-llama-cpp.md)).
+3. **Loss.** Both variants exist; the trained adapters use the KL loss on Jev's full
+   distribution.
+4. **Question text.** Option A, as above.
 
-## Open questions
+## Still open
 
 - Whether the v12 LoRA recipe script is available anywhere (not in the repo we read).
-- Real VRAM for LoRA training with gradient checkpointing (card gives none). (Measured:
-  5.8 GB peak at 405-token prompts, `lora-pilot.md`.)
-- Whether the T4 and P100 can run the fla kernels. (T4: yes with flash-linear-attention
-  0.6.0, pinned in the `train` extra; newer versions exceed its shared memory. P100 untested.)
-- Quality on our task. All benchmark numbers on the card (for example Decision
-  Index 38.17) are self-reported by the authors, `TODO(verify)`.
+- Quality on general tasks. All benchmark numbers on the card (for example Decision
+  Index 38.17) are self-reported by the authors. On our task we measured it ourselves.
+- Whether a P100 can run the fla kernels (the T4 can, with `flash-linear-attention` 0.6.0).
 
 ## Sources
 
