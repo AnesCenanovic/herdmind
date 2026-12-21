@@ -70,8 +70,8 @@ not measured separately.
 - Worlds play out differently: the RNG draws more often, and herds should no longer drift
   north. The golden test (`tests/world/test_laws.py`) was re-pinned for that.
 - The `jev-baseline-v1` dataset was collected with the biased perceptions (and
-  before the #42 perception lines). The next dataset should come from a fresh Jev
-  run under the current code.
+  before the neighbour and ready-mate lines). The islands dataset, `jev-islands-v1`, comes
+  from fresh Jev runs under the fixed code.
 - A distilled student copies whatever its teacher was shown. Checking the
   teacher's data for skews is part of building a dataset, not only checking the
   student.

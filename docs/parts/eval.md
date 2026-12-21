@@ -8,7 +8,7 @@ metric has a test against a hand-computed example.
 
 | Kind | File | Answers | Script |
 |---|---|---|---|
-| Decision | `metrics.py` | does the student answer like the teacher, and is it calibrated? | none yet: library functions for the brain comparison |
+| Decision | `metrics.py` | does the student answer like the teacher, and is it calibrated? | none: called from `notebooks/lora_train.ipynb` |
 | World | `world_metrics.py` | what did the populations do: cycles, extinction, herding, pack hunting? | `scripts/world_metrics.py runs/<batch>` |
 | Position bias | `position_bias.py` | does a brain still prefer a slot in the option list despite shuffling? | `scripts/position_bias.py runs/<batch>` |
 | System | `system_metrics.py` | how fast and how expensive is each brain? | `scripts/system_metrics.py runs/<batch>` |
@@ -31,7 +31,7 @@ Every use states its label: teacher argmax, the sampled action or an outcome.
 What each metric means (peak size, lag window, burn-in, gates) is set in
 `configs/metrics/world.yaml`, never in code. Clustering is compared with animals placed
 at random on the same grid, so 1.0 means "no more grouped than chance". They are
-reported, never tuned for. Background: `docs/research/emergence-metrics.md`.
+reported, never tuned for. Definitions and background: [emergence-metrics.md](../research/emergence-metrics.md).
 
 ### System metrics (`system_metrics.py`)
 

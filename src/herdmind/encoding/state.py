@@ -3,8 +3,8 @@
 ``render`` and ``parse`` are inverses so the rules brain can read the very text
 other brains read; it never gets a side channel into the world.
 
-TODO(verify): the wording is a first draft. Changing it changes every brain's
-input, so treat it as a shared contract once Jev logs exist.
+The wording is final with patch 1.0.5: every final run and both Jev datasets use it.
+Changing it changes every brain's input, so it is a shared contract.
 """
 
 from __future__ import annotations

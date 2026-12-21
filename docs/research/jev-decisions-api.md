@@ -1,31 +1,30 @@
-# Research: Jev Decisions API (backlog item 12)
+# The Jev Decisions API
 
-Status: first pass, 2026-11-14. Sources are OpenRouter's API reference for
+Written 2026-11-14, before the Jev brain existed. Sources are OpenRouter's API reference for
 `POST /api/alpha/decisions`, OpenRouter's Jev tutorial, two OpenRouter blog posts
 and the LiteLLM decisions page (all read directly, see "Sources"). The Jev model
-page on OpenRouter returned 404 when fetched. **No live call was made**: there was
-no API key on the machine used for this write-up, so the raw-response checks below
-are still `TODO(verify)`. Every number here is vendor-reported unless stated
-otherwise.
+page on OpenRouter returned 404 when fetched. No live call was made for the
+first pass, so every number in it is vendor-reported. The first live checks, two weeks
+later, are at the end of the page and settle most of the open points.
 
 ## Summary
 
 - **The key question has a good answer.** A `choice` answer carries `choice`,
   `confidence` and `probabilities`, an object mapping **every option name to a
-  probability**. Every documented example lists all options. Soft-label distillation
-  (item 44) is possible.
+  probability**. Every documented example lists all options, so soft-label distillation
+  is possible.
 - But the schema marks `probabilities` as optional, and every published value has
   **two decimals** (0.84 / 0.16 / 0). If Jev really rounds, the teacher distribution
   has 0.01 resolution and small probabilities become exact zeros. That matters for
-  KL and for soft labels. `TODO(verify)` on a raw response.
+  KL and for soft labels. (Confirmed live: see the end of the page.)
 - **One state per request.** A request can carry many questions, but they all share
   one `state`. In our world each animal has its own perceptions, so it is one request
   per animal, with requests sent in parallel.
-- **Cheap.** Input tokens only: $0.042 per million (TODO(verify) on the model
-  page). Assuming about 500 input tokens per decision (not measured yet), one
-  decision costs about $0.00002 and a 50k-decision experiment about $1.
+- **Cheap.** Input tokens only: $0.042 per million. Assuming about 500 input tokens
+  per decision, one decision costs about $0.00002 and a 50k-decision experiment about
+  $1. (Measured later: 687 tokens and $0.000029 per decision.)
 - **Not deterministic.** Probabilities vary slightly from call to call, and there is
-  no seed parameter. Reproducibility has to come from the disk cache (item 13).
+  no seed parameter. Reproducibility has to come from a disk cache of the answers.
 - **The documentation is silent on** rate limits, maximum options per question,
   maximum questions per request, option-order sensitivity and streaming.
 
@@ -92,8 +91,8 @@ Example from the API reference (abridged):
 - The key order inside `probabilities` changes between calls. Index by option name.
 - An answer can be `{"type": "refusal"}` with no probabilities. Other questions in
   the same request are still answered.
-- `scripts/jev_smoke.py` reads only `choice` and `confidence`, which is why item 12's
-  note suspected a top-1 answer. The docs say otherwise.
+- The first smoke script read only `choice` and `confidence`, which is why we first
+  suspected a top-1 answer. The docs say otherwise.
 
 ## Pricing
 
@@ -101,15 +100,14 @@ Example from the API reference (abridged):
 - $0.042 per million input tokens (blog posts quoting the model page, observed
   2026-09-19). This matches every documented `cost` value exactly:
   476 × 0.042e-6 = 0.000019992, 447 × 0.042e-6 = 0.000018774,
-  357 × 0.042e-6 = 0.000014994. The rate is therefore consistent, but it is still
-  vendor data, `TODO(verify)` on the model page.
+  357 × 0.042e-6 = 0.000014994. Our own replies later billed exactly this rate.
 - The docs disagree on the unit of `cost`: the API reference says "credits", the
   tutorial says USD.
 - Every request carries the full criteria text, so input tokens grow with the number
   and length of options.
 
 Rough budget, assuming 500 input tokens per decision (state, briefing, 5–10 options
-with short criteria; to be measured):
+with short criteria; the measured figure is 687):
 
 | Run | Decisions | Cost |
 |---|---|---|
@@ -124,9 +122,9 @@ Cost is not the constraint. Latency and rate limits are.
 | Item | Finding |
 |---|---|
 | Questions per request | "As many as you want" (blog). Answered in parallel; they cannot see each other's answers. LiteLLM's proxy caps at 128, which is LiteLLM's limit, not Jev's |
-| Options per choice | Not stated for Jev. LiteLLM validates 2–255 for this route. `TODO(verify)`: try 14 options, our maximum (4 × speed moves + stay + eat at speed 3; `pack-hunters` wolves already get 9) |
+| Options per choice | Not stated for Jev. LiteLLM validates 2–255 for this route. We have used up to 9 (the pilot's `pack-hunters` wolves); our maximum would be 14 (4 × speed moves + stay + eat at speed 3) |
 | States per request | One. `state` may be an object or array, but that is still one context |
-| Rate limits | Not stated. Only HTTP 429 is documented. `TODO(verify)` |
+| Rate limits | Not stated. Only HTTP 429 is documented. We never hit one at 16 parallel requests |
 | Latency | p50 0.194 s, p95 0.63–0.69 s on 40–60 requests (one OpenRouter blog run, 2026-09-19) |
 | Streaming | Not available in the schema |
 
@@ -146,26 +144,26 @@ Documented status codes: 400 (bad request), 401, 402 (out of credits), 403, 404,
 413 (payload too large), 429 (rate limit), 500, 502 and 529 (provider error), 503,
 524 (timeout). The body carries `error.code`, `error.message`, `error.metadata`.
 
-For item 13: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 402,
+What the Jev brain should do: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 402,
 403, 413; treat a `refusal` answer or missing or unknown option names in
 `probabilities` as an error (our rule: a missing probability is never a silent zero).
 
 ## Calibration and determinism
 
 - TypeSafe says Jev is calibrated "in aggregate": stated 0.8 means about 80 %
-  correct across many answers. No ECE number is published. `TODO(verify)` on our own
-  data; that is what our ECE metric is for.
+  correct across many answers. No ECE number is published; our own ECE metric is
+  there to check it on our data.
 - Probabilities vary slightly between identical calls (a `noul` value of 0.42 and
   then 0.44 in one blog example; variation on `choice` is untested). No seed
   exists. So:
-  - the disk cache in item 13 is what makes a run reproducible, and cached decisions
-    must be marked `cached=True`;
+  - the Jev brain's disk cache is what makes a run reproducible, and cached decisions
+    are marked `cached=True`;
   - the brain's contract test (deterministic under a fixed seed) runs against the
     fake backend, as planned.
 - Option-order sensitivity is not documented. The tutorial warns that rewording one
   option shifts probabilities on the others. We keep shuffling in `encoding/`.
 
-## What this means for item 13 (Jev brain) and item 44 (distillation)
+## What this means for the Jev brain and for distillation
 
 1. **Read `probabilities`, not `choice`.** Map by option name back to
    `Question.options`. Check that the key set equals the offered options exactly.
@@ -174,33 +172,31 @@ For item 13: retry with backoff on 429, 5xx, 524, 529; fail fast on 400, 401, 40
    the brain is a brain detail, not a contract change. Log the raw values too.
 3. **Zeros in the teacher.** Our KL already clips at eps=1e-12, so it stays finite,
    but a teacher zero means the student is never penalised for mass on that option.
-   If rounding is confirmed, item 44 should consider light smoothing of the teacher
-   distribution, and the write-up should state the resolution.
+   Since rounding is confirmed, distillation could smooth the teacher distribution
+   lightly, and the write-up should state the 0.01 resolution.
 4. **Version pinning.** Send `typesafe/jev-1.13` (as the smoke script does) and
    store the returned dated snapshot (e.g. `typesafe/jev-1.13-20260917`) as
    `Decision.model_version`. The `jev-1.13.0` in CLAUDE.md is only illustrative;
    the real ids look like the ones above. Never use `~typesafe/jev-latest` in
-   experiments. `TODO(verify)`: whether a dated snapshot stays served once a newer
-   1.13 snapshot appears (the docs only say the pinned id "resolves to the current
-   1.13 release").
+   experiments. Unknown: whether a dated snapshot stays served once a newer 1.13
+   snapshot appears (the docs only say the pinned id "resolves to the current 1.13
+   release"). Every reply in the smoke run echoed `typesafe/jev-1.13-20260917`.
 5. **Question text and briefing.** `Question` already carries `briefing`
    (`encoding/question.py`), so where the briefing comes from is settled. How the Jev
    brain renders it (inside `state`, e.g. as an object with perceptions and briefing,
-   or inside `instructions`) is a brain detail for item 13. The neutral question line
-   for Jev's `instructions` field is still open, as for Decider in
-   [decider-2b.md](decider-2b.md). Note that its "Open contract question" section
-   predates the `briefing` field and says `Question` has only `state_text` and
-   `options`, which is no longer true. Both brains must see the same wording.
+   or inside `instructions`) is a brain detail. The neutral question line is now
+   "Which action do you take this step?" in both the Jev and Decider profiles, checked
+   by a test ([decider-2b.md](decider-2b.md)). Both brains must see the same wording.
 6. **Option criteria.** `criteria` values may be `null`. Short neutral descriptions
    ("Step one cell north.") may help Jev, but they are prompt text and must contain
-   no advice. To decide in item 13.
+   no advice.
 7. **Parallel calls.** One request per animal, a bounded thread pool, retry with
    backoff. The concurrency limit goes into config once rate limits are known.
 
-## Open questions / TODO(verify)
+## Live checks
 
-Run `scripts/jev_smoke.py` with a key (it asks one question through `brains/jev.py`,
-the only network code, and logs the full distribution; never run by tests) and check:
+`scripts/jev_smoke.py` asks one question through `brains/jev.py`, the only network code,
+and logs the full distribution; tests never run it.
 
 First live check, 2026-11-28: a 2-step `micro` smoke run with Jev for both species
 (`runs/micro-seed0-20261128T214130057246Z`, 95 requests through `brains/jev.py`, 16 in
@@ -208,10 +204,10 @@ parallel; one run, so a lead, not a measurement):
 
 - [x] `probabilities` is present for every option on every call (95/95).
 - [x] Values have **at most two decimals**; **103 of 554 values (19 %) are exact zeros**.
-  Item 44 should smooth the teacher, and the write-up must state the 0.01 resolution.
+  The write-up must state the 0.01 resolution.
 - [x] Sum of `probabilities` is 1 within 1e-6 on all 95 replies.
-- [x] 5- and 6-option choices with our labels (spaces in keys) work. 8+ options not yet
-  seen live (`pack-hunters` wolves get 9).
+- [x] 5- and 6-option choices with our labels (spaces in keys) work. (9 options worked
+  in the pilot that followed.)
 - [ ] Same request twice: size of the run-to-run variation (the cache answered every repeat).
 - [ ] Same request with options reversed: order sensitivity.
 - [ ] The rate limit we hit with 16–32 parallel requests (none hit at 16).
@@ -223,9 +219,9 @@ parallel; one run, so a lead, not a measurement):
 - [ ] Vendor statements taken on trust so far: output tokens are free, questions
       in one request are answered independently, calibration "in aggregate",
       jev-1.14 release date.
-- [ ] Price per million input tokens on the Jev model page.
-- [ ] Whether to move to `typesafe/jev-1.14` before the teacher logs are collected
-      (team decision; 1.13 is still served).
+- [x] Price: the model page lists $0.042 per million input tokens and $0 output
+      ([jev-cost.md](jev-cost.md)).
+- [x] Version: we stayed on `typesafe/jev-1.13` for all teacher data.
 
 ## Sources
 

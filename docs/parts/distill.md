@@ -4,9 +4,10 @@
 answer like the hosted teacher (Jev). The research question is whether it keeps the
 teacher's behaviour and calibration at a fraction of the cost and latency.
 
-**Status:** every step of the pipeline below exists, and a first adapter is trained (10k Jev
-decisions from `baseline`). Still open (backlog item 44): retraining on fresh Jev data and a
-full comparison with Jev in the world.
+Two adapters are trained, each on 10,000 Jev decisions: `lora-jev-baseline-v1` on the
+`baseline` world and `lora-jev-islands-v1` on `islands`, the main world. The islands student
+has been run against Jev on the same five seeds (see the README's results and
+`docs/run-log.md`).
 
 ## The pipeline
 
@@ -23,15 +24,17 @@ Jev runs ──► decisions.parquet ──► build_dataset ──► train/val
    data card with how often each action is Jev's top choice. Output goes to the
    gitignored `data/datasets/<name>/`.
 3. **Train** with LoRA: only a small adapter is trained instead of the whole model,
-   which fits a free Colab T4. `notebooks/lora_train.ipynb` trains the student. The pilot,
-   `pilot.py` (`scripts/pilot_lora.py configs/train/pilot-lora.yaml`), only times a few
-   steps to show what training costs on a machine. `docs/research/lora-pilot.md` has the
-   results so far.
+   which fits a free Colab T4. `notebooks/lora_train.ipynb` trains the student and scores
+   it against Jev on held-out rows. The pilot, `pilot.py`
+   (`scripts/pilot_lora.py configs/train/pilot-lora.yaml`), only times a few steps to
+   show what training costs on a machine; [lora-pilot.md](../research/lora-pilot.md) has
+   its results and the first adapter's scores.
 4. **Use** the trained student as the `decider` brain (see [brains.md](brains.md)): a
    profile names the adapter file, e.g. `--brains sheep=decider:lora-jev-baseline-v1`. The
    file is gitignored; the profile says where to get it. The `default` profile runs the
    base weights. For fast runs, `scripts/export_gguf.py` merges the adapter into a GGUF file
-   for llama.cpp (`backend: llama_cpp` profiles; docs/research/decider-llama-cpp.md).
+   for llama.cpp (`backend: llama_cpp` profiles,
+   [decider-llama-cpp.md](../research/decider-llama-cpp.md)).
 
 ## Same prompt in training and in the world
 

@@ -8,8 +8,9 @@ what it does.
 
 Every world is declared in `configs/<name>.yaml` (`islands.yaml` is the main one,
 `baseline.yaml` has the same laws on an open, scattered map, `micro.yaml` and `herd.yaml` are
-simpler). baseline and islands also differ in numbers (wolf energy per kill, pack bonus, hearing,
-grass regrowth), so comparing them does not isolate the effect of the map. A world file holds:
+simpler). `baseline` and `islands` also differ in some numbers (wolf energy per kill, pack
+bonus, hearing, grass regrowth), so comparing them does not isolate the effect of the map.
+A world file holds:
 
 - `grid`: size, how much starts as grass, bites per cell, regrowth time;
 - `species.sheep` / `species.wolf`: *traits*, the numbers (count, energy, speed,
@@ -35,8 +36,8 @@ Traits say *how much*; laws say *what happens*. Each family has named kinds in
 | metabolism | `flat` | how much energy an animal burns |
 | grazing | `random_order` | who gets the bites when sheep share a cell |
 
-Every law also says itself in plain English. Those sentences go into the *briefing*
-each brain reads, so a brain is told the laws as facts, never as advice.
+Every law also describes itself in a plain English sentence. Those sentences go into the
+*briefing* each brain reads, so a brain learns the laws as facts, never as advice.
 
 ## Terrain, sight and hearing (optional)
 
@@ -52,7 +53,6 @@ A world can also declare these; one that leaves them out behaves as if they did 
   slower, so grass creeps outwards from where it is but can never die out.
 - `species.<kind>.hearing`: how far an animal hears others that moved in the last step, rock
   or not. It learns how many and roughly where, not how far; one that stayed put is silent.
-
 - `fair_diagonals`: something seen on an exact diagonal is reported along either axis at
   random. Without it, it is always north or south, which favours that axis.
 
@@ -67,7 +67,8 @@ A world can also declare these; one that leaves them out behaves as if they did 
 3. **Move**, all animals at once, then **graze** (sheep, in the grazing law's order;
    with `laws.eat_on_arrival` a sheep eats wherever it ends the step and has no "eat"
    option, otherwise only sheep that chose "eat grass here"),
-   then **hunt** (wolves in random order). Phases mean no outcome depends on who acted first.
+   then **hunt** (wolves in random order). Because every animal moves before anyone eats or
+   hunts, no outcome depends on who acted first.
 4. **Upkeep.** Energy burn (death by starvation), then disease and breeding, judged on
    one snapshot of the survivors.
 5. **Regrow** grass and write the board to the ledger.
@@ -83,8 +84,8 @@ A world can also declare these; one that leaves them out behaves as if they did 
 ## Balance and patches
 
 Whether a world is *viable* (nobody dies out in the first steps) is balance work, done
-only in a balance session (`/balance` or a balance subagent). The current numbers are a
-**patch**: `configs/balance/patch.yaml` names the version, `worlds.lock.yaml` freezes
+only in dedicated balance sessions and never tuned toward the behaviours we measure. The
+current numbers are a **patch**: `configs/balance/patch.yaml` names the version, `worlds.lock.yaml` freezes
 every number, and a test fails until a change ships with `scripts/patch.py bump`
 (`world/patch.py`). Open problems are in `docs/balance/queue.yaml`
 (`world/balance_queue.py`); the history is in `docs/patch-notes.md`.
