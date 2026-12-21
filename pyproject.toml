@@ -20,11 +20,22 @@ dependencies = [
 # flash-linear-attention: newer kernels need more GPU shared memory than a T4 has (64 KB)
 # (docs/research/lora-pilot.md); pinned here so a plain pip install gets the working one.
 train = ["decider-ai>=1.10", "flash-linear-attention==0.6.0", "peft>=0.13", "torch>=2.5"]
+# The decider brain's llama_cpp backend (a GGUF file, ~10x faster than eager PyTorch on
+# Windows). Use with `train`, which brings the tokenizer: `uv sync --extra train --extra gguf`.
+gguf = ["llama-cpp-python==0.3.37"]
 
 # PyPI's Windows torch is CPU-only, so Windows takes the CUDA 13.2 build (needs an
 # NVIDIA driver that supports CUDA >= 13.2). Linux and Colab keep PyPI's CUDA builds.
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'win32'" }]
+# PyPI has llama-cpp-python as source only (a CPU build without CUDA flags); this index has
+# the prebuilt CUDA 13.2 wheel for Windows.
+llama-cpp-python = [{ index = "llama-cpp-cu132", marker = "sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "llama-cpp-cu132"
+url = "https://abetlen.github.io/llama-cpp-python/whl/cu132"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-cu132"

@@ -142,6 +142,21 @@ def load_student(model: str, revision: str, dtype: str, grad_ckpt: bool = False)
     return student, chat_for_model(model, student.tok)
 
 
+def load_tokenizer(model: str, revision: str) -> tuple[Any, Any]:
+    """Fetch only the pinned tokenizer files; returns ``(tokenizer, chat template)``.
+
+    For backends that read the weights from elsewhere (a GGUF file) but must build the
+    same prompt as training, so they skip the 3.8 GB weight download.
+    """
+    from decider.prompt import chat_for_model
+    from huggingface_hub import snapshot_download
+    from transformers import AutoTokenizer
+
+    path = snapshot_download(model, revision=revision, allow_patterns=["*.json", "*.jinja"])
+    tok = AutoTokenizer.from_pretrained(path)
+    return tok, chat_for_model(model, tok)
+
+
 def add_lora(lm: torch.nn.Module, params: LoraParams) -> int:
     """Freeze ``lm`` and add trainable LoRA adapters to it, in place.
 
