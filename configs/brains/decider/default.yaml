@@ -4,6 +4,9 @@ revision: 7614a6c7ea5a047aa7d7bcfb1a0015469381c3e3   # v12, the commit the LoRA 
 # Neutral question line, no advice. Must equal configs/brains/jev/default.yaml `instructions`
 # (test-checked): teacher and student are asked the same question.
 question_text: Which action do you take this step?
+backend: torch          # eager PyTorch; llama_cpp runs a GGUF file ~10x faster (decider.py)
+gguf: ""                # torch reads the Hub weights
+n_ctx: 2048             # llama_cpp only
 device: cuda            # RTX 4050 Laptop, 6 GB; eager mode (no Triton on Windows)
 dtype: bfloat16         # 3.8 GB of weights; compute capability 8.9 runs bf16 natively
 batch_size: 16          # TODO(verify): batch 32 fit with a toy prompt; ours carry a ~700-token briefing

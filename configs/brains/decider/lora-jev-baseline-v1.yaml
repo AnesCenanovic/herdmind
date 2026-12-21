@@ -5,6 +5,9 @@
 model: Mapika/decider-2b
 revision: 7614a6c7ea5a047aa7d7bcfb1a0015469381c3e3   # v12, the base the adapter was trained on
 question_text: Which action do you take this step?   # = Jev's line (test-checked)
+backend: torch          # eager PyTorch; llama_cpp runs a GGUF file ~10x faster (decider.py)
+gguf: ""                # torch reads the Hub weights
+n_ctx: 2048             # llama_cpp only
 device: cuda
 dtype: float16          # as in training (Colab T4, float16)
 batch_size: 16

@@ -1,0 +1,13 @@
+# Item 41: Jev distillation dataset for islands, patch 1.0.5 (frozen, the final world).
+# Build: uv run python scripts/build_dataset.py configs/train/dataset-jev-islands.yaml
+# Source: the 5-seed Jev eval sweep (seeds 0-4, 500 steps each, 233,610 decisions).
+# Seed 4 is validation, so no state is split across sides.
+# 20k train rows built; notebooks/lora_train.ipynb trains on 10k of them first (about
+# 3.5-4 h on a free Colab T4 at ~900-token prompts). All 20k take about two sessions.
+name: jev-islands-v1
+batches: [20261218-eval-islands-final]
+teacher: jev
+target_rows: 20000
+val_seeds: [4]       # validation by run seed, never by row
+rare_share: 0.02     # flag an action that is the top choice in under 2 % of a species' rows
+seed: 0

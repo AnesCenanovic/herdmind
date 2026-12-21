@@ -1,0 +1,21 @@
+# Decider with the islands LoRA adapter (dataset jev-islands-v1: 10k Jev decisions on islands
+# 1.0.5, seeds 0-3), trained with notebooks/lora_train.ipynb, run through llama.cpp.
+# Schema: DeciderParams in brains/decider.py. Both files are gitignored (data/): the adapter
+# comes from the project Drive, MPVI/herdmind-lora/lora-jev-islands-v1/adapter.pt; the GGUF
+# file is made from it by `uv run python scripts/export_gguf.py lora-jev-islands-v1 --llama-cpp DIR`.
+model: Mapika/decider-2b
+revision: 7614a6c7ea5a047aa7d7bcfb1a0015469381c3e3   # v12, the base the adapter was trained on
+question_text: Which action do you take this step?   # = Jev's line (test-checked)
+backend: llama_cpp
+gguf: data/gguf/decider-2b-lora-jev-islands-v1-q8_0.gguf   # adapter merged in, Q8_0
+n_ctx: 2048             # >= the longest prompt: 1536 context tokens + question and options
+device: cuda
+dtype: float16          # torch only (as trained); the GGUF file is Q8_0
+batch_size: 16          # decisions per latency share; llama.cpp scores one prompt at a time
+max_ctx_tokens: 1536    # as in training
+temperature: 1.0        # raw model, as scored offline
+adapter: data/adapters/lora-jev-islands-v1.pt   # recorded in model_version; merged into gguf
+lora:                   # as trained (notebook CFG)
+  rank: 64
+  alpha: 128
+  target_modules: [all-linear]
