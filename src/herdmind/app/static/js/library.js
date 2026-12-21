@@ -12,7 +12,7 @@ const PURPOSE_TIPS = {
   eval: 'What results rest on: 5+ seeds per setup, mean ± std.',
   distill: 'Data and training runs for the small local model.',
 };
-const BRAINS = ['random', 'rules', 'jev', 'decider'];
+const BRAINS = ['random', 'rules', 'jev', 'clef', 'decider'];
 
 function setQuery(query) {
   const q = new URLSearchParams(Object.entries(query).filter(([, v]) => v));

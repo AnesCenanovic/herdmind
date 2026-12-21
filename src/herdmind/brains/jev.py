@@ -6,6 +6,8 @@ requests within a step run in parallel. Jev has no seed, so reproducibility come
 from the disk cache: an identical request (same text, same option order) is answered
 from disk and marked ``cached=True``. API details and open checks are in
 ``docs/research/jev-decisions-api.md``.
+
+The fallback teacher (``brains/clef.py``) subclasses ``JevBrain`` and uses this client.
 """
 
 from __future__ import annotations
@@ -52,7 +54,7 @@ class JevHTTPError(JevError):
     """The request failed; ``status`` is the HTTP code, or None if nothing came back."""
 
     def __init__(self, status: int | None, detail: str) -> None:
-        super().__init__(f"Jev request failed ({status}): {detail[:500]}")
+        super().__init__(f"Decisions API request failed ({status}): {detail[:500]}")
         self.status = status
 
 
@@ -198,7 +200,8 @@ class JevBrain:
         self.usage["cached"] += hits
         self.usage["cost_usd"] += cost
         logger.info(
-            "jev: %d decisions, %d requests, %d cached, cost %.6f",
+            "%s: %d decisions, %d requests, %d cached, cost %.6f",
+            self.name,
             len(questions),
             len(done),
             hits,
@@ -228,7 +231,7 @@ class JevBrain:
             tmp.write_text(json.dumps(resp), encoding="utf-8")
             tmp.replace(path)  # atomic, so a crash never leaves a half-written cache entry
         if "model" not in resp:
-            logger.warning("jev: reply has no model snapshot; recording the pin")
+            logger.warning("%s: reply has no model snapshot; recording the pin", self.name)
         decision = Decision(
             probs=probs,
             latency_s=time.perf_counter() - start,
@@ -250,7 +253,7 @@ class JevBrain:
         try:
             return json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            logger.warning("jev: unreadable cache entry %s; asking again", path)
+            logger.warning("unreadable cache entry %s; asking again", path)
             return None
 
     def _request(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -261,6 +264,6 @@ class JevBrain:
                 if e.status not in RETRY_STATUS or attempt == self.params.max_retries:
                     raise
                 wait = self.params.backoff_s * 2**attempt
-                logger.warning("jev: %s; retry %d in %.1f s", e, attempt + 1, wait)
+                logger.warning("%s: %s; retry %d in %.1f s", self.name, e, attempt + 1, wait)
                 time.sleep(wait)
         raise AssertionError("unreachable")

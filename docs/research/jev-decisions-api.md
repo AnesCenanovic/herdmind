@@ -223,7 +223,41 @@ parallel; one run, so a lead, not a measurement):
       ([jev-cost.md](jev-cost.md)).
 - [x] Version: we stayed on `typesafe/jev-1.13` for all teacher data.
 
+## Fallback teacher
+
+Added 2026-12-21 (backlog item 37). Jev passed the pilot, so this is insurance, not a plan:
+the `clef` brain (`brains/clef.py`) sends Jev's request to another model through the same
+client. Everything below is read from OpenRouter's public pages; **no live call was made**.
+
+| | Jev 1.13 | Clef 2 |
+|---|---|---|
+| Model id | `typesafe/jev-1.13` | `cloudflare/clef-2` |
+| Dated snapshot | `jev-1.13-20260917` | `clef-2-20261211` |
+| Input price per million tokens | $0.042 | $0.24 |
+| Context | 262k | 65k |
+
+- **Why Clef and not a larger Decider.** Mapika has 4B and 12B models, but no Mapika model is
+  in OpenRouter's list of decision models, so they would need our own GPU, not this client.
+- **Why Clef 2 and not Clef.** The first `cloudflare/clef` has no dated snapshot and is
+  served by three providers, one of them quantised, so a run could mix versions.
+  Clef 2 has one provider and a dated snapshot.
+- **Endpoint.** Clef uses `/api/v1/decisions`. The docs say it takes the same body and gives
+  the same answers as `/api/alpha/decisions`, which the Jev profile keeps.
+- **Cost.** Estimated from the price ratio (5.7), as Clef's own token count is unknown. Jev
+  paid $0.000049 per request on `islands` (`docs/run-log.md`, 2026-12-18), so Clef 2 would
+  pay about $0.00028, and a 500-step run that cost Jev $1.36 to $3.03 would cost $8 to $17.
+  The profile keeps the $5 cap, so such a run stops early unless the cap is raised on purpose.
+- **Teachers are never mixed.** The brain name is `clef` in logs, run names and
+  `DatasetConfig.teacher`, and its cache folder is its own.
+- [ ] TODO(verify) with `scripts/jev_smoke.py --brain clef`: the probabilities cover every
+  option (the docs make them optional), how they are rounded, that `usage.cost` is present,
+  and the snapshot echoed.
+
 ## Sources
+
+- [OpenRouter: Clef 2](https://openrouter.ai/cloudflare/clef-2),
+  [Clef](https://openrouter.ai/cloudflare/clef) and
+  [the Decisions guide](https://openrouter.ai/docs/guides/features/decisions) (read 2026-12-21)
 
 - [OpenRouter API reference: Submit a Decisions request](https://openrouter.ai/docs/api/api-reference/alphadecisions/submit-a-decisions-request)
 - [OpenRouter Jev tutorial](https://openrouter.ai/docs/guides/community/jev-tutorial)

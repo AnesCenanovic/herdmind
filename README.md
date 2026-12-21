@@ -17,6 +17,7 @@ not our prompt.
 | `random` | uniform over the offered actions: the world with no intelligence |
 | `rules` | hand-written heuristics, numbers in `configs/brains/rules/default.yaml` |
 | `jev` | Jev, a hosted decision model reached through OpenRouter: the **teacher** |
+| `clef` | Clef 2, a second hosted model on the same API: the fallback teacher, not run yet |
 | `decider` | Mapika Decider 2B running locally, LoRA-distilled from Jev's decisions: the **student** |
 
 The project asks two questions:
@@ -98,7 +99,7 @@ uv run python scripts/live_view.py configs/micro.yaml           # watch a world 
 uv run python scripts/world_metrics.py runs/<batch>            # population, herding and pack metrics
 uv run python scripts/system_metrics.py runs/<batch>           # latency, cache hits, $/1k decisions per brain
 uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir runs/<batch>
-uv run python scripts/jev_smoke.py                             # check Jev access
+uv run python scripts/jev_smoke.py                             # check Jev access (--brain clef: the fallback)
 ```
 
 `live_view.py` has a settings panel: move the sliders (wolves, sheep, energy, breeding,
