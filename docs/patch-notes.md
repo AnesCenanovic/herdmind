@@ -6,6 +6,11 @@ the numbers themselves are the world YAMLs in `configs/`. Every run's `meta.json
 
 Owned by the `/balance` session. Newest at the top; never rewrite an old entry.
 
+**Frozen: 1.0.5 is the final patch.** Decided by the user on 2026-12-18: the worlds as they
+stand in 1.0.5 are the worlds every model run and the final results use. No balance change ships
+after it; any later change needs an explicit unfreeze decision by the user first, recorded here.
+No issue was open at the freeze (BAL-007 closed as discarded).
+
 **Rules**
 
 - The lock `configs/balance/worlds.lock.yaml` holds every current world as it resolves,

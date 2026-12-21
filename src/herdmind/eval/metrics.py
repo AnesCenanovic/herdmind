@@ -11,6 +11,9 @@ from collections.abc import Callable, Sequence
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from herdmind.encoding.actions import Action
+from herdmind.encoding.state import parse
+
 EPS = 1e-12
 DEFAULT_ECE_BINS = 15
 
@@ -223,3 +226,43 @@ def position_excess(probs: Sequence[Sequence[float]], position: int = 0) -> NDAr
             raise ValueError(f"position {position} out of range for {len(p)} options")
         out[i] = p[position] - 1.0 / len(p)
     return out
+
+
+def step_onto_mass(
+    states: Sequence[str],
+    options: Sequence[Sequence[str]],
+    probs: Sequence[Sequence[float]],
+    kind: str,
+) -> NDArray[np.float64]:
+    """Per-decision probability on the one-cell move onto an adjacent ``kind``.
+
+    A plain sense check of a policy: does a sheep step onto grass next to it, a wolf onto
+    a sheep next to it, a sheep onto a wolf next to it? There is no ground-truth label;
+    compare the student's values with the teacher's on the same decisions. Only decisions
+    whose nearest ``kind`` is 1 cell away and whose options offer that move count; the
+    caller picks the decisions (species, other conditions).
+
+    Args:
+        states: Perception texts as the engine renders them (``encoding.state``).
+        options: The offered option labels per decision, in the order shown.
+        probs: Distributions aligned with ``options``.
+        kind: What is next to the animal, e.g. ``"grass"``, ``"sheep"`` or ``"wolf"``.
+
+    Returns:
+        1D array with one value per counted decision (empty if none count).
+
+    Raises:
+        ValueError: If the three inputs differ in length or a row is not a distribution.
+    """
+    if not len(states) == len(options) == len(probs):
+        raise ValueError("states, options and probs must have the same length")
+    out = []
+    for state, opts, row in zip(states, options, probs, strict=True):
+        p = _as_prob_matrix([row], "probs")[0]
+        if len(p) != len(opts):
+            raise ValueError(f"{len(p)} probs for {len(opts)} options")
+        near = [s for s in parse(state).sightings if s.kind == kind and s.distance == 1]
+        label = Action("move", near[0].direction, 1).label if near else None
+        if label in opts:
+            out.append(p[list(opts).index(label)])
+    return np.asarray(out, dtype=np.float64)

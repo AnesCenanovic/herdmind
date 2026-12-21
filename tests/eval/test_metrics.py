@@ -17,6 +17,7 @@ from herdmind.eval.metrics import (
     kl_divergence,
     negative_log_likelihood,
     position_excess,
+    step_onto_mass,
 )
 
 
@@ -119,3 +120,23 @@ def test_position_excess_is_zero_for_an_order_blind_brain_under_shuffling():
 def test_position_excess_rejects_bad_input(probs, position, match):
     with pytest.raises(ValueError, match=match):
         position_excess(probs, position)
+
+
+def test_step_onto_mass_hand_computed() -> None:
+    sheep = "species: sheep\nenergy: 5\ngrass here: 0 of 3\ngrass 1 cell north\nwolf 3 cells south"
+    far = "species: sheep\nenergy: 5\ngrass here: 0 of 3\ngrass 2 cells east"
+    opts = ("stay in place", "move north 1 cell", "move east 1 cell")
+    out = step_onto_mass(
+        [sheep, far, sheep],
+        [opts, opts, opts[:1] + opts[2:]],
+        [(0.2, 0.7, 0.1), (0.5, 0.25, 0.25), (0.5, 0.5)],
+        "grass",
+    )
+    # Row 2: grass is 2 cells away; row 3: the move north is not offered. Only row 1 counts.
+    assert out.tolist() == [0.7]
+    assert step_onto_mass([sheep], [opts], [(0.2, 0.7, 0.1)], "wolf").size == 0
+
+
+def test_step_onto_mass_rejects_misaligned_input() -> None:
+    with pytest.raises(ValueError, match="same length"):
+        step_onto_mass(["species: sheep"], [], [], "grass")
