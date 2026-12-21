@@ -1,0 +1,8 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run islands-half-rules
+about: >-
+  A hybrid world: on islands, half of each species plays by the rules and half at random,
+  side by side. Compare with islands-rules and islands-random, where everyone is the same.
+world: islands
+brains: {sheep: "mixed:rules-50-random", wolf: "mixed:rules-50-random"}
+seeds: 5
+steps: 500

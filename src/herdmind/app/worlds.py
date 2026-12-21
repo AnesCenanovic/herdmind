@@ -185,9 +185,19 @@ SCHEMA = {
 
 
 def paid_brains(profiles: Mapping[str, Mapping[str, Mapping[str, Any]]]) -> list[str]:
-    """``brain@profile`` of every profile with a spend cap: the app asks before running one."""
-    return sorted(f"{b}@{p}" for b, ps in profiles.items() for p, params in ps.items()
-                  if SPEND_CAP in params)  # fmt: skip
+    """``brain@profile`` of every profile that can spend money: the app asks before running one.
+
+    That is a profile with a spend cap, or one that names such a profile (a hybrid).
+    """
+    flat = {f"{b}@{p}": params for b, ps in profiles.items() for p, params in ps.items()}
+    capped = {name for name, params in flat.items() if SPEND_CAP in params}
+    return sorted(n for n, params in flat.items() if n in capped or capped & _named(params))
+
+
+def _named(params: Mapping[str, Any]) -> set[str]:
+    """``brain@profile`` of every other profile that ``params`` refers to."""
+    inner = [v for v in params.values() if isinstance(v, Mapping)]
+    return {f"{v['brain']}@{v['profile']}" for v in inner if {"brain", "profile"} <= v.keys()}
 
 
 def worlds(configs_dir: Path = CONFIGS_DIR, catalogue_dir: Path = CATALOGUE_DIR) -> dict[str, Any]:

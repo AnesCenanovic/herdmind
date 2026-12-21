@@ -94,7 +94,7 @@ Each fact is written once.
 - **identity:** `run`, `batch`, `world`, `variant` (`""` for a current-patch run),
   `steps`, `seed`, `world_seed`
 - **brains:** per species, the brain, its pinned `model_version`, profile, params
-  and `params_hash`
+  and `params_hash`; for `mixed` also `parts`, the same record for each of its two brains
 - **patch:** `{version, overrides}`
 - **state:** `status`, `started_utc`, `finished_utc`, `duration_s`, `steps_done`.
   `status` is `running` until the end, then `complete` or `failed`. A run that

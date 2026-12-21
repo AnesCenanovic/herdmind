@@ -86,15 +86,19 @@ def test_every_shipped_profile_loads(path, tmp_path, monkeypatch):
     # Adapter weights are gitignored, so CI has none: a stand-in file lets the profile load.
     # Adapter and GGUF weights are gitignored too.
     cfg = OmegaConf.load(path)
-    for stand_in in (cfg.get("adapter"), cfg.get("gguf")):
+    parts = [cfg[role] for role in ("model", "rest")] if path.parent.name == "mixed" else []
+    inner = [PROFILES / p.brain / f"{p.profile}.yaml" for p in parts]
+    used = [cfg, *(OmegaConf.load(f) for f in inner if f.is_file())]  # random has no file
+    for stand_in in [c.get(key) for c in used for key in ("adapter", "gguf")]:
         if stand_in:
             (tmp_path / stand_in).parent.mkdir(parents=True, exist_ok=True)
             (tmp_path / stand_in).write_bytes(b"weights")
             monkeypatch.setattr(decider, "REPO_ROOT", tmp_path)
     brain = make_brain(path.parent.name, path.stem, PROFILES)
     # Live backends (network, local GPU): their contracts run on fakes in their own tests.
-    if brain.name not in ("jev", "decider"):
-        check_brain_contract(brain, _qs())
+    names = {brain.name, *(p.brain for p in parts)}
+    if not names & {"jev", "decider"}:
+        check_brain_contract(brain, _qs(), names)
 
 
 class _NoParamsBrain:

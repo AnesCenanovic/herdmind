@@ -188,7 +188,8 @@ def build_dataset(cfg: DatasetConfig, runs_dir: str | Path, out_dir: str | Path)
     Raises:
         ValueError: If no teacher rows are found, the runs mix patches or variants, or
             a species saw more than one briefing in a world (the student must learn
-            from one prompt layout, not a briefing change mid-collection).
+            from one prompt layout, not a briefing change mid-collection), or a run is
+            hybrid (its teacher rows show a population the teacher never produces).
     """
     runs = _run_dirs(Path(runs_dir), cfg.batches)
     if not runs:
@@ -198,6 +199,8 @@ def build_dataset(cfg: DatasetConfig, runs_dir: str | Path, out_dir: str | Path)
     patches = {(s["patch"], json.dumps(s["overrides"], sort_keys=True)) for s in sources}
     if len(patches) != 1:
         raise ValueError(f"runs mix patches or overrides: {sorted(patches)}")
+    if hybrid := [s["run"] for s in sources if s["hybrid"]]:
+        raise ValueError(f"hybrid runs are not teacher-only data: {hybrid}")
     rows = [r for run in runs for r in _teacher_rows(run / DECISIONS_PARQUET, cfg.teacher)]
     if not rows:
         raise ValueError(f"no {cfg.teacher!r} decisions in {cfg.batches}")
@@ -300,6 +303,7 @@ def _source(run: Path) -> dict:
         "steps_done": meta.get("steps_done"),
         "patch": meta["patch"]["version"],
         "overrides": meta["patch"]["overrides"],
+        "hybrid": any("parts" in b for b in meta.get("brains", {}).values()),
         "usage": meta.get("usage", {}),
     }
 
