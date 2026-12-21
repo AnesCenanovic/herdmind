@@ -17,6 +17,7 @@ from herdmind.distill.dataset import (
     split_by_run,
 )
 from herdmind.world.experiment import run_experiment
+from herdmind.world.scenario import ClimateEvent, Scenario
 from tests.specs import micro_spec
 
 
@@ -191,3 +192,11 @@ def test_a_briefing_change_mid_collection_is_refused(tmp_path, monkeypatch):
     cfg = _cfg(batch)
     with pytest.raises(ValueError, match="more than one briefing"):
         build_dataset(cfg, batch.parent, tmp_path / "data")
+
+
+def test_a_drought_run_cannot_slip_into_a_plain_dataset(tmp_path):
+    batch = _batch(tmp_path, seeds=(0,))
+    drought = Scenario("drought", "dry", [ClimateEvent(1, 2, 4, 0)], [])
+    run_experiment(micro_spec(steps=3, seed=4, world_seed=4), batch, scenario=drought)
+    with pytest.raises(ValueError, match="mix scenarios"):
+        build_dataset(_cfg(batch), batch.parent, tmp_path / "data")

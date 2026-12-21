@@ -1,0 +1,9 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run baseline-drought-rules
+about: >-
+  baseline-rules with a drought: from step 150 grass grows back twice as slowly for 50
+  steps. Identical to baseline-rules until then, so compare the two from step 150 on.
+world: baseline
+scenario: drought
+brains: {sheep: rules, wolf: rules}
+seeds: 5
+steps: 500

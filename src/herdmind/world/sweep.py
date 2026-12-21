@@ -25,6 +25,7 @@ from herdmind.common.run import read_meta
 from herdmind.world.experiment import run_experiment
 from herdmind.world.ledger import read_ledger
 from herdmind.world.log import read_events
+from herdmind.world.scenario import Scenario
 from herdmind.world.spec import SPECIES, WorldSpec, with_brains
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,7 @@ def run_sweep(
     batch_dir: str | Path,
     overrides: Mapping[str, Any] | None = None,
     variant: str = "",
+    scenario: Scenario | None = None,
 ) -> list[Path]:
     """Run ``spec`` once per seed into ``batch_dir``, with ``seed`` and ``world_seed`` both set.
 
@@ -45,7 +47,7 @@ def run_sweep(
     if len(seeds) < MIN_SEEDS:
         logger.warning("%d seeds: a lead, not a finding (want >= %d)", len(seeds), MIN_SEEDS)
     return [
-        run_experiment(replace(spec, seed=s, world_seed=s), batch_dir, overrides, variant)
+        run_experiment(replace(spec, seed=s, world_seed=s), batch_dir, overrides, variant, scenario)
         for s in seeds
     ]
 
@@ -62,6 +64,8 @@ def run_summary(run_dir: str | Path) -> dict[str, float]:
         out[f"{sp}_peak"] = max(heads)
         out[f"{sp}_extinct"] = float(heads[-1] == 0)
         out[f"{sp}_births"] = sum(e.species == sp and e.kind == "birth" for e in events)
+        # From a scenario; kept apart from births because it lifts the peak and end counts.
+        out[f"{sp}_arrivals"] = sum(e.species == sp and e.kind == "arrival" for e in events)
         for cause in ("starved", "eaten", "disease"):
             out[f"{sp}_{cause}"] = sum(
                 e.species == sp and e.kind == "death" and e.cause == cause for e in events
@@ -104,9 +108,11 @@ def sweep_report(run_dirs: Sequence[str | Path]) -> str:
             total = usage.setdefault(key, {})
             for k, v in u.items():
                 total[k] = total.get(k, 0) + v
+    scenario = metas[0].get("scenario")
     lines = [
         f"world: {world}  variant: {variant}  steps: {metas[0].get('steps', '?')}",
         f"patch: {patch.get('version', 'unknown')}  overrides: {patch.get('overrides') or 'none'}",
+        *([f"scenario: {scenario['name']} ({scenario['about']})"] if scenario else []),
         f"brains: {brains}",
         f"seeds: {[m['seed'] for m in metas]}  dirty: {any(m['dirty'] for m in metas)}"
         + ("" if len(metas) >= MIN_SEEDS else f"  (fewer than {MIN_SEEDS} seeds: a lead only)"),
@@ -179,8 +185,11 @@ def run_comparison(
     batch_dir: str | Path,
     overrides: Mapping[str, Any] | None = None,
     variant: str = "",
+    scenario: Scenario | None = None,
 ) -> dict[str, list[Path]]:
-    """``run_sweep`` once per brain set, same world, seeds and overrides, into one batch.
+    """``run_sweep`` once per brain set, same world, seeds, overrides and scenario, into one batch.
+
+    The scenario goes to every set, so a comparison never runs one set without the drought.
 
     Returns:
         Brain set -> its run folders, in the order asked.
@@ -191,7 +200,7 @@ def run_comparison(
     """
     choices = check_brain_sets(brain_sets)
     return {
-        b: run_sweep(with_brains(spec, c), seeds, batch_dir, overrides, variant)
+        b: run_sweep(with_brains(spec, c), seeds, batch_dir, overrides, variant, scenario)
         for b, c in choices.items()
     }
 

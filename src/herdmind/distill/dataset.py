@@ -186,8 +186,8 @@ def build_dataset(cfg: DatasetConfig, runs_dir: str | Path, out_dir: str | Path)
     """Build ``out_dir/<name>/`` (train/val parquet, card.json, data_card.md); return it.
 
     Raises:
-        ValueError: If no teacher rows are found, the runs mix patches or variants, or
-            a species saw more than one briefing in a world (the student must learn
+        ValueError: If no teacher rows are found, the runs mix patches, overrides or
+            scenarios, or a species saw more than one briefing in a world (the student must learn
             from one prompt layout, not a briefing change mid-collection).
     """
     runs = _run_dirs(Path(runs_dir), cfg.batches)
@@ -198,6 +198,11 @@ def build_dataset(cfg: DatasetConfig, runs_dir: str | Path, out_dir: str | Path)
     patches = {(s["patch"], json.dumps(s["overrides"], sort_keys=True)) for s in sources}
     if len(patches) != 1:
         raise ValueError(f"runs mix patches or overrides: {sorted(patches)}")
+    # Same patch and same briefing as a plain run, so nothing else would catch a held-out
+    # drought run leaking into the training rows.
+    scenarios = {json.dumps(s["scenario"], sort_keys=True) for s in sources}
+    if len(scenarios) != 1:
+        raise ValueError(f"runs mix scenarios: {sorted(scenarios)}")
     rows = [r for run in runs for r in _teacher_rows(run / DECISIONS_PARQUET, cfg.teacher)]
     if not rows:
         raise ValueError(f"no {cfg.teacher!r} decisions in {cfg.batches}")
@@ -257,6 +262,7 @@ def render_card(card: dict) -> str:
         "",
         f"- Teacher: `{cfg['teacher']}` ({', '.join(card['model_versions'])})",
         f"- Patch: {card['patch']}; batches: {', '.join(cfg['batches'])}",
+        f"- Scenario: {(card['sources'][0].get('scenario') or {}).get('name', 'none')}",
         f"- Runs: {len(card['sources'])} "
         f"({sum(s['status'] == 'complete' for s in card['sources'])} complete)",
         f"- Rows: {rows['teacher_decisions']} teacher decisions, {rows['unique']} unique; "
@@ -300,6 +306,7 @@ def _source(run: Path) -> dict:
         "steps_done": meta.get("steps_done"),
         "patch": meta["patch"]["version"],
         "overrides": meta["patch"]["overrides"],
+        "scenario": meta.get("scenario"),  # None: a plain run, or one from before scenarios
         "usage": meta.get("usage", {}),
     }
 

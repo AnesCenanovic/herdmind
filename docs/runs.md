@@ -55,7 +55,7 @@ call.
 | field | meaning | examples |
 |---|---|---|
 | world | the world YAML's `name` | `micro`, `herd` |
-| `~variant` | only when the run is **not** on the current patch: the `--label`, the variant file's name, or `local` for personal overrides | `~flat`, `~local` |
+| `~variant` | only when the run is **not** a plain run of the current patch: the `--label`, the variant file's name, `local` for personal overrides, or the scenario's name (`--scenario`) | `~flat`, `~local`, `~drought` |
 | brains | one name if both species share the brain, otherwise sheep `+` wolf; a non-default profile is written as `@profile` | `rules`, `rules+jev`, `rules@calm` |
 | steps | steps asked for (a pilot: optimizer steps) | `100st` |
 | seeds | `s<seed>`; `w<world_seed>` is added only when the layout seed differs | `s3`, `s4w9` |
@@ -68,7 +68,7 @@ Runs in one batch that differ only in seed are one **group**
 setup rerun in another batch is another group, so no seed is counted twice.
 
 `--label` names a variant and needs overrides (`--variant` or `--local`); without
-them the run is current-patch and has no `~`. A variant file whose name holds `_`
+them, and without a scenario, a run has no `~`. A variant file whose name holds `_`
 needs a `--label` (e.g. `my_fix.yaml` → `--label my-fix`).
 
 ## What a run folder holds
@@ -84,7 +84,7 @@ Each fact is written once.
 | `terrain.json` | where the rock is, one string per row (`^` rock, `.` open); only for a world with rock | at start |
 | `decisions.jsonl` | one line per decision: step, animal, state, options, probabilities, sampled choice, latency, cached. **No briefing**: look it up in `briefings.json` by species | every step |
 | `decisions.parquet` | the same rows plus `world`, `variant`, seeds, `batch`, `run` and the briefing; the dataset to combine across runs | at the end, also after a crash |
-| `events.jsonl` | births and deaths with cause | every step |
+| `events.jsonl` | births, deaths with cause, and `arrival`s added by a scenario | every step |
 | `ledger.jsonl` | the board after every step (`regrow` per cell, 0 = grass; animals) | every step |
 | `replay.html` | the viewer (`--replay` or `scripts/render_run.py`) | on request |
 | `pilot_report.json` | LoRA pilot runs only | at the end |
@@ -96,6 +96,8 @@ Each fact is written once.
 - **brains:** per species, the brain, its pinned `model_version`, profile, params
   and `params_hash`
 - **patch:** `{version, overrides}`
+- **scenario:** the scheduled events in full (`configs/scenarios/`), or `null` for a run
+  without any
 - **state:** `status`, `started_utc`, `finished_utc`, `duration_s`, `steps_done`.
   `status` is `running` until the end, then `complete` or `failed`. A run that
   was killed outright stays `running`. Figures read only `complete` runs; training
@@ -108,6 +110,12 @@ Each fact is written once.
 
 `variant` is empty, `patch.overrides` is `{}` and `dirty` is `false`. The run name
 shows the first two at a glance: no `~` means no overrides.
+
+A scenario run (`~drought`) uses the current patch's numbers (`overrides` is `{}`) plus the
+events in `scenario`, so it is never averaged with plain runs, and the dataset builder
+refuses to mix the two. The animals are not told: the briefing keeps stating the normal
+laws, so during a drought its regrowth time is wrong. Scenarios and overrides cannot be
+combined in one run.
 
 ## Older folders
 

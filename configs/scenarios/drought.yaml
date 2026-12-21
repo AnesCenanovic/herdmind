@@ -1,0 +1,11 @@
+# Scenario (schema: Scenario in world/scenario.py). Chosen on baseline with the rules brain,
+# 10 seeds: sheep fall to about half their usual low, wolves die out in 1 of 10 (0 of 10
+# without it). Four times slower for 100 steps killed every wolf in 5 of 5.
+name: drought
+about: Grass grows back twice as slowly for 50 steps, then recovers.
+climate:
+  - start: 150
+    duration: 50
+    grass_slowdown: 2
+    extra_metabolism: 0
+arrivals: []

@@ -26,18 +26,31 @@ from herdmind.world.layout import make_layout
 from herdmind.world.ledger import BoardState, snapshot
 from herdmind.world.log import DecisionRecord, EventRecord, LogSink
 from herdmind.world.perception import PositionIndex, animals_near, perceive
+from herdmind.world.scenario import ClimateEvent, Scenario
 from herdmind.world.spec import SPECIES, SpeciesTraits, WorldSpec
 
 
 class WorldModel(mesa.Model):
-    """One world. With a log, every step's board goes to the ledger (``world/ledger.py``)."""
+    """One world. With a log, every step's board goes to the ledger (``world/ledger.py``).
+
+    A ``scenario`` schedules events during the run; until its first one, the run is
+    identical to the same seeds without it.
+    """
 
     def __init__(
-        self, spec: WorldSpec, brains: Mapping[str, Brain], log: LogSink | None = None
+        self,
+        spec: WorldSpec,
+        brains: Mapping[str, Brain],
+        log: LogSink | None = None,
+        scenario: Scenario | None = None,
     ) -> None:
+        if scenario:
+            scenario.check_fits(spec)
         self.rng = make_rng(spec.seed)
         super().__init__(rng=self.rng)
         self.spec, self.brains, self.log = spec, brains, log
+        self.event_plan = scenario  # not `self.scenario`: Mesa uses that name
+        self.climate: ClimateEvent | None = None  # the spell this step falls in
         # The board by cell, kept only through phases where no one moves or is born
         # (hunt, disease and breeding); ``animals_near`` reads it while it is set.
         self.positions: PositionIndex | None = None
@@ -102,6 +115,7 @@ class WorldModel(mesa.Model):
 
     def step(self) -> None:
         self.step_no += 1
+        self._start_events()
         acting = self.animals()
         index = PositionIndex(acting, self.spec.grid)  # the board is frozen until everyone moves
         questions = [
@@ -147,6 +161,27 @@ class WorldModel(mesa.Model):
         if self.log:
             self.log.flush()
 
+    def _start_events(self) -> None:
+        """What the scenario does to this step, before anyone looks around."""
+        if self.event_plan is None:
+            return
+        self.climate = self.event_plan.climate_at(self.step_no)
+        for e in self.event_plan.arrivals:
+            if e.step == self.step_no:
+                self.add_animals(e.species, e.count)
+
+    def add_animals(self, species: str, count: int) -> None:
+        """Put ``count`` new animals on random open cells (occupied or not), at start energy.
+
+        Rock is left out: no one else ever stands on rock, and an arrival should not either.
+        """
+        open_ys, open_xs = np.nonzero(~self.rock)
+        for _ in range(count):
+            c = int(self.rng.integers(len(open_xs)))
+            x, y = int(open_xs[c]), int(open_ys[c])
+            # Not a "birth": birth counts are about breeding.
+            self._event("arrival", Animal(self, species, x, y, self.traits(species).start_energy))
+
     def _decide(self, acting: Sequence[Animal], questions: Sequence[Question]) -> list[Decision]:
         """One batch call per distinct brain; a brain shared by both species is called once."""
         out: list[Decision | None] = [None] * len(questions)
@@ -177,6 +212,8 @@ class WorldModel(mesa.Model):
         With ``bare_slowdown`` the timer of an empty cell with no grass beside it only
         ticks every that many steps, so grass creeps outwards but always comes back.
         """
+        if self.climate and not self.climate.grass_grows(self.step_no):
+            return  # a drought skips ticks, so every timer runs slower by the same factor
         g = self.spec.grid
         growing = self.regrow > 0
         if g.bare_slowdown is not None and self.step_no % g.bare_slowdown:
@@ -211,8 +248,9 @@ class WorldModel(mesa.Model):
         Deciding first and applying after means a death or birth earlier in the
         list cannot change what a later animal's laws see.
         """
+        extra = self.climate.extra_metabolism if self.climate else 0
         for a in self.animals():
-            a.energy -= self.laws["metabolism"].apply(self, a)
+            a.energy -= self.laws["metabolism"].apply(self, a) + extra
             if a.energy <= 0:
                 self._kill(a, "starved")
         survivors = self.animals()

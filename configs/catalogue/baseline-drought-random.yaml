@@ -1,0 +1,9 @@
+# Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run baseline-drought-random
+about: >-
+  baseline-random with the same drought as baseline-drought-rules: what the drought does to
+  the populations when no animal reacts to it.
+world: baseline
+scenario: drought
+brains: {sheep: random, wolf: random}
+seeds: 5
+steps: 500
