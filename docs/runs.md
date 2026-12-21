@@ -34,7 +34,7 @@ runs/
   | purpose | for |
   |---|---|
   | `try` | an early look: does it run (an API, a new law), what does a new brain do; never a result |
-  | `demo` | a catalogue setup (`scripts/catalogue.py`), for someone who wants to see the results |
+  | `demo` | a catalogue setup (`scripts/catalogue.py`) or a batch started from the app (`scripts/app.py`), for looking, not results |
   | `balance` | sweeps for a balance queue issue, run from a balance session |
   | `eval` | runs that a result or figure in the write-up rests on |
   | `distill` | data runs and training runs for the student model |

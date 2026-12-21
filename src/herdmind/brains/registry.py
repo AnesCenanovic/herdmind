@@ -74,6 +74,21 @@ def make_brains(
     return {species: built[k] for species, k in keys.items()}
 
 
+def brain_profiles(profiles_dir: str | Path = PROFILES_DIR) -> dict[str, dict[str, dict]]:
+    """Every registered brain and its profiles, each with its numbers as written.
+
+    A brain without params has the one profile ``default`` with no numbers.
+    """
+    out: dict[str, dict[str, dict]] = {}
+    for name, (_, schema) in sorted(_BRAINS.items()):
+        if schema is None:
+            out[name] = {DEFAULT_PROFILE: {}}
+            continue
+        paths = sorted((Path(profiles_dir) / name).glob("*.yaml"))
+        out[name] = {p.stem: asdict(load_config(p, schema)) for p in paths}
+    return out
+
+
 def brain_usage(brains: Mapping[str, Brain]) -> dict[str, dict[str, object]]:
     """What the run's brains used, keyed ``<brain>/<profile>`` (a shared brain once).
 
