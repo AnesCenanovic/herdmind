@@ -93,7 +93,7 @@ def test_every_shipped_profile_loads(path, tmp_path, monkeypatch):
             monkeypatch.setattr(decider, "REPO_ROOT", tmp_path)
     brain = make_brain(path.parent.name, path.stem, PROFILES)
     # Live backends (network, local GPU): their contracts run on fakes in their own tests.
-    if brain.name not in ("jev", "decider"):
+    if brain.name not in ("jev", "clef", "decider"):
         check_brain_contract(brain, _qs())
 
 

@@ -3,10 +3,12 @@
 Asks ``brains/jev.py`` (the only network code) one micro-world sheep question built by
 the question engine, so it sends exactly what a run sends. Needs ``OPENROUTER_API_KEY``
 in the environment or ``.env``. A second call is answered from the disk cache.
+``--brain clef`` checks the fallback teacher the same way.
 """
 
 from __future__ import annotations
 
+import argparse
 import logging
 
 from herdmind.brains.registry import make_brain
@@ -20,6 +22,9 @@ from herdmind.world.spec import WorldSpec
 
 
 def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--brain", choices=("jev", "clef"), default="jev")
+    args = p.parse_args()
     logging.basicConfig(level=logging.INFO)
     spec = load_config(CONFIGS_DIR / "micro.yaml", WorldSpec)
     # Shaped like world/perception.perceive output; options as world/model.py offers them.
@@ -34,7 +39,7 @@ def main() -> None:
     sheep = spec.species.sheep
     options = actions_for("sheep", sheep.speed, eat_option=not spec.laws.eat_on_arrival)
     q = encode(0, seen, options, briefing(spec, "sheep"), make_rng(0))
-    d = make_brain("jev").decide_batch([q])[0]
+    d = make_brain(args.brain).decide_batch([q])[0]
     log = logging.getLogger(__name__)
     for option, p in sorted(zip(q.options, d.probs, strict=True), key=lambda x: -x[1]):
         log.info("%5.2f  %s", p, option)
