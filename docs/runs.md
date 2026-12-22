@@ -109,6 +109,23 @@ Each fact is written once.
 `variant` is empty, `patch.overrides` is `{}` and `dirty` is `false`. The run name
 shows the first two at a glance: no `~` means no overrides.
 
+## Checking that a run reproduces
+
+`scripts/reproduce.py runs/<batch>` (or one run folder) reruns each run from its
+`config.yaml` and seeds in a scratch folder, then compares `world.txt`, `briefings.json`,
+`terrain.json`, `ledger.jsonl`, `events.jsonl` and `decisions.jsonl` record by record.
+Only `latency_s` and `cached` are left out. It prints `same`, `DIFFERENT` (with the
+first differing line and step) or `skipped` per run.
+
+- It costs nothing. Jev answers from its cache only, so a request the run never made
+  stops the rerun instead of paying. A Decider run is not rerun, because its numbers
+  depend on the device; it shows as `skipped`.
+- Only complete runs on the current patch are rerun. Older ones show as `skipped`.
+- The rerun is deleted afterwards and is not logged in `docs/run-log.md`.
+- A difference usually means the code changed since the run, and the line says when
+  the commit differs or either side had uncommitted changes. A changed brain profile is
+  reported as such.
+
 ## Older folders
 
 Folders from before this convention (`micro-seed0-20261128T…Z`, loose in `runs/`

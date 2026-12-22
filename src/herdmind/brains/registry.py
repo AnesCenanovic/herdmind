@@ -17,12 +17,18 @@ from pathlib import Path
 
 from herdmind.brains.base import Brain
 from herdmind.brains.decider import DeciderBrain, DeciderParams
-from herdmind.brains.jev import JevBrain, JevParams
+from herdmind.brains.jev import JevBrain, JevParams, offline_backend
 from herdmind.brains.rules import RulesBrain, RulesParams
 from herdmind.brains.uniform import RandomBrain
 from herdmind.common.config import CONFIGS_DIR, DEFAULT_PROFILE, load_config
 
 PROFILES_DIR = CONFIGS_DIR / "brains"
+
+
+class OfflineRefusedError(ValueError):
+    """The brain cannot promise a free, identical rerun, so it is not built offline."""
+
+
 HASH_CHARS = 8  # enough to tell profiles apart in a run record
 
 # name -> (brain class, its params schema).
@@ -37,13 +43,22 @@ _BRAINS: dict[str, tuple[type, type | None]] = {
 
 
 def make_brain(
-    name: str, profile: str = DEFAULT_PROFILE, profiles_dir: str | Path = PROFILES_DIR
+    name: str,
+    profile: str = DEFAULT_PROFILE,
+    profiles_dir: str | Path = PROFILES_DIR,
+    offline: bool = False,
 ) -> Brain:
     """Build the brain registered as ``name`` with the params in its ``profile`` YAML.
 
+    ``offline`` is for checking that a recorded run reproduces: it must cost nothing and
+    give the same numbers. ``jev`` then answers from its cache only and fails on a miss;
+    ``decider`` is refused, because its numbers depend on the device and its weights may
+    need a download.
+
     Raises:
-        ValueError: If no brain is registered as ``name``, or a brain without params
+        ValueError: If no brain is registered as ``name``, a brain without params
             is asked for a profile other than the default.
+        OfflineRefusedError: If ``offline`` and ``name`` cannot run offline.
         FileNotFoundError: If the profile YAML does not exist.
     """
     if name not in _BRAINS:
@@ -56,21 +71,32 @@ def make_brain(
     path = Path(profiles_dir) / name / f"{profile}.yaml"
     if not path.is_file():
         raise FileNotFoundError(f"no profile {profile!r} for brain {name!r} at {path}")
-    return cls(load_config(path, schema), profile)
+    params = load_config(path, schema)
+    if offline and cls is DeciderBrain:
+        raise OfflineRefusedError(
+            "the decider brain is not rerun offline: its numbers depend on the device"
+        )
+    if offline and cls is JevBrain:
+        return JevBrain(params, profile, backend=offline_backend(params))
+    return cls(params, profile)
 
 
 def make_brains(
-    by_species: Mapping[str, str | tuple[str, str]], profiles_dir: str | Path = PROFILES_DIR
+    by_species: Mapping[str, str | tuple[str, str]],
+    profiles_dir: str | Path = PROFILES_DIR,
+    offline: bool = False,
 ) -> dict[str, Brain]:
     """Map species to brains, given ``brain`` or ``(brain, profile)`` per species.
 
     Species naming the same brain and profile share one instance, so it is called
-    once per step.
+    once per step. ``offline`` is passed to every ``make_brain``.
     """
     keys = {
         s: (v, DEFAULT_PROFILE) if isinstance(v, str) else tuple(v) for s, v in by_species.items()
     }
-    built = {k: make_brain(*k, profiles_dir=profiles_dir) for k in set(keys.values())}
+    built = {
+        k: make_brain(*k, profiles_dir=profiles_dir, offline=offline) for k in set(keys.values())
+    }
     return {species: built[k] for species, k in keys.items()}
 
 

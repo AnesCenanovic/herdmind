@@ -99,6 +99,7 @@ uv run python scripts/world_metrics.py runs/<batch>            # population, her
 uv run python scripts/system_metrics.py runs/<batch>           # latency, cache hits, $/1k decisions per brain
 uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir runs/<batch>
 uv run python scripts/jev_smoke.py                             # check Jev access
+uv run python scripts/reproduce.py runs/<batch>                # rerun every run, check it comes out the same
 ```
 
 `live_view.py` has a settings panel: move the sliders (wolves, sheep, energy, breeding,

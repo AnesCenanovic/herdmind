@@ -80,6 +80,8 @@ A world can also declare these; one that leaves them out behaves as if they did 
 `world/ledger.py`), `events.jsonl` (births and deaths with cause) and `decisions.jsonl`
 (every question, its probabilities and the sampled choice, from `world/log.py`).
 `world/sweep.py` repeats a world over seeds and reports head counts as mean ± std.
+`world/reproduce.py` reruns a recorded run from its folder and checks that every board,
+event and decision comes out the same (`scripts/reproduce.py`).
 
 ## Balance and patches
 
