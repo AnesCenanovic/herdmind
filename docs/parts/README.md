@@ -21,7 +21,7 @@ configs/<world>.yaml ──► world/ ──perception──► encoding/ ──
 |---|---|---|
 | World | [world.md](world.md) | the grid, the animals, the laws and the step loop; worlds are YAML |
 | Encoding | [encoding.md](encoding.md) | turns what an animal senses into a Question with shuffled options |
-| Brains | [brains.md](brains.md) | `random`, `rules`, `jev` (teacher), `decider` (student): probabilities, never actions |
+| Brains | [brains.md](brains.md) | `random`, `rules`, `jev` (teacher), `decider` (student), `mixed` (hybrid worlds): probabilities, never actions |
 | Evaluation | [eval.md](eval.md) | decision, world, position-bias and system metrics, read from run folders |
 | Distillation | [distill.md](distill.md) | teacher decisions → dataset → LoRA training of the student |
 | Viewing | [viewing.md](viewing.md) | figures, replays, the live view and the app |

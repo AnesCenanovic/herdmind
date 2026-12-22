@@ -68,6 +68,8 @@ def test_worlds_offers_schema_and_marks_paid_brains() -> None:
     assert "micro" in w["worlds"] and w["patch"]
     assert {f["key"] for f in w["schema"]["grid"]} >= {"width", "height"}
     assert "jev@default" in w["paid"] and not any(p.startswith("random@") for p in w["paid"])
+    # A hybrid with Jev inside spends money too, though its own profile has no cap.
+    assert "mixed@jev-20-rules" in w["paid"] and "mixed@rules-50-random" not in w["paid"]
 
 
 def test_preview_is_the_starting_board() -> None:

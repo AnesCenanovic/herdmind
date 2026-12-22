@@ -1,0 +1,5 @@
+# Hybrid world: a fifth of the animals on Jev among rules animals. PAID: Jev's own spend
+# cap applies (configs/brains/jev/default.yaml). Schema: MixedParams in brains/mixed.py.
+share: 0.2  # of the species' animals (by id, for life) that use `model`
+model: {brain: jev, profile: default}
+rest: {brain: rules, profile: default}

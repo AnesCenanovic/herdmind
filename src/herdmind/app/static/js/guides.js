@@ -32,6 +32,7 @@ const GUIDES = {
       ['rules', ['Hand-written rules. Favoured moves (flee a nearby wolf, chase a sheep, head for grass, eat when hungry) get a high weight, allowed moves a middle weight, discouraged moves a low one. The rules ignore what the animal hears.'], ['free', 'instant', 'profile: default']],
       ['jev', ['The hosted Jev model, reached over the internet. It reads the perceptions and the laws and returns a probability for each move. It is the teacher: the one the small model learns from.', 'Each decision costs money, so every run has a spending cap, and the app asks before it starts one. Answers are cached, so running the same thing again is free.'], ['paid', 'needs internet', 'profile: default']],
       ['decider', ['The Mapika Decider 2B model, running on this computer. On its own it does not play the game well; trained on Jev\'s decisions (a LoRA adapter) it agrees with Jev on 97% of decisions offline.', 'The profile picks the adapter: default is the plain model, lora-jev-baseline-v1 is the first trained student.'], ['free', 'runs on this GPU', 'profiles: default, lora-jev-baseline-v1']],
+      ['mixed', ['A hybrid world: a share of the animals decides with one brain and the rest with another. An animal keeps its brain for life. The profile says which two and what share, so jev-20-rules is 20% Jev among rules animals.', 'It costs money only if one of the two does.'], ['profiles: rules-50-random, jev-20-rules, decider-20-rules']],
     ],
   },
 };

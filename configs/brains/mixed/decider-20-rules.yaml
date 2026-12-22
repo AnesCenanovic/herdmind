@@ -1,0 +1,5 @@
+# Hybrid world: a fifth of the animals on the trained Decider among rules animals. Needs
+# the Decider's GGUF file (see its profile). Schema: MixedParams in brains/mixed.py.
+share: 0.2  # of the species' animals (by id, for life) that use `model`
+model: {brain: decider, profile: lora-jev-islands-v1}
+rest: {brain: rules, profile: default}

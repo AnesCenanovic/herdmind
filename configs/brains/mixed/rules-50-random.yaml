@@ -1,0 +1,5 @@
+# Hybrid world: half the animals play by the rules, half at random. Free and offline,
+# so it is the one to try the mechanism with. Schema: MixedParams in brains/mixed.py.
+share: 0.5  # of the species' animals (by id, for life) that use `model`
+model: {brain: rules, profile: default}
+rest: {brain: random, profile: default}

@@ -18,6 +18,7 @@ not our prompt.
 | `rules` | hand-written heuristics, numbers in `configs/brains/rules/default.yaml` |
 | `jev` | Jev, a hosted decision model reached through OpenRouter: the **teacher** |
 | `decider` | Mapika Decider 2B running locally, LoRA-distilled from Jev's decisions: the **student** |
+| `mixed` | a hybrid world: a share of the animals on one of the brains above, the rest on another |
 
 The project asks two questions:
 

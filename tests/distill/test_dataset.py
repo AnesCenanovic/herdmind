@@ -17,6 +17,7 @@ from herdmind.distill.dataset import (
     split_by_run,
 )
 from herdmind.world.experiment import run_experiment
+from herdmind.world.spec import with_brains
 from tests.specs import micro_spec
 
 
@@ -191,3 +192,11 @@ def test_a_briefing_change_mid_collection_is_refused(tmp_path, monkeypatch):
     cfg = _cfg(batch)
     with pytest.raises(ValueError, match="more than one briefing"):
         build_dataset(cfg, batch.parent, tmp_path / "data")
+
+
+def test_a_hybrid_run_cannot_slip_into_teacher_data(tmp_path):
+    batch = _batch(tmp_path, seeds=(0,))
+    hybrid = with_brains(micro_spec(steps=3), ["sheep=mixed:rules-50-random"])
+    run_experiment(hybrid, batch)
+    with pytest.raises(ValueError, match="hybrid"):
+        build_dataset(_cfg(batch), batch.parent, tmp_path / "data")
