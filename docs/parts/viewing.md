@@ -18,7 +18,7 @@ live runs. It has no accounts or database and reads `runs/` and `configs/` from 
   and never writes the world YAMLs, which belong to balance sessions.
 - Batches started from the app are `demo` batches, for looking rather than results. Each
   records the `sweep.py` command that redoes it.
-- A brain that costs money (one whose profile has `max_cost_usd`, today `jev`) asks for a
+- A brain that costs money (one whose profile has `max_cost_usd`, today `jev` and `clef`) asks for a
   yes before it runs.
 
 The design and the decisions behind it are in [ui-design.md](../ui-design.md).

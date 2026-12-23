@@ -154,6 +154,49 @@ Both gaps were closed on `islands`: a second adapter, `lora-jev-islands-v1`, tra
 world itself against Jev on the same five seeds. The results are in the README and
 `docs/run-log.md` (2026-12-19/20).
 
+## Islands adapter: calibration on held-out decisions (2026-12-21)
+
+The training notebook scored the islands adapter with torch on 2,000 held-out seed-4 rows
+(agreement 23 % → 92 %, KL 1.22 → 0.023) but did not measure calibration.
+
+Re-scored here on the same 2,000 rows (the notebook's sample: `make_rng(0)`, the train
+permutation first, then the first 2,000 of a permutation of the 31,532 seed-4 rows), through
+the run-time path: profile `lora-jev-islands-v1`, llama.cpp, Q8_0 GGUF
+(`Mapika/decider-2b@7614a6c7+lora-225853439e7d+gguf-c3194a1dc3f0`), 254 s on the 6 GB
+laptop GPU. Labels: Jev's distribution for KL and its argmax for agreement; Jev's top pick
+as the one-hot label for Brier, NLL and ECE. "Perfect copy" scores Jev's own distribution
+against its own top pick, the best a student that copies Jev exactly can get. "Uniform" puts
+1/n on each offered option.
+
+| measure | Decider | perfect copy of Jev | uniform |
+|---|---|---|---|
+| agreement (top choice = Jev's) | 0.916 | 1 | |
+| KL(Jev ‖ student) | 0.0225 | 0 | |
+| Brier (vs Jev's top pick) | 0.249 | 0.218 | 0.790 |
+| NLL (vs Jev's top pick) | 0.543 | 0.484 | |
+| ECE (vs Jev's top pick, 15 bins) | 0.295 | 0.353 | |
+| mean top probability | 0.622 | 0.647 | |
+
+Agreement by species: sheep 0.952 (1,063 rows), wolves 0.875 (937).
+
+- **Brier and NLL:** the student sits close to a perfect copy (Brier 0.249 against 0.218)
+  and far from uniform (0.790). The gap to the perfect copy is what distillation has not
+  learned yet.
+- **ECE against Jev's top pick is not a useful score.** Jev's top pick is the label by
+  definition, so Jev is "right" on every row while putting 0.65 on it on average, and scores
+  0.353. The student scores better only because it misses 8 % of rows, which brings its
+  accuracy closer to its confidence. ECE needs a label that is not derived from the teacher.
+- **Probability match:** in 10 equal-width bins of Jev's probability over every offered
+  option, the student's mean follows Jev's up to 0.5 and runs a little low above it (top
+  bin: Jev 0.92, student 0.87). The student is slightly less sure than Jev on Jev's surest
+  moves, as the mean top probability also shows.
+- **llama.cpp matches the notebook:** 0.916 and 0.0225 against torch's 0.92 and 0.023.
+
+Not done: confidence intervals (`bootstrap_ci`), all 31,532 seed-4 rows, the base model's
+Brier and NLL (needs the torch backend, about 1.1 s per decision), and calibration against
+outcomes (whether a move turned out well), for which no label is defined yet. The scoring
+script was a one-off and is not in the repo.
+
 ## Choices made for the pilot
 
 - **Question text:** decided (option A in `decider-2b.md`). `question_text` in the pilot
