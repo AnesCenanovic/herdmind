@@ -1,129 +1,189 @@
-# herdmind
+![herdmind: we gave wolves and sheep an AI mind, and they formed packs and herds without being told to](docs/images/banner.png)
 
-Emergent behaviour in a predator–prey simulation where every animal's choices come from
-a decision model. MPVI semester project.
+[![CI](https://github.com/AnesCenanovic/herdmind/actions/workflows/ci.yml/badge.svg)](https://github.com/AnesCenanovic/herdmind/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3d3550)](.python-version)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4f8f2f)](LICENSE)
 
-## The idea
+herdmind is a predator–prey simulation in which a decision model picks every move of every
+wolf and sheep. We ran the same islands under four different minds and measured what the
+animals did together, over more than a million decisions. Then we trained a small model on
+the big one's choices and let it play on a laptop.
 
-Wolves and sheep live on a wrap-around grid with grass. Each step, every animal is told
-what it perceives and the world's laws, stated as facts, and gets a shuffled list of
-actions. A swappable **brain** returns a probability for each action, and the world
-samples one. Brains never pick an action themselves, and the text never gives advice
-("wolf 2 cells north", never "you should flee"), so what we measure is the model and
-not our prompt.
+![The same island and the same starting animals over 90 steps: random moves on the left, Jev on the right](docs/images/islands.gif)
+
+*Same island, same starting animals, first 90 steps. Left: every move is random. Right: a
+hosted AI model, Jev, chooses.*
+
+## What we found
+
+- **AI wolves hunt in packs.** 74 % of Jev's kills are made with another wolf nearby,
+  against 31 % when moves are random and 40 % with hand-written rules.
+- **AI sheep stay together.** They are 2.5 times as clustered as chance would leave them.
+- **Good hunters can ruin a world.** Both species died out in 4 of the 10 AI runs, and in
+  none of the 10 others.
+- **A small model learns most of it.** The student makes 66 % of its kills in company and
+  runs on a 6 GB laptop GPU at no API cost.
+
+| | Random | Rules | Jev (teacher) | Decider (student) |
+|---|---|---|---|---|
+| Kills with another wolf nearby | 31 ± 6 % | 40 ± 10 % | **74 ± 3 %** | **66 ± 5 %** |
+| Wolves at a kill | 1.43 ± 0.08 | 1.63 ± 0.21 | 2.95 ± 0.16 | 2.65 ± 0.13 |
+| Extra wolves at a kill (1 = chance) | 2.25 ± 0.61 | 2.42 ± 0.26 | 3.84 ± 0.23 | 3.98 ± 0.67 |
+| Sheep clustering (1 = chance) | 1.25 ± 0.08 | 1.58 ± 0.23 | 2.52 ± 0.15 | 2.28 ± 0.20 |
+| Runs where both species died out | 0 of 5 | 0 of 5 | 2 of 5 | 2 of 5 |
+| Median time per decision | | | 0.207 s (API) | 0.126 s (laptop GPU) |
+| API cost of a 500-step run | $0 | $0 | about $2.31 | $0 |
+
+Mean ± standard deviation over seeds 0–4 on the `islands` world, 500 steps, patch 1.0.5.
+Definitions are in [emergence-metrics.md](docs/research/emergence-metrics.md) and every run
+is in the [run log](docs/run-log.md).
+
+![Sheep and wolf numbers over 500 steps under each of the four minds](docs/images/population.png)
+
+## How an animal decides
+
+Each step, an animal is told the laws of its world, its goal ("stay alive and have
+offspring") and what it can sense. This is what one wolf knew at step 81 of a Jev run:
+
+```
+species: wolf
+energy: 19
+wolf here
+sheep 1 cell north
+sheep in sight: 3
+wolves in sight: 1
+sheep within 1 cell: 1
+wolves within 1 cell: 1
+wolves in sight ready to breed: 1
+rock next to you: none
+sheep heard beyond sight: 5 west, 1 east, 1 south, 4 north
+wolves heard beyond sight: 1 west, 1 east, 1 north
+```
+
+Jev answered with a probability for each move it could make: north 89 %, stay 7 %, south
+2 %, east 1 %, west 1 %. The world then drew one at random with those odds, and the wolf
+went north.
+
+The text never gives advice. It says "wolf 2 cells north", never "you should flee", so we
+measure the model and not our prompt. The options are shuffled for every question, because
+decision models tend to favour the first one.
+
+The part that answers is called a **brain**, and brains are swapped in a config file:
 
 | Brain | What it is |
 |---|---|
-| `random` | uniform over the offered actions: the world with no intelligence |
-| `rules` | hand-written heuristics, numbers in `configs/brains/rules/default.yaml` |
+| `random` | every offered move is equally likely: the world with no intelligence |
+| `rules` | hand-written rules, with their numbers in `configs/brains/rules/default.yaml` |
 | `jev` | Jev, a hosted decision model reached through OpenRouter: the **teacher** |
-| `clef` | Clef 2, a second hosted model on the same API: the fallback teacher, not run yet |
-| `decider` | Mapika Decider 2B running locally, LoRA-distilled from Jev's decisions: the **student** |
+| `decider` | Mapika Decider 2B, running locally and trained on Jev's decisions: the **student** |
+| `clef` | Clef 2, a second hosted model kept as a fallback teacher; not used in any result |
 
-The project asks two questions:
+## Teaching the small model
 
-1. Do model-driven animals produce measurable group behaviour (population cycles,
-   herding, pack hunting) beyond what random choice and hand-written rules produce?
-2. If so, does the small distilled student keep that behaviour and the teacher's
-   calibration at a fraction of the cost and latency?
+Jev made 233,610 decisions over its five runs. We trained a LoRA adapter for the Decider
+on 10,000 of them from seeds 0–3, on a free Colab GPU, then tested it on 2,000 decisions
+from seed 4, which it had not seen:
 
-## Results so far
+| | Before training | After training | Jev |
+|---|---|---|---|
+| Same top choice as Jev | 23 % | **92 %** | 100 % |
+| Wolf moves onto a sheep next to it | 7 % | **81 %** | 84 % |
+| Sheep moves onto grass next to it | 31 % | **84 %** | 87 % |
 
-All numbers are mean ± std over seeds 0–4 on `islands`, the main world, at 500 steps
-on patch 1.0.5. The full records are in [`docs/run-log.md`](docs/run-log.md).
+The student's confidence also stays close to Jev's: its Brier score against Jev's top
+choice is 0.249, where a perfect copy of Jev would score 0.218 and uniform guessing 0.790.
+More in [lora-pilot.md](docs/research/lora-pilot.md).
 
-| | random | rules | Jev | Decider + LoRA |
-|---|---|---|---|---|
-| kills made with another wolf nearby | 0.31 ± 0.06 | 0.40 ± 0.10 | 0.74 ± 0.03 | 0.66 ± 0.05 |
-| sheep clustering (1.0 = random placement) | 1.25 ± 0.08 | 1.58 ± 0.23 | 2.52 ± 0.15 | not computed |
-| seeds where both species die out | 0 / 5 | 0 / 5 | 2 / 5 | 2 / 5 |
-| median time per decision | | | 0.207 s (API) | 0.126 s (6 GB laptop GPU) |
-| cost of five seeds | $0 | $0 | about $11.50 | $0 |
+## Limits
 
-- Jev wolves kill in company about twice as often as random or rules wolves, and Jev
-  sheep cluster twice as much as random ones. Jev's worlds are also harsher: both
-  species died out in two of the five seeds.
-- The student was trained on 10,000 of Jev's decisions from seeds 0–3 of these runs. It
-  keeps most of the pack hunting (0.66 against 0.74), dies out in as many seeds, and
-  costs nothing to run.
-- On held-out decisions, an earlier adapter trained on the `baseline` world picks Jev's
-  top action 97 % of the time; the untrained model manages 22 %
-  ([`docs/research/lora-pilot.md`](docs/research/lora-pilot.md)).
+- The results come from one kind of world, with five runs per brain.
+- The student was trained on four of the five islands it is compared on.
+- The laws say that a wolf kills more often with other wolves near its prey. Nothing tells
+  wolves to form a pack, but packs may partly be a response to that law.
+- Calibration is measured against Jev's answers. Whether the moves turned out well for the
+  animal is not measured.
 
-## Setup
+## Run it yourself
 
-Needs [uv](https://docs.astral.sh/uv/); it installs Python 3.12 from `.python-version`.
+### Setup
+
+You need [uv](https://docs.astral.sh/uv/), which installs Python 3.12 for you. The `random`
+and `rules` brains need no API key and no GPU.
 
 ```
+git clone https://github.com/AnesCenanovic/herdmind.git
+cd herdmind
 uv sync
-cp .env.example .env                       # then set OPENROUTER_API_KEY (only for Jev)
-uv sync --extra train                      # the Decider student, on a GPU machine
-uv sync --extra train --extra gguf         # the faster llama.cpp backend for Decider
 ```
 
-## Running
+The two AI brains need a little more:
 
-The app is the easiest way in. It shows every run in `runs/` with its batch and run
-pages and replays, has a world builder for every world number, and starts live runs. It
-runs locally and reads from disk:
+```
+cp .env.example .env                       # Jev: then set OPENROUTER_API_KEY
+uv sync --extra train                      # Decider: needs an NVIDIA GPU
+uv sync --extra train --extra gguf         # Decider through llama.cpp, about 9x faster on Windows
+```
+
+The trained adapters are not published yet. Without one, `decider` runs the untrained base
+model, which it downloads on first use.
+
+### The app
 
 ```
 uv run python scripts/app.py          # opens http://127.0.0.1:8766
 ```
 
-Variants saved in the builder go to the gitignored `configs/local/variants/`. Batches
-started from the app are `demo` batches, for looking rather than results.
+![The app replaying a Jev run, with one sheep's options and what it perceived](docs/ui-design/06b-run-replay.png)
 
-The catalogue in `configs/catalogue/` holds ready-made setups (world, brains, seeds,
-steps). One command runs a setup and writes its tables, population figure and a replay
-into `runs/<date>-demo-<setup>/`:
+The app has a library of your runs with their replays, a builder for every number in a
+world, and live runs. Click an animal to see what it perceived and the odds it gave each
+move. The library starts empty, because run folders are not in the repo. Worlds you save go
+to the gitignored `configs/local/variants/`, and batches started here are `demo` batches,
+for looking and not for results.
+
+### The command line
+
+The catalogue has ready-made setups. One command runs a setup and writes its tables, a
+population figure and a replay into `runs/<date>-demo-<setup>/`:
 
 ```
 uv run python scripts/catalogue.py list               # every setup and what it shows
 uv run python scripts/catalogue.py run micro-rules    # about 40 s
 ```
 
-Worlds are declared in YAML. `configs/islands.yaml` is the main world: a generated map
-with rock, grass islands and grouped starts. `configs/baseline.yaml` has the same laws on
-an open, scattered map (and some different numbers), and `configs/micro.yaml` and
-`configs/herd.yaml` are simpler. Every run is written into a batch, for example
-`runs/20261129-try-first-look/micro_rules_100st_s0/`; [`docs/runs.md`](docs/runs.md)
-explains the names and what each file holds.
+Worlds are YAML files. `configs/islands.yaml` is the main one: a generated map with rock,
+grass islands and grouped starts. `configs/baseline.yaml` has the same laws on an open map
+(and some different numbers), and `configs/micro.yaml` and `configs/herd.yaml` are simpler.
 
 ```
 uv run python scripts/run_world.py configs/micro.yaml --batch try-first-look --why "first run"
 uv run python scripts/sweep.py configs/micro.yaml --batch eval-micro --why "baseline" --seeds 5
 uv run python scripts/sweep.py configs/micro.yaml --batch eval-brains --why "compare" --compare random rules rules+jev
 uv run python scripts/render_run.py runs/<batch>/<run>         # replay.html for a run
-uv run python scripts/live_view.py configs/micro.yaml           # watch a world live, hover for probabilities
+uv run python scripts/live_view.py configs/micro.yaml          # watch a world live, hover for probabilities
 uv run python scripts/world_metrics.py runs/<batch>            # population, herding and pack metrics
 uv run python scripts/system_metrics.py runs/<batch>           # latency, cache hits, $/1k decisions per brain
 uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir runs/<batch>
+uv run python scripts/reproduce.py runs/<batch>                # rerun a batch and check it comes out the same
 uv run python scripts/jev_smoke.py                             # check Jev access (--brain clef: the fallback)
 ```
 
-`live_view.py` has a settings panel: move the sliders (wolves, sheep, energy, breeding,
-grass, seed and more) and press *Restart with these settings*. The changes stay in
-memory, so a live view never edits a world file and never counts as a result. The
-sliders and their ranges are in `configs/demo/live.yaml`.
+Jev costs money. A 500-step `islands` run is about $2.31, and each run stops at the cap in
+`configs/brains/jev/default.yaml`.
 
-Runs use the current patch of the world numbers. Add `--local` to apply personal
-overrides from the gitignored `configs/local/overrides.yaml`; such runs are marked as
-not current-patch.
+[`docs/runs.md`](docs/runs.md) explains how runs are named and what each file holds. Runs
+use the current patch of the world numbers. `--local` applies your own overrides from the
+gitignored `configs/local/overrides.yaml` and marks the run as not current-patch.
 
 ## Documentation
 
-- [`docs/parts/`](docs/parts/README.md): how the code fits together, one page per part
-  (world, encoding, brains, evaluation, distillation, viewing).
-- [`docs/research/`](docs/research/): the notes behind each decision: the Jev API and its
-  cost, the Decider model, the LoRA pilot, the emergence metrics, llama.cpp, and a
-  perception bias we found through the teacher's data.
+- [`docs/parts/`](docs/parts/README.md): how the code fits together, one page per part.
+- [`docs/research/`](docs/research/): the notes behind each decision, from the Jev API and
+  its cost to a perception bias we found in the teacher's data.
 - [`docs/run-log.md`](docs/run-log.md): every run worth keeping, with its headline numbers.
-- [`docs/patch-notes.md`](docs/patch-notes.md): how the world numbers got where they are.
-  World balance is settled in dedicated balance sessions, and open balance issues are in
-  `docs/balance/queue.yaml`.
+- [`docs/patch-notes.md`](docs/patch-notes.md): how the world's numbers got where they are.
 - [`docs/ui-design.md`](docs/ui-design.md): the app's design.
-- `herdmind-backlog.html`: the project backlog, open in a browser.
+- `herdmind-backlog.html`: the project backlog. Open it in a browser.
 
 ## Development
 
@@ -132,6 +192,20 @@ uv run pytest -m "not slow" -q
 uv run ruff check . && uv run ruff format --check .
 ```
 
-Work happens on branches merged by pull request; `main` is protected. The project rules
+Work happens on branches merged by pull request, and `main` is protected. The project rules
 (shared contracts, seeding, what may use the network, how runs are named) are in
 `.claude/CLAUDE.md`.
+
+## Team
+
+Anes Ćenanović, Faris Crnčalo, Zejneb Kost and Esma Dizdarević. Made for the course Metode i
+primjene vještačke inteligencije (MPVI) at the Faculty of Electrical Engineering, University
+of Sarajevo, winter semester 2026/27.
+
+Built on [Mesa](https://github.com/projectmesa/mesa),
+[Mapika Decider 2B](https://huggingface.co/Mapika/decider-2b),
+[llama.cpp](https://github.com/ggml-org/llama.cpp) and Jev 1.13 by TypeSafe. The training
+method follows Hinton et al., *Distilling the Knowledge in a Neural Network* (2015), and Hu
+et al., *LoRA* (ICLR 2022).
+
+To cite herdmind, use [`CITATION.cff`](CITATION.cff). The code is under the [MIT License](LICENSE).
