@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: If you use herdmind, please cite it as below.
+title: "herdmind: emergent behaviour in a predator-prey simulation driven by decision models"
+type: software
+authors:
+  - {given-names: Anes, family-names: Ćenanović, affiliation: "University of Sarajevo, Faculty of Electrical Engineering"}
+  - {given-names: Faris, family-names: Crnčalo, affiliation: "University of Sarajevo, Faculty of Electrical Engineering"}
+  - {given-names: Zejneb, family-names: Kost, affiliation: "University of Sarajevo, Faculty of Electrical Engineering"}
+  - {given-names: Esma, family-names: Dizdarević, affiliation: "University of Sarajevo, Faculty of Electrical Engineering"}
+abstract: >-
+  Wolves and sheep on a grid act on the probabilities of an interchangeable decision model:
+  random, hand-written rules, a hosted model (Jev) or a small local model distilled from it
+  (Decider 2B). The project measures herding, pack hunting and population dynamics under each.
+keywords: [agent-based modelling, emergent behaviour, predator-prey, knowledge distillation, calibration]
+repository-code: https://github.com/AnesCenanovic/herdmind
+license: MIT
