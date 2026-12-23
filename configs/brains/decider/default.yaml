@@ -11,7 +11,7 @@ device: cuda            # RTX 4050 Laptop, 6 GB; eager mode (no Triton on Window
 dtype: bfloat16         # 3.8 GB of weights; compute capability 8.9 runs bf16 natively
 batch_size: 16          # TODO(verify): batch 32 fit with a toy prompt; ours carry a ~700-token briefing
 max_ctx_tokens: 1536    # as in training (configs/train/pilot-lora.yaml)
-temperature: 1.0        # raw model; item 44 refits it on our own logs
+temperature: 1.0        # raw model; the fitted student is lora-jev-islands-v1-t093
 adapter: ""             # base weights only; a LoRA profile names its adapter file here
 lora:                   # the adapter's shape as trained (unused without an adapter)
   rank: 64

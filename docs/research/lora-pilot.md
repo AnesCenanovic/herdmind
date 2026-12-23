@@ -204,7 +204,8 @@ softmax(logits / T), and T below 1 sharpens them. It was fitted on 2,000 rows of
 that the adapter was not trained on (the notebook trained on the first 10,000 of the 20,000
 train rows; these are the next 2,000), then tested on the 2,000 seed-4 rows above. The fit
 minimises KL(Jev ‖ student) on Jev's full odds (`distill/calibrate.py`). The notebook saves
-the odds it needs as `odds.json`; `scripts/fit_temperature.py <odds.json>` prints this table.
+the odds it needs as `odds.json`; `scripts/fit_temperature.py <odds.json>` prints this table
+(the intervals and the per-species values came from a one-off script).
 
 **T = 0.93** (95 % bootstrap interval 0.925–0.935; sheep alone 0.915, wolves alone 0.95).
 

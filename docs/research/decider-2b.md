@@ -104,7 +104,8 @@ reordered into the displayed order using `perms`. The stock cross-entropy recipe
 is the hard-label baseline for the comparison.
 
 *Later:* `distill_loss` in `distill/pilot.py` has both (`labels: soft | hard` in the
-training config). Both trained adapters use the KL loss.
+training config). The adapters we use have the KL loss; a hard-label one was trained to compare
+and scored worse ([lora-pilot.md](lora-pilot.md)).
 
 `DecisionModel` adds no trainable parameters, so LoRA is a matter of wrapping
 `lm.model` with PEFT. It also supports gradient checkpointing.

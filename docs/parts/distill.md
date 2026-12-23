@@ -4,10 +4,10 @@
 answer like the hosted teacher (Jev). The research question is whether it keeps the
 teacher's behaviour and calibration at a fraction of the cost and latency.
 
-Two adapters are trained, each on 10,000 Jev decisions: `lora-jev-baseline-v1` on the
+We use two adapters, each trained on 10,000 Jev decisions: `lora-jev-baseline-v1` on the
 `baseline` world and `lora-jev-islands-v1` on `islands`, the main world. The islands student
 has been run against Jev on the same five seeds (see the README's results and
-`docs/run-log.md`).
+`docs/run-log.md`). A third, trained on hard labels only to compare, scored worse.
 
 ## The pipeline
 
