@@ -164,3 +164,17 @@ def test_a_reply_without_cost_stops_the_run_instead_of_disabling_the_cap(tmp_pat
 
     with pytest.raises(JevError, match="usage.cost"):
         JevBrain(_params(tmp_path), "default", no_cost).decide_batch(_qs())
+
+
+def test_offline_brain_answers_from_the_cache_and_never_asks(tmp_path):
+    """A free rerun replays cached answers; a miss fails instead of paying."""
+    from herdmind.brains.jev import JevOfflineError, offline_backend
+
+    params, qs = _params(tmp_path), _qs()
+    paid = JevBrain(params, "default", FakeJev()).decide_batch(qs[:1])
+    offline = JevBrain(params, "default", offline_backend(params))
+    again = offline.decide_batch(qs[:1])
+    assert again[0].probs == paid[0].probs and again[0].cached
+    assert offline.usage["cost_usd"] == 0
+    with pytest.raises(JevOfflineError):
+        offline.decide_batch(qs[1:])

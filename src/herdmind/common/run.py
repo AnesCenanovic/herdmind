@@ -68,6 +68,15 @@ def _git_dirty() -> bool:
         return True
 
 
+def code_state() -> tuple[str, bool]:
+    """The commit this checkout is on and whether it has uncommitted changes.
+
+    What meta.json records as ``commit`` and ``dirty``, so a later rerun can tell
+    whether it runs the same code.
+    """
+    return _git_commit(), _git_dirty()
+
+
 def batch_name(purpose: str, slug: str, day: date | None = None) -> str:
     """``<yyyymmdd>-<purpose>-<slug>``: the date first, so batches sort by time.
 

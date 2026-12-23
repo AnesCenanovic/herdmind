@@ -25,12 +25,14 @@ def run_experiment(
     batch_dir: str | Path,
     overrides: Mapping[str, Any] | None = None,
     variant: str = "",
+    offline: bool = False,
 ) -> Path:
     """Run ``spec`` with ``overrides`` merged last into ``batch_dir`` and return its folder.
 
     The folder is named by ``common.run.run_name``. The overrides are recorded in
     meta.json next to the patch version, so the run says whether it used the shared
-    numbers, and ``variant`` puts that in the folder name too.
+    numbers, and ``variant`` puts that in the folder name too. ``offline`` builds the
+    brains for a free rerun (``brains.registry.make_brain``).
 
     Raises:
         ValueError: If there are overrides but no ``variant`` name to show them by.
@@ -40,7 +42,7 @@ def run_experiment(
         raise ValueError("a run with overrides needs a variant name, or it reads as current-patch")
     spec = apply_overrides(spec, overrides)
     choices = spec.brain_choices()
-    brains = make_brains(choices)
+    brains = make_brains(choices, offline=offline)
     name = run_name(spec.name, choices, spec.steps, spec.seed, spec.world_seed, variant)
     meta = {
         "world": spec.name,
