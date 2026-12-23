@@ -50,6 +50,10 @@ class JevBudgetError(JevError):
     """This brain has spent its ``max_cost_usd``; the run stops instead of spending more."""
 
 
+class JevOfflineError(JevError):
+    """An offline brain met a request that is not in the cache; it never asks Jev."""
+
+
 class JevHTTPError(JevError):
     """The request failed; ``status`` is the HTTP code, or None if nothing came back."""
 
@@ -159,6 +163,21 @@ def http_backend(p: JevParams) -> Backend:
             return resp.json()
         except ValueError as e:  # truncated or HTML 200: transient, so retried
             raise JevHTTPError(None, f"non-JSON reply: {resp.text}") from e
+
+    return post
+
+
+def offline_backend(p: JevParams) -> Backend:
+    """A backend that refuses every request, for reruns that may only read the cache.
+
+    Checking that a run reproduces must not cost money: a cached answer is enough to
+    replay it, and a missing one means the rerun has already left the recorded path.
+    """
+
+    def post(body: dict[str, Any]) -> dict[str, Any]:
+        raise JevOfflineError(
+            "this request is not in the cache, and an offline Jev brain never asks the API"
+        )
 
     return post
 
