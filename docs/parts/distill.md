@@ -25,7 +25,9 @@ Jev runs ──► decisions.parquet ──► build_dataset ──► train/val
    gitignored `data/datasets/<name>/`.
 3. **Train** with LoRA: only a small adapter is trained instead of the whole model,
    which fits a free Colab T4. `notebooks/lora_train.ipynb` trains the student and scores
-   it against Jev on held-out rows. The pilot, `pilot.py`
+   it against Jev on held-out rows. `LABELS` picks what it learns: `soft` (Jev's full odds,
+   the adapters we use) or `hard` (only Jev's top pick, which scored worse). It also saves `odds.json`, from which
+   `scripts/fit_temperature.py` fits the student's temperature. The pilot, `pilot.py`
    (`scripts/pilot_lora.py configs/train/pilot-lora.yaml`), only times a few steps to
    show what training costs on a machine; [lora-pilot.md](../research/lora-pilot.md) has
    its results and the first adapter's scores.

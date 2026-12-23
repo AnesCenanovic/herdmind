@@ -192,10 +192,77 @@ Agreement by species: sheep 0.952 (1,063 rows), wolves 0.875 (937).
   moves, as the mean top probability also shows.
 - **llama.cpp matches the notebook:** 0.916 and 0.0225 against torch's 0.92 and 0.023.
 
-Not done: confidence intervals (`bootstrap_ci`), all 31,532 seed-4 rows, the base model's
-Brier and NLL (needs the torch backend, about 1.1 s per decision), and calibration against
+The base model's Brier, NLL and ECE came later, with the hard-label run below. Not done:
+confidence intervals (`bootstrap_ci`), all 31,532 seed-4 rows, and calibration against
 outcomes (whether a move turned out well), for which no label is defined yet. The scoring
 script was a one-off and is not in the repo.
+
+### Temperature (2026-12-23)
+
+The student is a little less sure than Jev, so one temperature was fitted: odds =
+softmax(logits / T), and T below 1 sharpens them. It was fitted on 2,000 rows of seeds 0–3
+that the adapter was not trained on (the notebook trained on the first 10,000 of the 20,000
+train rows; these are the next 2,000), then tested on the 2,000 seed-4 rows above. The fit
+minimises KL(Jev ‖ student) on Jev's full odds (`distill/calibrate.py`). The notebook saves
+the odds it needs as `odds.json`; `scripts/fit_temperature.py <odds.json>` prints this table.
+
+**T = 0.93** (95 % bootstrap interval 0.925–0.935; sheep alone 0.915, wolves alone 0.95).
+
+| measure, held-out seed 4 | T = 1 | T = 0.93 | perfect copy of Jev |
+|---|---|---|---|
+| agreement (top choice = Jev's) | 0.916 | 0.916 | 1 |
+| KL(Jev ‖ student) | 0.0225 | 0.0207 | 0 |
+| Brier (vs Jev's top pick) | 0.249 | 0.231 | 0.218 |
+| NLL (vs Jev's top pick) | 0.543 | 0.508 | 0.484 |
+| mean top probability | 0.622 | 0.646 | 0.647 |
+
+- **The gain is real but small.** KL falls by 0.0019 (95 % interval 0.0015–0.0022), about
+  8 %. The student is now as sure as Jev on average. What is left is not a matter of
+  confidence, so no temperature can remove it. The top choice never changes with T.
+- **Do not fit to Jev's top pick.** That fit runs to the edge of the search range (T = 0.5):
+  Brier and NLL fall below a perfect copy's, while KL gets nine times worse (0.209). Against
+  a teacher's top pick, lower is only better down to the perfect copy's score.
+- The temperature is in its own profile, `lora-jev-islands-v1-t093`. The recorded islands
+  runs used T = 1.0 (`lora-jev-islands-v1`), and no world has been run with 0.93 yet.
+
+### Soft against hard labels (2026-12-23)
+
+Soft labels train on Jev's full odds (KL); hard labels only on its top pick (cross-entropy).
+A second adapter was trained with `LABELS = "hard"` in `notebooks/lora_train.ipynb`, on the
+same 10,000 rows in the same order and with the same settings, so the labels are the only
+difference. Scored on the 2,000 seed-4 rows above, with each student's own best temperature
+from the 2,000 fit rows:
+
+| measure | untrained | soft | soft, T = 0.93 | hard | hard, T = 3.15 | perfect copy of Jev |
+|---|---|---|---|---|---|---|
+| agreement (top choice = Jev's) | 0.228 | 0.916 | 0.916 | 0.859 | 0.859 | 1 |
+| KL(Jev ‖ student) | 1.217 | 0.023 | 0.021 | 0.858 | 0.102 | 0 |
+| Brier (vs Jev's top pick) | 0.976 | 0.249 | 0.231 | 0.187 | 0.278 | 0.218 |
+| NLL (vs Jev's top pick) | 2.220 | 0.543 | 0.508 | 0.346 | 0.602 | 0.484 |
+| ECE (vs Jev's top pick, 15 bins) | 0.345 | 0.295 | 0.271 | 0.025 | 0.245 | 0.353 |
+| mean top probability | 0.572 | 0.622 | 0.646 | 0.878 | 0.614 | 0.647 |
+
+- **Soft labels win.** Hard labels lose 5.7 points of agreement (95 % bootstrap interval
+  4.2–7.2) and their KL is about 38 times higher.
+- **The hard student is far too sure.** It puts more than 0.95 on one move in 62 % of
+  decisions; Jev does so in 0.3 %. The world samples from these odds, so this should change
+  how animals behave, not only how the student scores.
+- **Temperature does not rescue it.** At its best value, T = 3.15, KL is still about five
+  times the soft student's. Flatter odds cannot bring back how Jev ranks the other moves.
+- **Its better Brier, NLL and ECE are not a win.** Their label is Jev's top pick, which is
+  what hard labels train for, so the hard student even "beats" a perfect copy of Jev. Agreement
+  and KL are the measures to compare on.
+
+The untrained and hard columns were scored in the notebook (torch, Colab T4), the soft ones
+through llama.cpp. The hard adapter was also run through llama.cpp on 400 of these rows: 399 of
+the 400 top choices match and KL is 0.852 against the notebook's 0.855.
+
+One training run per label kind, and the hard student has not run in a world. We keep the soft
+adapter.
+
+**Publishing the adapters** (Hugging Face Hub) is future work. TypeSafe's customer agreement
+([section 3.3(b)](https://typesafe.ai/legal/mca), version of 17 December 2026) limits what may
+be done with Jev's outputs, so it needs TypeSafe's permission first.
 
 ## Choices made for the pilot
 

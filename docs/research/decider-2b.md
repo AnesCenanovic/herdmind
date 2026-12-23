@@ -73,8 +73,8 @@ and breaks calibration. `decider/calibrate.py` can refit temperatures on our own
 `records.jsonl` lines of `{"type", "logits" or "probs", "gold"}` and minimises NLL,
 per type, with a fallback to a default if a type has fewer than 50 rows.
 
-*Later:* every Decider profile runs the raw model (temperature 1.0), which is how the
-trained adapters were scored. No temperature has been refitted on our data.
+*Later:* the Decider profiles run the raw model (temperature 1.0), except
+`lora-jev-islands-v1-t093`: 0.93, fitted to Jev's odds ([lora-pilot.md](lora-pilot.md)).
 
 ## Training
 
