@@ -3,1113 +3,174 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Herdmind Backlog</title>
+<title>herdmind backlog</title>
+<!-- The app's own look. Open this file from the repo, or the stylesheet and fonts are missing. -->
+<link rel="stylesheet" href="src/herdmind/app/static/app.css">
+<link rel="icon" href="data:,">
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--muted:#666;--line:#d0d0d0;--head:#f2f2f2;--done:#eef6ee;--ready:#1a7f37;--wait:#9a6700;--link:#0b57d0}
-@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e6e6e6;--muted:#9a9a9a;--line:#3a3a3a;--head:#222;--done:#18261b;--ready:#56c271;--wait:#d6a33a;--link:#8ab4f8;color-scheme:dark}}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4}
-.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:22px;margin:0 0 4px}
-p{margin:0 0 12px;color:var(--muted)}
-.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:12px 0}
-.bar label{display:flex;gap:6px;align-items:center}
-#msg{color:var(--muted);min-height:1.4em}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:860px}
-th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{background:var(--head);font-weight:600;white-space:nowrap}
-td.num,td.deps,td.bundle{white-space:nowrap}
-tr.done td{background:var(--done)}
-tr.done td.title{color:var(--muted)}
-.note{display:block;color:var(--muted);font-size:12px}
-.ready{color:var(--ready);font-weight:600}
-.wait{color:var(--wait)}
-input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:3px 6px}
-button{cursor:pointer}
-input.who{width:110px}
+.page{max-width:1100px}
+.head{display:flex;align-items:center;gap:12px;margin-top:6px}
+.icon{background:var(--accent);border:3px solid var(--ink);padding:5px 7px;line-height:0}
+.icon svg{width:34px;height:26px;shape-rendering:crispEdges}
+.left{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}
+.left h3,.left p{overflow-wrap:anywhere}
+.left h3{font-size:17px;font-weight:800;line-height:1.3;margin:10px 0 6px}
+.left .row{justify-content:space-between}
+.review{background:var(--mint)}.progress{background:var(--shadow)}.open{background:var(--panel)}
+.grp:first-child{border-top:0;padding-top:0;margin-top:0}
+.done{list-style:none;margin:0;padding:0 0 10px}
+.done li{display:grid;grid-template-columns:34px 1fr;border-top:2px solid var(--line);padding:8px 0}
+.done b{display:block;font-weight:700}
+.done div{min-width:0;overflow-wrap:anywhere}
+code{font-size:.92em}
+@media (max-width:800px){.hd .boxes{display:flex}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Herdmind backlog</h1>
-  <p>Changes are kept in this browser. Click <b>Save as file</b> to get a copy with your changes built in, then commit or share that file.</p>
-  <div class="bar">
-    <label><input type="checkbox" id="hide-done"> Hide done</label>
-    <label><input type="checkbox" id="only-ready"> Only ready to start</label>
-    <label>Type <select id="type-filter"><option value="">All</option><option>code</option><option>research</option><option>low-code</option><option>experiment</option></select></label>
-    <button id="save">Save as file</button>
-    <button id="reset">Discard browser changes</button>
-    <span id="count"></span>
-  </div>
-  <div id="msg"></div>
-  <div class="scroll">
-    <table>
-      <thead><tr><th>#</th><th>Item</th><th>Type</th><th>Deps</th><th>Bundle with</th><th>Ready</th><th>Assignee</th><th>Status</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="sheep" viewBox="0 0 14 11"><path fill="#2e2740" d="M2 1h8v1h-8zM1 2h2v1h-2zM9 2h4v1h-4zM0 3h2v1h-2zM12 3h2v1h-2zM0 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM13 5h1v1h-1zM0 6h2v1h-2zM11 6h3v1h-3zM1 7h2v1h-2zM11 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h2v1h-2zM9 8h1v1h-1zM11 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM6 9h2v1h-2zM9 9h1v1h-1zM11 9h1v1h-1zM2 10h10v1h-10z"/><path fill="#fffaf0" d="M3 2h6v1h-6zM2 3h8v1h-8zM1 4h9v1h-9zM11 4h1v1h-1zM1 5h9v1h-9zM2 6h9v1h-9z"/><path fill="#6b5a6e" d="M10 3h2v1h-2zM10 4h1v1h-1zM12 4h1v1h-1zM10 5h3v1h-3zM3 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1z"/><path fill="#e3d8c6" d="M3 7h8v1h-8z"/></symbol>
+<symbol id="wolf" viewBox="0 0 14 10"><path fill="#2e2740" d="M9 0h5v1h-5zM8 1h2v1h-2zM11 1h1v1h-1zM13 1h1v1h-1zM0 2h3v1h-3zM8 2h1v1h-1zM13 2h1v1h-1zM0 3h1v1h-1zM2 3h7v1h-7zM13 3h1v1h-1zM0 4h2v1h-2zM12 4h2v1h-2zM1 5h1v1h-1zM11 5h3v1h-3zM1 6h2v1h-2zM11 6h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h2v1h-2zM9 7h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h2v1h-2zM9 8h1v1h-1zM11 8h1v1h-1zM2 9h10v1h-10z"/><path fill="#8e8aa6" d="M10 1h1v1h-1zM12 1h1v1h-1zM9 2h4v1h-4zM1 3h1v1h-1zM9 3h1v1h-1zM11 3h2v1h-2zM2 4h10v1h-10zM2 5h2v1h-2zM9 5h2v1h-2zM3 6h8v1h-8zM3 7h1v1h-1zM5 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1z"/><path fill="#ffd36e" d="M10 3h1v1h-1z"/><path fill="#d6d2e6" d="M4 5h5v1h-5z"/></symbol>
+</svg>
+<header class="hd">
+  <span class="mark">herd<span class="mind">mind</span></span>
+  <div class="boxes"><a href="https://github.com/AnesCenanovic/herdmind">GitHub</a></div>
+</header>
+<main class="page">
+  <h1 class="h1">Backlog</h1>
+  <div class="tiles" id="tiles"></div>
+  <div class="head"><span class="icon"><svg aria-hidden="true"><use href="#wolf"/></svg></span><h2 class="h1">Left to finish</h2></div>
+  <div class="left" id="left"></div>
+  <div class="head"><span class="icon"><svg aria-hidden="true"><use href="#sheep"/></svg></span><h2 class="h1">Finished</h2></div>
+  <div class="box" id="finished"></div>
+</main>
 
+<!-- One item per line. status: open, progress, review, done or dropped.
+     The note of an unfinished item says what finishes it. -->
 <script type="application/json" id="data">
 [
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "1",
-  "label": "1",
-  "note": "Closed by #1, #2",
-  "order": 1,
-  "status": "done",
-  "title": "Shared Claude Code setup: CLAUDE.md, guard/format hooks, reviewer agent, no-Claude-credit rule",
-  "type": "low-code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "2",
-  "label": "2",
-  "note": "Closed by #1, #3",
-  "order": 2,
-  "status": "done",
-  "title": "CI: forbidden-file checks, notebook outputs, ruff, pytest",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "3",
-  "label": "3",
-  "note": "Closed by #3",
-  "order": 3,
-  "status": "done",
-  "title": "Python scaffold: uv project, `src/herdmind` package, seeded RNG + tests",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "4",
-  "label": "4",
-  "note": "Closed by #4",
-  "order": 4,
-  "status": "done",
-  "title": "Jev access verified through OpenRouter Decisions API (`scripts/jev_smoke.py`)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "5",
-  "label": "5",
-  "note": "Closed by #8",
-  "order": 5,
-  "status": "done",
-  "title": "CODEOWNERS (Anes, Faris) + branch protection: every PR needs a code-owner approval",
-  "type": "low-code"
- },
- {
-  "assignee": "",
-  "bundle": "7",
-  "deps": [],
-  "id": "6",
-  "label": "6",
-  "note": "Closed by #6",
-  "order": 6,
-  "status": "done",
-  "title": "Shared contracts: `Question`, `Decision`, `Brain` protocol + a reusable contract-test helper. Unblocks most code.",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "6",
-  "deps": [
-   "6"
-  ],
-  "id": "7",
-  "label": "7",
-  "note": "Partly done in #12: soft-weighted heuristic brain (rules-0.2.0, handles distance options) + registry with per-species brains, contract-tested. Ignores the briefing by design. Params moved to configs/brains/rules/default.yaml (RulesParams, profile + hash in meta.json) in #24.",
-  "order": 7,
-  "status": "done",
-  "title": "Rules brain: hand-written baseline that returns probabilities for wolves and sheep",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "7",
-  "deps": [
-   "6"
-  ],
-  "id": "8",
-  "label": "8",
-  "note": "Closed by #23. `brains/uniform.py`, registered as `random` (random-1.0.0), contract-tested.",
-  "order": 8,
-  "status": "done",
-  "title": "Random brain: equal probability for every offered option. Null baseline: shows what the world produces with no intelligence, separates a broken config from a weak model; emergent behaviour only counts if it clearly beats it",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "10",
-  "deps": [],
-  "id": "9",
-  "label": "9",
-  "note": "Closed by #7, #14",
-  "order": 9,
-  "status": "done",
-  "title": "Repo housekeeping: remove stop hook, pin Python 3.12 (`.python-version`), add `.env.example`, Windows + Google-docstring rules in CLAUDE.md, tidy `jev_smoke.py` (wrong filename in docstring, no `main()`)",
-  "type": "low-code"
- },
- {
-  "assignee": "",
-  "bundle": "9",
-  "deps": [],
-  "id": "10",
-  "label": "10",
-  "note": "Partly done in #12: OmegaConf loader into WorldSpec, two seeds (world_seed = layout, seed = run), start_run() (config, seeds, brains + model_version per species, commit, dirty flag, versions), run_experiment(). Closed by #23: the multi-seed sweep / seed override moved to item 39.",
-  "order": 10,
-  "status": "done",
-  "title": "Config + run folders: YAML/dataclass loader (OmegaConf), `start_run()` writing config snapshot, commit, seed, versions",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "34",
-  "deps": [
-   "6"
-  ],
-  "id": "11",
-  "label": "11",
-  "note": "Partly done in #12: Mesa torus world split into agents / perception / model; kills, breeding, disease and energy burn come from swappable laws; speed; one batch call per brain; sampled actions; step in phases (move, graze, hunt, upkeep) so turn order does not decide outcomes; a wrong number of probabilities is an error; micro.yaml + pack-hunters.yaml (deliberately not tuned for outcomes). Closed by #23: balancing from real runs moved to item 38, a position index for larger worlds to item 46.",
-  "order": 11,
-  "status": "done",
-  "title": "Mesa wolf–sheep world: grid, energy, eating, breeding, death; each step asks a Brain and samples the action; micro-scenario config",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "15",
-  "deps": [],
-  "id": "12",
-  "label": "12",
-  "note": "Closed by #18. Write-up: docs/research/jev-decisions-api.md. Docs say `choice` returns `probabilities` for every option (soft labels possible), likely rounded to 2 decimals. Raw-response checks left as TODO(verify): no API key was available.",
-  "order": 12,
-  "status": "done",
-  "title": "Research: Jev Decisions API. Limits (state size, max options, rate limits), pricing, batching. Key question: does `choice` return a probability for every option or only the top one plus confidence? Soft-label distillation depends on it.",
-  "type": "research"
- },
- {
-  "assignee": "",
-  "bundle": "37",
-  "deps": [
-   "6",
-   "12"
-  ],
-  "id": "13",
-  "label": "13",
-  "note": "Closed by #25",
-  "order": 13,
-  "status": "done",
-  "title": "Jev client + brain on the Decisions API: disk cache, retries/backoff, cost + latency log, fake backend for tests, parallel calls per step",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "36",
-  "deps": [
-   "6"
-  ],
-  "id": "14",
-  "label": "14",
-  "note": "Closed by #20. Follow-up #22: DecisionRecord built with keyword args. Parquet is the future training dataset; the loader switches to it in item 41.",
-  "order": 14,
-  "status": "done",
-  "title": "Decision log schema + logger (state, options, full distribution, chosen action, world/seed ids → parquet)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "12",
-  "deps": [],
-  "id": "15",
-  "label": "15",
-  "note": "Closed by #13. Write-up: docs/research/decider-2b.md. Left for item 21: check BF16 + fla kernels on a Colab/Kaggle T4. Open contract question (question text) needs a team decision before item 40.",
-  "order": 15,
-  "status": "done",
-  "title": "Research: Mapika Decider 2B. Weights and licence, input format, LoRA recipe, VRAM needs; where we can train (Windows native vs WSL2 vs Colab/Kaggle)",
-  "type": "research"
- },
- {
-  "assignee": "",
-  "bundle": "17",
-  "deps": [],
-  "id": "16",
-  "label": "16",
-  "note": "Closed by #16",
-  "order": 16,
-  "status": "done",
-  "title": "Research + write-up: emergence metrics. Exact definitions of pack-hunting rate, herd cohesion (order parameter), alarm-call survival effect, population cycle period, with references",
-  "type": "research"
- },
- {
-  "assignee": "",
-  "bundle": "16",
-  "deps": [],
-  "id": "17",
-  "label": "17",
-  "note": "Closed by #15",
-  "order": 17,
-  "status": "done",
-  "title": "Decision metrics: agreement, KL, ECE (15 bins), Brier, NLL, bootstrap CI; tests against hand-computed examples",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "19",
-  "deps": [
-   "16"
-  ],
-  "id": "18",
-  "label": "18",
-  "note": "Closed by #17. Agreed follow-up in #32: add coexistence steps and the ratio-vs-random baselines (clustering, pack company) to eval/world_metrics.py under distinct names, then remove eval/world.py. Done in #37: one module eval/world_metrics.py, definitions in configs/metrics/world.yaml; duplicate pack metric (newborn bias) and alarm-call metric dropped.",
-  "order": 18,
-  "status": "done",
-  "title": "World + emergence metrics implemented and tested on synthetic trajectories (pop series, extinction, Lotka–Volterra fit, item 16's metrics)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "18",
-  "deps": [],
-  "id": "19",
-  "label": "19",
-  "note": "Closed by #19. Population figure (mean ± std over seeds) is the first in the registry; switch it to item 18's population_series once #17 lands.",
-  "order": 19,
-  "status": "done",
-  "title": "Plot style + `make_figures.py` skeleton (figures generated from run folders only)",
-  "type": "low-code"
- },
- {
-  "assignee": "",
-  "bundle": "39",
-  "deps": [
-   "13",
-   "18",
-   "34",
-   "36",
-   "38"
-  ],
-  "id": "20",
-  "label": "20",
-  "note": "Closed by #26 (verdict: go, no encoding change; docs/research/jev-pilot.md). Pack-hunting check blocked on pack-hunters balance (item 38).",
-  "order": 20,
-  "status": "done",
-  "title": "Gate: Jev pilot on micro-scenario. Does pack-like behaviour appear? Write down go / change encoding / fall back.",
-  "type": "experiment"
- },
- {
-  "assignee": "",
-  "bundle": "40",
-  "deps": [
-   "15"
-  ],
-  "id": "21",
-  "label": "21",
-  "note": "Closed by #21. Follow-up #22: weights pinned to revision 7614a6c (v12), float16 default, pilot trimmed to what it reports; Hub weight downloads allowed in distill/ (CLAUDE.md).",
-  "order": 21,
-  "status": "done",
-  "title": "Pilot LoRA fine-tune on a small synthetic set: measure time and memory, pick platform",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "35",
-  "deps": [
-   "11"
-  ],
-  "id": "22",
-  "label": "22",
-  "note": "Partly done in #24: offline replay.html per run (scripts/render_run.py: grid, scrub, population sparkline, events, hover energy). Closed by #34: next-move probabilities on hover/click in every replay, and scripts/live_view.py runs a world live in the browser (loopback only, in memory).",
-  "order": 22,
-  "status": "done",
-  "title": "Live demo view: world render, hover an animal to see its probabilities (rules brain first)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "6"
-  ],
-  "id": "23",
-  "label": "23",
-  "note": "Closed by #12",
-  "order": 23,
-  "status": "done",
-  "title": "Declarable worlds: one YAML per world with grid params, species traits (energy, metabolism, speed, vision, breeding, disease, predation), named swappable laws, per-species brains; the world rendered in English for people and as a briefing for brains",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "11"
-  ],
-  "id": "24",
-  "label": "24",
-  "note": "Closed by #12. `world/ledger.py`; the only population record (no separate populations file). ~420 KB per 100 steps on 20x20; may need a delta or binary format for big worlds. #31: grass is no longer stored, it is derived from the regrow timers.",
-  "order": 24,
-  "status": "done",
-  "title": "World ledger: exact board (grass, regrow timers, every animal's position and energy) after every step, in `ledger.jsonl`, readable back as `BoardState`s for replays, UI and world metrics",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "11"
-  ],
-  "id": "25",
-  "label": "25",
-  "note": "Closed by #24: /balance skill, runner agent, configs/balance/patch.yaml (patch 0.1.0) + docs/patch-notes.md, docs/run-log.md, gitignored configs/local/overrides.yaml merged last, meta.json records patch version + overrides, guard hook asks before edits to balance files. Runs default to the current patch; personal overrides apply only with --local.",
-  "order": 25,
-  "status": "done",
-  "title": "Balance and run infrastructure: balance sessions only via /balance, shared patch sheet with history, personal overrides, shared run log",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "25"
-  ],
-  "id": "26",
-  "label": "26",
-  "note": "Closed by #27",
-  "order": 26,
-  "status": "done",
-  "title": "Balance sessions as isolated worktree subagents (started on request from an everyday session), law code in world/laws/ balance-owned",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "27",
-  "label": "27",
-  "note": "Closed by #31: same-cell perception (\"wolf here\", rules-0.3.0), worktrees gitignored (runs were always dirty), git from repo root, train-extra versions in meta.json, load_rows drops a cut-off last line, perception tests, jev_smoke via the Jev brain, one requests.Session.",
-  "order": 27,
-  "status": "done",
-  "title": "Whole-repo audit fixes: perception blind spot, run records, smoke script, small cleanups",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "25",
-   "39"
-  ],
-  "id": "28",
-  "label": "28",
-  "note": "Closed by #31: docs/runs.md. Batches runs/<yyyymmdd>-<purpose>-<slug>/ with batch.json + summary.md + figures/; runs <world>[~<variant>]_<brains>_<steps>st_s<seed>; meta.json status/times/usage; briefing stored once (briefings.json), parquet gains batch + variant; scripts take --batch/--why/--runs-dir. Open: docs/balance-log.md process notes still name old folders (balance session).",
-  "order": 28,
-  "status": "done",
-  "title": "Run naming convention: batches, run names and one copy of each fact per run folder",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "11"
-  ],
-  "id": "29",
-  "label": "29",
-  "note": "Closed by #32: grid.max_bites (default 1; each eat takes one bite, a cell regrows one bite per grass_regrow_steps) and laws.eat_on_arrival (default false; sheep eat where they end each step, no 'eat' option). Ledger stores bites (older ledgers derived); briefing follows both. Bit-identical at the defaults. Switching worlds onto them is balance work.",
-  "order": 29,
-  "status": "done",
-  "title": "World mechanics: partial grass (bites per cell) and move-and-eat, both off by default",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "29",
-   "38"
-  ],
-  "id": "30",
-  "label": "30",
-  "note": "Closed by #33: predation kind group_odds (kill chance = predation_success + group_effect × (other wolves − other sheep within pack_radius), clipped; symmetric, stated as fact) in new world herd (micro + group_odds, effect 0.1, base 0.9); micro stays the no-reward control. laws.kill_radius parameter (default 0) adopted nowhere: at reach 1 rules wolves wiped out the sheep 5/5 (BAL-001).",
-  "order": 30,
-  "status": "done",
-  "title": "Herd-defence / pack-bonus law (group_odds), kill reach parameter and the herd world (patch 1.0.0)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "28"
-  ],
-  "id": "31",
-  "label": "31",
-  "note": "Closed by #35: configs/catalogue/<name>.yaml (world, brains, seeds, steps, about); scripts/catalogue.py list|run sweeps a setup into a demo batch with tables, world metrics, population figure and replay; paid-API setups need --yes. Launch setups: micro-rules, micro-random, herd-rules, herd-random, micro-jev. Batch purposes now try, demo, balance, eval, distill (smoke and pilot merged into try).",
-  "order": 31,
-  "status": "done",
-  "title": "Catalogue of ready-made setups: the quick way to run a world and see its results",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "25"
-  ],
-  "id": "32",
-  "label": "32",
-  "note": "Closed by #35: worlds.lock.yaml + test (a world, or a spec.py default it relies on, cannot change without a patch); scripts/patch.py diff|bump writes version, lock and a pre-filled patch-notes entry; only the current patch runs, patch notes are the archive. Strict balance queue format and rules (world/balance_queue.py). The lock and queue files themselves come with item 33.",
-  "order": 32,
-  "status": "done",
-  "title": "Balance tooling: worlds lock, patch bump script and a strict balance queue format",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "32"
-  ],
-  "id": "33",
-  "label": "33",
-  "note": "Closed by #36: balance session (worktree subagent), patch 1.0.1. Also in #36: CLAUDE.md re-review norm (main no longer dismisses approvals on push). pack-hunters and pack-share retired to docs/balance/retired/ (BAL-003 discarded, pk020 dropped). Deleted law kinds pack, pack_share, chance, needs_mate, fatal, contagious, movement, acting_order and params pack_size, mate_radius, contagion_radius, move_cost (grazing default now random_order); micro and herd runs byte-identical before/after (batches 20261204-balance-retire-pack-worlds and -after). BAL-001..007 in docs/balance/queue.yaml (only BAL-007 open), docs/balance-log.md frozen, patch-notes rules describe patch.py diff/bump and the lock, first worlds.lock.yaml written by bump, Patch.summary/open dropped.",
-  "order": 33,
-  "status": "done",
-  "title": "Balance cleanup: retire dead-end pack worlds, unused law code, BAL entries into the queue",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "11",
-  "deps": [
-   "11"
-  ],
-  "id": "34",
-  "label": "34",
-  "note": "Closed by #70: kept as #58 left it (hearing gives information beyond sight); a call action is future work. History: Perception radius partly done in #12 (per-species `vision` trait). Remaining: the call action. #58: hearing (moving makes noise, staying is silent) takes its place for now: information beyond sight without a new action.",
-  "order": 34,
-  "status": "done",
-  "title": "\"Call\" action + perception radius so signalling can emerge",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "22",
-  "deps": [
-   "11"
-  ],
-  "id": "35",
-  "label": "35",
-  "note": "Deferred: future work (scenarios and new world dynamics come after the freeze). #12 gives the knobs (declarable traits + laws, per-species brains). Remaining: mid-run god-mode events, share-of-animals hybrid worlds, query-only-on-change.",
-  "order": 35,
-  "status": "open",
-  "title": "Scenarios + god-mode events (drought, ice age, add wolves); hybrid worlds (share of animals on the model) and query-only-on-change",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "14",
-  "deps": [
-   "6"
-  ],
-  "id": "36",
-  "label": "36",
-  "note": "Closed by #70: the perception wording is final with patch 1.0.5 (every final run and both datasets use it); richer perceptions are future work. History: Partly done in #12: question engine (encoding/engine.py), distance-aware action labels, perception render/parse, per-query shuffle, new Question.briefing field (laws, traits, goal as facts). #32: perception adds 'sheep in sight: N' / 'wolves in sight: N' for both species, and 'grass here: k of n' when grid.max_bites > 1; no 'eat' option when laws.eat_on_arrival. Remaining: sign-off on the perception wording (TODO(verify)), richer perceptions. Perception tie-break: equally near sightings picked with the run's RNG, not scan order (docs/research/perception-tiebreak.md; item 63). #60: the islands briefing says what the sighting lines mean (nearest only; a diagonal is told by one axis).",
-  "order": 36,
-  "status": "done",
-  "title": "State → question encoding: perceptions only, 5–14 runtime options (4 × speed moves + stay, + eat for sheep), shuffle and map back",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "13",
-  "deps": [
-   "13"
-  ],
-  "id": "37",
-  "label": "37",
-  "note": "Closed by #72: brain clef (Cloudflare Clef 2) through Jev's client, chosen in config, never switched to mid-run. Insurance only: the pilot found no fallback was needed. Not verified: no live call yet (scripts/jev_smoke.py --brain clef checks option coverage, rounding, usage.cost, snapshot).",
-  "order": 37,
-  "status": "done",
-  "title": "Fallback teacher (Clef or larger Mapika Decider) behind the same client",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "8",
-   "11",
-   "18"
-  ],
-  "id": "38",
-  "label": "38",
-  "note": "#24 adds the tooling: /balance session, scripts/sweep.py (mean ± std over seeds), docs/balance-log.md with BAL-001 (wolves die out in micro) and BAL-002 (early sheep starvation) as the first evidence. Criteria still to write down. #26 (Jev pilot): wolves starve in pack-hunters under every brain (5/5 seeds, needs a BAL entry); Jev wolves survive micro with unchanged numbers, so BAL-001 is partly a rules-brain weakness. #28 (patch 0.1.1): pack_share predation + grazing order law + new world pack-share; wolves still extinct 5/5 under rules and random (kills too rare, BAL-003 open), BAL-004 grazing proposal only, BAL-005 fixed in pack-share only. #33 (patch 1.0.0, MAJOR): criterion used = no species extinct by construction under rules and random (5 seeds × 300 steps); behaviour metrics observed, never targets. micro passes (0/5 extinct for both species, both brains) and new world herd passes; pack-hunters and pack-share still fail (wolves 5/5, BAL-003 open). Freeze waits on the Jev check (BAL-007). #59: islands is the main world; its pass mark (no species extinct in 5 seeds x 500 steps under rules and random) was written into BAL-010 before any sweep. Remaining: a Jev check on islands before paid sweeps. Closed by #65: patch 1.0.5 is frozen as the final patch (the user's decision, 2026-12-18; docs/patch-notes.md), BAL-007 closed as discarded; any later change needs an explicit unfreeze. The Jev check on islands is now the 5-seed eval sweep (jev, rules, random) running on 1.0.5; its results are not claimed here.",
-  "order": 38,
-  "status": "done",
-  "title": "World viability: write the criteria down first (no extinction or explosion in the first steps, energy balance allows survival; nothing about the behaviours we measure), tune laws with the random + rules brains until micro and pack-hunters pass, then freeze those worlds before any model run",
-  "type": "experiment"
- },
- {
-  "assignee": "",
-  "bundle": "20",
-  "deps": [
-   "10",
-   "13"
-  ],
-  "id": "39",
-  "label": "39",
-  "note": "Thin piece in #24: world/sweep.py + scripts/sweep.py (seeds 0..N-1 with seed = world_seed, population mean ± std, run-log header). Remaining: system metrics (throughput, latency percentiles, $/1k decisions, cache hits), multi-brain runs. #31: runs land in dated batches with batch.json + summary.md (docs/runs.md), and meta.json records Jev requests, cache hits and cost per run. #43: system metrics per brain (latency p50/p95 over uncached decisions, cache hit rate, $/1k decisions, run throughput) in eval/system_metrics.py + scripts/system_metrics.py. Closed by #54: multi-brain runs (scripts/sweep.py --compare: same seeds per brain set, one batch, head counts side by side).",
-  "order": 39,
-  "status": "done",
-  "title": "Multi-seed experiment runner + system metrics (throughput, p50/p95 latency, $/1k decisions, cache hits)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "21",
-  "deps": [
-   "6",
-   "21"
-  ],
-  "id": "40",
-  "label": "40",
-  "note": "Partly done in #38: brains/decider.py runs the base Decider 2B (pinned v12 commit) locally, registered as `decider`, profile configs/brains/decider/default.yaml; prompt and weights shared with training in distill/student.py. Question line stays in the profile (option A, no Question change) and must equal Jev's; a test checks it. Windows installs CUDA torch (cu132) via `uv sync --extra train`. Smoke run on micro (RTX 4050 6 GB, 20 steps, docs/run-log.md): 0.135 s per decision, peak 5.3 GB. A profile can now name a LoRA adapter file, loaded over the pinned base weights and recorded in model_version by hash (profile lora-jev-baseline-v1). Closed by #52.",
-  "order": 40,
-  "status": "done",
-  "title": "Decider brain: local inference of the fine-tuned model behind the `Brain` interface",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "14",
-   "20",
-   "35"
-  ],
-  "id": "41",
-  "label": "41",
-  "note": "Deferred: future work (the drought holdout adds world dynamics after the freeze). Builder in this PR: distill/dataset.py build_dataset + scripts/build_dataset.py (teacher rows only, one patch and one briefing per world/species, exact-request dedupe, split by run seed, top-choice share per action, data card). First dataset jev-baseline-v1 (configs/train/dataset-jev.yaml): the two Jev baseline runs under patch 1.0.3, 10k train rows from seed 1, 22.5k val rows from seed 0, for the small LoRA check (item 44). Jev cap raised to $5/run (the 500-step baseline run cost $2.44). Remaining: more seeds/worlds for the full dataset, drought holdout (item 35), docs data card. Note: these runs predate #42, so their perceptions lack the within-1-cell and ready-to-breed lines. #68: second dataset jev-islands-v1 (configs/train/dataset-jev-islands.yaml) from Jev's 5 islands seeds under patch 1.0.5: 20k train rows from seeds 0-3, val from seed 4 (the notebook trains on 10k). Remaining: drought holdout (item 35), docs data card.",
-  "order": 41,
-  "status": "open",
-  "title": "Full dataset: many seeds on small worlds, dedupe, rare-action check, split by world, hold out drought, data card",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "43",
-  "deps": [
-   "8",
-   "18",
-   "20",
-   "39"
-  ],
-  "id": "42",
-  "label": "42",
-  "note": "Closed by #70: done on islands, the final world (patch 1.0.5): random, rules and Jev, 5 seeds x 500 steps each (runs/20261218-eval-islands-final/, docs/run-log.md 2026-12-18). Not done: the mixed-brain runs (Jev wolves + rules sheep and the reverse), and the micro/herd Jev confirmation, which the freeze on islands made moot. No figures were committed; the final charts belong to the poster (item 48).",
-  "order": 42,
-  "status": "done",
-  "title": "Random vs rules vs Jev experiments (micro + small, ≥5 seeds) with first charts",
-  "type": "experiment"
- },
- {
-  "assignee": "AnesCenanovic",
-  "bundle": "42",
-  "deps": [],
-  "id": "43",
-  "label": "43",
-  "note": "",
-  "order": 43,
-  "status": "open",
-  "title": "Research + write-up: problem definition and related work (LLM agent-sim cost, Jevolution, distillation, calibration) with citations",
-  "type": "research"
- },
- {
-  "assignee": "",
-  "bundle": "45",
-  "deps": [
-   "21",
-   "41"
-  ],
-  "id": "44",
-  "label": "44",
-  "note": "Assigned to a colleague, together with the calibration half of item 45 (ECE, Brier against Jev on held-out seed 4; measured in #74). Small LoRA check done (docs/research/lora-pilot.md): 10k rows of jev-baseline-v1, one pass on a Colab T4; on 2,000 held-out Jev rows agreement 0.22 -> 0.97, KL 1.42 -> 0.02, first-option excess +0.12 -> +0.01, 'stay' 53% -> 1.3%. Remaining: retrain on fresh Jev data (current perceptions), world run against Jev. #52: adapter loading in the decider brain (item 40): profiles name an adapter file + its LoRA shape; model_version gets +lora-<sha256[:12]>; profile lora-jev-baseline-v1. 5-step baseline smoke run: loads and runs, 0.17 s/decision. World run (docs/run-log.md, 2026-12-14): 3 of 5 seeds on baseline, partial, not a result: wolves and sheep coexist to step 500 in 2 of 3 (wolves overshoot and die out in seed 0), stay share 0.06 sheep / 0.15 wolf, position excess within +0.023; 66 min/seed on Windows (no Triton, slow fallback). Remaining: 2 more seeds and a 5-seed Jev run under current code. #62: the Colab run notebook takes world, seed and profile; next, the baseline adapter on islands seed 0 (does it adapt?). Ran it (docs/run-log.md, 2026-12-17), stopped by hand at step 222 (~48 s per step on a T4): both alive, but it plays like rules, not Jev (wolves 22 vs Jev 68 at step 222, pack-kill share 0.34 vs 0.72, sheep starve more). The baseline adapter does not carry over; an islands adapter needs fresh Jev rows. Logged by #63. #68: islands adapter lora-jev-islands-v1 trained on 10k jev-islands-v1 rows (1,250 steps, T4); on 2,000 held-out seed-4 rows agreement 0.23 -> 0.92, KL 1.22 -> 0.023, wolf onto adjacent sheep 0.07 -> 0.81 (Jev 0.84). Decider now runs on llama.cpp (GGUF export, ~0.13 s/decision on the laptop GPU vs ~1.1 s torch). 5 seeds x 500 steps vs Jev's 5: both die out on 2/5, coexistence 388+-154 vs 413+-126 steps, Decider wolves hunt less (sheep eaten 494 vs 680, pack-kill share 0.66 vs 0.74). #74: calibration measured, not fixed (docs/research/lora-pilot.md): on the 2,000 held-out seed-4 rows through llama.cpp, Brier 0.249 against Jev's top pick (a perfect copy of Jev 0.218, uniform 0.790), NLL 0.543 (0.484); the student is slightly less sure than Jev on Jev's surest moves (mean top probability 0.62 vs 0.65; top bin 0.87 vs 0.92), so temperature scaling would sharpen it a little. Remaining: soft vs hard labels, calibration fix, adapters on HF Hub.",
-  "order": 44,
-  "status": "open",
-  "title": "Full fine-tune: soft vs hard labels + calibration fix (e.g. temperature scaling); adapters on HF Hub",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "44",
-  "deps": [
-   "40",
-   "42",
-   "44"
-  ],
-  "id": "45",
-  "label": "45",
-  "note": "Closed by #74: calibration of the trained Decider against Jev on the 2,000 held-out seed-4 rows, through llama.cpp (docs/research/lora-pilot.md): agreement 0.916, KL 0.0225, Brier 0.249 against Jev's top pick (a perfect copy of Jev 0.218, uniform 0.790), NLL 0.543 (0.484); ECE against Jev's top pick is not meaningful (Jev itself scores 0.353). Random and rules islands runs logged again on 2026-12-21 for the poster. The held-out drought scenario is dropped: we are not doing it (no drought world exists; scenarios stay future work in item 35). History: Behaviour half done for islands, patch 1.0.5, 5 seeds x 500 steps per brain (runs/20261218-eval-islands-final/ and runs/20261219-eval-islands-decider-lora/; numbers in docs/run-log.md and item 44). The Decider is close to Jev on every behaviour metric: pack-kill share 0.66+-0.05 (Jev 0.74, rules 0.40, random 0.31), wolves per kill 2.65 (2.95 / 1.63 / 1.43), sheep cohesion 2.28 (2.52 / 1.58 / 1.25), both species die out on 2/5 seeds like Jev, last-option bias copied from Jev (sheep +0.015 vs +0.016). Held-out seed 4 is as Jev-like as the trained seeds. Remaining: calibration (ECE, Brier against Jev on held-out seed 4; a colleague does it) and the held-out drought scenario (item 35).",
-  "order": 45,
-  "status": "done",
-  "title": "Brain comparison (random, rules, Jev, Decider) incl. held-out drought scenario",
-  "type": "experiment"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "22",
-   "40"
-  ],
-  "id": "46",
-  "label": "46",
-  "note": "Closed by #70: the app (#69) covers the demo: presets (catalogue quick start, saved variants), live and replayed runs on any brain, the run library. A larger showcase world, god-mode buttons and an offline fallback are future work. History: From item 11: a position index so perception stays fast on larger worlds. Partly done in #55 and #56: a position index for perception and for the laws' neighbour counts (runs unchanged; a 100x100 step 9x faster). Remaining: the showcase world and demo polish (item 40 is done).",
-  "order": 46,
-  "status": "done",
-  "title": "Medium showcase world on the local model + demo polish (god-mode buttons, presets, offline fallback)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "48",
-  "deps": [],
-  "id": "47",
-  "label": "47",
-  "note": "Partly done in #24: README rewritten around what exists (brains, setup, scripts, balance and run docs). #53: a docs/ page per part (docs/parts/), adapter status corrected in #57. Closed by #73: scripts/reproduce.py reruns recorded runs from their seeds and checks they come out the same.",
-  "order": 47,
-  "status": "done",
-  "title": "README + `docs/` page per part + seeded reproduce script (start early, update per PR)",
-  "type": "low-code"
- },
- {
-  "assignee": "",
-  "bundle": "47",
-  "deps": [],
-  "id": "48",
-  "label": "48",
-  "note": "Closed by #74: the poster is built in the team's design canvas (A3 portrait, scales to A0) in the app's pixel style, with the final islands results of all four brains: the world map, one question put to four brains, the scoreboard (crashes, pack kills, herding, causes of death, latency and cost), teacher to student (pipeline, before/after table with Brier, probability match), findings, limits and references.",
-  "order": 48,
-  "status": "done",
-  "title": "Poster template and layout; fill with final charts later",
-  "type": "low-code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "13"
-  ],
-  "id": "49",
-  "label": "49",
-  "note": "Deferred: scope unclear (no one has claimed it); remove if it stays unclaimed. ",
-  "order": 49,
-  "status": "open",
-  "title": "Stretch: command-sweeper chapter (labelled command set, hosted vs local calibration, red-teaming)",
-  "type": "research"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "45"
-  ],
-  "id": "50",
-  "label": "50",
-  "note": "",
-  "order": 50,
-  "status": "open",
-  "title": "Conclusions, limitations, future work + presentation",
-  "type": "low-code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "13",
-   "39"
-  ],
-  "id": "51",
-  "label": "51",
-  "note": "Initial research in #29 (docs/research/jev-cost.md): 718 tokens / $0.00003 per decision, ~$45 projected for items 41/42/45, wall time is the real constraint. Next: spend guard (max_cost_usd in the Jev profile) + cost line in meta.json, freeze-then-spend-once plan, item 41 target row count, optional compact-briefing draft (ask first: shared prompt text). Partly done in #31: cost record per run (meta.json usage: decisions, requests, cached, cost_usd; summed in the sweep report). Closed by #39: closing review in docs/research/jev-cost.md (patch 1.0.2: $0.0000322/decision, 37 decisions/s; BAL-007 + item 41 data ~$13; compact briefing not worth it for cost). Spend guard (max_cost_usd, $2/run) and the 50k-row dataset target land with item 41's PR (branch jev-dataset). Open risk: back up the Jev cache (one copy only).",
-  "order": 51,
-  "status": "done",
-  "title": "Jev API calls + cost optimisation: spend guard and cost record per run, spend-once plan (freeze, keep cache, replay), dataset sized to training, compact briefing with the same facts",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "33"
-  ],
-  "id": "52",
-  "label": "52",
-  "note": "Closed by #37: balance 1.0.2 (every world number in the world YAML, disease_chance dropped, BAL-008); figure, pilot, catalogue and world-metric numbers in YAML only; shared constants in common/config.py; one torus distance and one log reader; world metric modules merged; replay page as an HTML template; find_runs filters before loading; jev_smoke asks a real micro question. Open: guard hook still matches .env.example.",
-  "order": 52,
-  "status": "done",
-  "title": "Config out of code: every number in one YAML place, plus whole-repo audit fixes",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "47"
-  ],
-  "id": "53",
-  "label": "53",
-  "note": "Closed by #40: balance 1.0.3 (BAL-009), new world baseline. Laws herd_odds (0.5 base, +0.10 per other wolf, sheep protected only in a herd of 4+ others: -0.05, -0.01 per extra), needs_mate (partner at its threshold within sight) and contagious disease (0.05% + 0.025% per same-species neighbour). Wolves 24, start 40, gain 20, breed at 30 for viability; neither species extinct in 5/5 seeds under rules and random, 500 steps (20261206-try-baseline-3). Law-specific numbers optional (None) and required only for worlds that pick the law; micro and herd unchanged. The rules brain neither seeks mates nor herds.",
-  "order": 53,
-  "status": "done",
-  "title": "Baseline world: asymmetric herd predation, mate-finding, contagious disease",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "31",
-   "53"
-  ],
-  "id": "54",
-  "label": "54",
-  "note": "Closed by #41: run_world.py --seed N sets seed and world_seed together (as sweep.py does), so one run on another seed stays current-patch. Also logs Jev on baseline: seed 0 stopped by the OpenRouter key's $1/day cap at step 205; seed 1 complete, 500 steps, $2.44.",
-  "order": 54,
-  "status": "done",
-  "title": "run_world.py --seed for single runs on other seeds",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "36",
-   "53"
-  ],
-  "id": "55",
-  "label": "55",
-  "note": "The baseline laws turn on facts an animal cannot perceive: herd_odds and contagious count others of a kind within 1 cell (Chebyshev), needs_mate needs a partner in sight that is itself ready to breed. Perception gives only the nearest of each kind and a count within vision (Manhattan). Wording agreed: `<kind> within N cell(s): n` for the radii herd_odds and contagious count at (Chebyshev; group_odds left out so the herd text is unchanged), and `<own kind> in sight ready to breed: n` under needs_mate. micro and herd text unchanged. The rules brain still ignores both. Closed by #42.",
-  "order": 55,
-  "status": "done",
-  "title": "Perception for the baseline laws: neighbours within the law radius, partners ready to breed",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "17"
-  ],
-  "id": "56",
-  "label": "56",
-  "note": "metrics.position_excess (p at a slot - 1/K; 0 for an order-blind brain under shuffling), eval/position_bias.py per run and species, scripts/position_bias.py. Sanity: random exactly 0, rules within ±0.003 (micro and baseline, 5 seeds). Jev not measured yet: no API key or cache on this machine. Closed by #44.",
-  "order": 56,
-  "status": "done",
-  "title": "Option-position bias: how much more than chance the first and last shown option get",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "31",
-   "53"
-  ],
-  "id": "57",
-  "label": "57",
-  "note": "Closed by #42: baseline-rules and baseline-random (5 seeds, 500 steps); baseline-rules: neither species extinct in 5/5 seeds. Was item 54 in #42; renumbered because #41 reused 54.",
-  "order": 57,
-  "status": "done",
-  "title": "Catalogue setups for the baseline world (baseline-rules, baseline-random)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "22"
-  ],
-  "id": "58",
-  "label": "58",
-  "note": "Closed by #47: sheep and wolf icons and grass shaded by bites left in replays and the live view; the live view restarts the world in memory with other numbers (counts, energy, breeding, grass, steps, seed). Sliders and ranges in configs/demo/live.yaml; no world YAML changes. Not included: choose brains, world and scenario in the page.",
-  "order": 58,
-  "status": "done",
-  "title": "Live view settings panel (number of wolves, sheep, ...) and animal icons",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "58"
-  ],
-  "id": "59",
-  "label": "59",
-  "note": "Closed by #48: card layout, settings side panel, population chart with axes and hover, speeds, animals sliding between cells, event summary, one light and dark palette. Same page for the live view and replays.",
-  "order": 59,
-  "status": "done",
-  "title": "Replay and live view page: professional look",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "13"
-  ],
-  "id": "60",
-  "label": "60",
-  "note": "Closed by #60: 2,000 cached answers all sum to 1 with at most two decimals; sum_tolerance stays as a guard.",
-  "order": 60,
-  "status": "done",
-  "title": "Check Jev's raw probability sums on real responses (the TODO(verify) in `brains/jev.py`)",
-  "type": "research"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "41",
-   "56"
-  ],
-  "id": "61",
-  "label": "61",
-  "note": "Run scripts/position_bias.py on the two Jev baseline runs (free, from their logs; the runs are on Anes's machine). Also check direction: sheep have 'move north' as top choice in 48% of the jev-baseline-v1 train rows (#45), which position_excess does not measure. Decide before item 44, because the student would learn either bias. Closed by #50: Jev position excess on jev-baseline-v1 (32,486 rows) is small (first slot sheep +0.001, wolf +0.018; last slot sheep +0.012), top choice spread 19-21% over slots. The north skew was not Jev: tied nearest grass was always reported north (item 63, docs/research/perception-tiebreak.md).",
-  "order": 61,
-  "status": "done",
-  "title": "Jev option-position and direction bias, before the fine-tune",
-  "type": "research"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "35"
-  ],
-  "id": "62",
-  "label": "62",
-  "note": "Deferred: future work, with the scenarios (item 35). In #49 events are not announced: the briefing keeps the normal regrowth time and energy burn, so it is wrong while an event lasts. Not announcing tests a shift in states under a known prompt; announcing tests reading a new rule, and changes the briefing mid-run (shared contract, logs, dataset). Only brains that read the briefing are affected (Jev, Decider). Decide before paid Jev drought runs (items 41 and 45).",
-  "order": 62,
-  "status": "open",
-  "title": "Decide whether animals are told about scenario events (drought, ice age)",
-  "type": "research"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "36"
-  ],
-  "id": "63",
-  "label": "63",
-  "note": "Found in jev-baseline-v1: sheep top choice north 48%, because tied nearest grass was always reported north (scan order). Fix: reservoir pick with the run's RNG; reported grass directions on baseline 53/24/14/9% -> 27/23/23/27% (N/W/E/S). Golden test re-pinned. Closed by #50.",
-  "order": 63,
-  "status": "done",
-  "title": "Perception tie-break: equally near sightings picked at random, not by scan order",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "64",
-  "label": "64",
-  "note": "Post-merge audit fixes: flash-linear-attention==0.6.0 pinned in the train extra (newer kernels fail on a T4); Colab training notebook committed as notebooks/lora_train.ipynb (trains on main, records the commit), pilot helper _batches made public as make_batches; group_odds counts now perceivable (counted_radii), stale comment removed; README and CLAUDE.md brain status; micro-jev-300 / herd-jev-300 descriptions no longer claim to build the dataset; resolved questions marked in docs/research/decider-2b.md and lora-pilot.md; two unused constants removed; .gitignore trimmed from 237 to 38 lines (same files ignored). Closed by #51.",
-  "order": 64,
-  "status": "done",
-  "title": "Repo cleanup after the December merges",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "36"
-  ],
-  "id": "65",
-  "label": "65",
-  "note": "world/perception.py counts mates 'ready to breed' with a copy of the needs_mate test in world/laws/breeding.py ('keep the two in step'). Move the test into one function in world/perception.py and have the law call it. The law file is balance-owned: do it in a /balance session or a balance subagent. Closed by #59.",
-  "order": 65,
-  "status": "done",
-  "title": "One shared ready-mate test for perception and the needs_mate law (balance session)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "65"
-  ],
-  "id": "66",
-  "label": "66",
-  "note": "#58: the mechanics, all optional, existing worlds bit-identical: generated layout (rock ridges, grass islands, grouped starts), rock blocks movement and sight, bare_slowdown, hearing; cohesion metrics count walkable cells only. The world (patch 1.0.4, BAL-010): 79 sheep, 31 wolves, wolf energy_gain 30, fair_diagonals; no species extinct in seeds 0-4 x 500 steps under rules, lowest wolf count 8. Random ran only close variants (31 wolves without fair_diagonals, 36 with it): no extinctions in seeds 0-9, lowest wolf count 2. Closed by #59. #61 (patch 1.0.5, BAL-011): islands 32x32 and pack bonus +5% per other wolf (was +10%), counts unchanged, because the first Jev run on 1.0.4 collapsed (sheep extinct at step 359, wolves at 433). No species extinct in seeds 0-4 x 500 steps under rules and random (lowest wolves 4 and 3, both seed 3); one Jev seed alive all 500 steps.",
-  "order": 66,
-  "status": "done",
-  "title": "New main world `islands`: 30x30 with rock, grass islands, grouped starts and hearing; baseline stays as the control",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "67",
-  "label": "67",
-  "note": "Hovering an animal grew the Animal card by its probability table, so the page got longer. The card now always holds as many rows as the largest decision offers. Closed by #64",
-  "order": 67,
-  "status": "done",
-  "title": "Viewer: animal card keeps its height on hover",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "68",
-  "label": "68",
-  "note": "Pixel look for the replay and live view page: sky fading to white, pixel clouds, a grass-and-dirt strip that stays put below the cards, orange buttons, card titles on a dark green band, sliders as pixel bars. Light only. Closed by #66",
-  "order": 68,
-  "status": "done",
-  "title": "Viewer: pixel look (sky, grass strip, game-style buttons and sliders)",
-  "type": "code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [],
-  "id": "69",
-  "label": "69",
-  "note": "Final designs on one Claude Design canvas (https://claude.ai/artifact/KPXQ7PwpP3TNTMdMdQfmTB): overview, look & feel, screens, guides, components, all clearly named; dropped options removed. Summary and open items in docs/ui-design.md. Closed by #67",
-  "order": 69,
-  "status": "done",
-  "title": "App UI design: canvas ready for implementation",
-  "type": "low-code"
- },
- {
-  "assignee": "",
-  "bundle": "",
-  "deps": [
-   "69"
-  ],
-  "id": "70",
-  "label": "70",
-  "note": "Closed by #69",
-  "order": 70,
-  "status": "done",
-  "title": "App UI: build the local app from the design",
-  "type": "code"
- }
+{"id": "1", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "Shared Claude Code setup: project rules, hooks and a reviewer agent", "note": "Closed by #1, #2."},
+{"id": "2", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "CI: forbidden files, notebook outputs, ruff and pytest", "note": "Closed by #1, #3."},
+{"id": "3", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "Python project with seeded random numbers and tests", "note": "Closed by #3."},
+{"id": "4", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Access to Jev through OpenRouter", "note": "Closed by #4. `scripts/jev_smoke.py` checks it."},
+{"id": "5", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "Code owners and a protected main branch", "note": "Closed by #8. Every PR needs a code owner's approval."},
+{"id": "6", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Shared contracts: `Question`, `Decision` and the `Brain` protocol", "note": "Closed by #6."},
+{"id": "7", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Rules brain: the hand-written baseline", "note": "Added in #12. Its numbers moved to `configs/brains/rules/default.yaml` in #24."},
+{"id": "8", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Random brain: every offered option is equally likely", "note": "Closed by #23. Behaviour counts as emergent only if it clearly beats this brain."},
+{"id": "9", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "Repo housekeeping: pinned Python 3.12, `.env.example`, Windows rules", "note": "Closed by #7, #14."},
+{"id": "10", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "Config loader and run folders", "note": "Closed by #12, #23. Each run folder records its config, seeds, commit and versions."},
+{"id": "11", "area": "World and balance", "assignee": "", "status": "done", "title": "Wolf–sheep world in Mesa", "note": "Closed by #12, #23. Every step asks a brain for probabilities and samples the action."},
+{"id": "12", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Research: the Jev Decisions API", "note": "Closed by #18. Written up in `docs/research/jev-decisions-api.md`."},
+{"id": "13", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Jev brain with a disk cache, retries and a cost log", "note": "Closed by #25."},
+{"id": "14", "area": "Runs and results", "assignee": "", "status": "done", "title": "Decision log: state, options, probabilities and the chosen action", "note": "Closed by #20, tidied in #22."},
+{"id": "15", "area": "Teacher to student", "assignee": "", "status": "done", "title": "Research: Mapika Decider 2B and where we can train it", "note": "Closed by #13. Written up in `docs/research/decider-2b.md`."},
+{"id": "16", "area": "Runs and results", "assignee": "", "status": "done", "title": "Research: definitions of the emergence metrics", "note": "Closed by #16. Written up in `docs/research/emergence-metrics.md`."},
+{"id": "17", "area": "Runs and results", "assignee": "", "status": "done", "title": "Decision metrics: agreement, KL, ECE, Brier and NLL", "note": "Closed by #15. Each has a test against a hand-computed example."},
+{"id": "18", "area": "Runs and results", "assignee": "", "status": "done", "title": "World metrics: population cycles, extinction, herding and pack hunting", "note": "Closed by #17, merged into one module in #37."},
+{"id": "19", "area": "Runs and results", "assignee": "", "status": "done", "title": "Plot style and figures made only from run folders", "note": "Closed by #19."},
+{"id": "20", "area": "Runs and results", "assignee": "", "status": "done", "title": "Go or no-go: Jev pilot on a small world", "note": "Closed by #26. The verdict was go, with no change to the questions (`docs/research/jev-pilot.md`)."},
+{"id": "21", "area": "Teacher to student", "assignee": "", "status": "done", "title": "Pilot LoRA fine-tune to measure time and memory", "note": "Closed by #21. The base weights were pinned in #22."},
+{"id": "22", "area": "App and viewer", "assignee": "", "status": "done", "title": "Replay page and live view with next-move probabilities", "note": "Replays came in #24, the live view in #34."},
+{"id": "23", "area": "World and balance", "assignee": "", "status": "done", "title": "Worlds declared in YAML", "note": "Closed by #12. One file sets the grid, animal traits, laws and brains."},
+{"id": "24", "area": "World and balance", "assignee": "", "status": "done", "title": "World ledger: the exact board after every step", "note": "Closed by #12. Replays and world metrics read from it."},
+{"id": "25", "area": "World and balance", "assignee": "", "status": "done", "title": "Balance sessions, patch notes and a shared run log", "note": "Closed by #24."},
+{"id": "26", "area": "World and balance", "assignee": "", "status": "done", "title": "Balance work in its own worktree", "note": "Closed by #27."},
+{"id": "27", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "Fixes from the whole-repo audit", "note": "Closed by #31. Animals can now perceive others in their own cell."},
+{"id": "28", "area": "Runs and results", "assignee": "", "status": "done", "title": "Run names and batch folders", "note": "Closed by #31. Explained in `docs/runs.md`."},
+{"id": "29", "area": "World and balance", "assignee": "", "status": "done", "title": "Partial grass, and moving and eating in one step", "note": "Closed by #32. Both are optional per world."},
+{"id": "30", "area": "World and balance", "assignee": "", "status": "done", "title": "Herd defence and pack bonus law, with the `herd` world", "note": "Closed by #33 (patch 1.0.0)."},
+{"id": "31", "area": "Runs and results", "assignee": "", "status": "done", "title": "Catalogue of ready-made setups", "note": "Closed by #35. Start one with `scripts/catalogue.py`."},
+{"id": "32", "area": "World and balance", "assignee": "", "status": "done", "title": "Worlds lock, patch script and balance queue", "note": "Closed by #35. No world number can change without a patch."},
+{"id": "33", "area": "World and balance", "assignee": "", "status": "done", "title": "Dead-end pack worlds and unused laws removed", "note": "Closed by #36 (patch 1.0.1). The old worlds are in `docs/balance/retired/`."},
+{"id": "34", "area": "World and balance", "assignee": "", "status": "done", "title": "Information beyond sight", "note": "Closed by #70. Animals hear others move (#58), which replaced the planned call action."},
+{"id": "35", "area": "World and balance", "assignee": "Zejneb", "status": "review", "title": "Scenarios and hybrid worlds", "note": "Drought, ice age and new wolves are in #49. Worlds where only a share of the animals use a model are in #71. Done when both are merged."},
+{"id": "36", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Questions: what an animal perceives and what it can do", "note": "Closed by #70. The wording is final with patch 1.0.5."},
+{"id": "37", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Fallback teacher: Clef 2 through the Jev client", "note": "Closed by #72. The Jev pilot showed we don't need it, and it has not been called live."},
+{"id": "38", "area": "World and balance", "assignee": "", "status": "done", "title": "Worlds that survive under random and rules, then frozen", "note": "Closed by #65. Patch 1.0.5 is final."},
+{"id": "39", "area": "Runs and results", "assignee": "", "status": "done", "title": "Runs over many seeds and brains, with latency and cost", "note": "Closed by #24, #43, #54."},
+{"id": "40", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Decider brain: the student model running locally", "note": "Closed by #38, #52. A profile names the trained adapter to load."},
+{"id": "41", "area": "Teacher to student", "assignee": "", "status": "progress", "title": "Training dataset from Jev's islands runs", "note": "The dataset has 20,000 training rows from seeds 0–3 and validation rows from seed 4 (#68). Done when its data card is in `docs/`."},
+{"id": "42", "area": "Runs and results", "assignee": "", "status": "done", "title": "Random, rules and Jev compared on islands", "note": "Closed by #70. Five seeds of 500 steps per brain. Runs with a different brain per species were cut."},
+{"id": "43", "area": "Report and poster", "assignee": "Anes", "status": "progress", "title": "Problem definition and related work", "note": "Covers the cost of LLM agent simulations, distillation and calibration. Done when the section is in the report, with citations."},
+{"id": "44", "area": "Teacher to student", "assignee": "Faris", "status": "progress", "title": "Full fine-tune of the Decider", "note": "The islands adapter is trained (#68) and its calibration measured (#74). Done when soft and hard labels are compared, the calibration fix is applied and the adapters are on Hugging Face."},
+{"id": "45", "area": "Runs and results", "assignee": "", "status": "done", "title": "All four brains compared on islands", "note": "Closed by #74. The trained Decider stays close to Jev: 0.66 of its kills are made in a pack (Jev 0.74), with 2.65 wolves per kill (2.95) and sheep cohesion of 2.28 (2.52). Both species die out in 2 of 5 seeds under each. The drought test was cut."},
+{"id": "46", "area": "App and viewer", "assignee": "", "status": "done", "title": "Demo", "note": "Closed by #70. The app covers it. A larger showcase world, event buttons and an offline fallback were cut."},
+{"id": "47", "area": "Report and poster", "assignee": "", "status": "done", "title": "README, a page per part and a reproduce script", "note": "Closed by #24, #53, #73. `scripts/reproduce.py` reruns recorded runs and checks they come out the same."},
+{"id": "48", "area": "Report and poster", "assignee": "", "status": "done", "title": "Poster with the final results", "note": "Closed by #74. A3 portrait, scales to A0."},
+{"id": "49", "area": "Brains and questions", "assignee": "", "status": "dropped", "title": "Command-sweeper chapter", "note": "A stretch goal that nobody claimed."},
+{"id": "50", "area": "Report and poster", "assignee": "", "status": "open", "title": "Conclusions and presentation", "note": "Done when the report has its conclusions, limitations and future work, and the presentation is in `deliverables/`."},
+{"id": "51", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Jev cost: a spending cap and a cost record per run", "note": "Closed by #39. A decision costs about $0.00003 (`docs/research/jev-cost.md`)."},
+{"id": "52", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "Every number in one YAML file, none in code", "note": "Closed by #37."},
+{"id": "53", "area": "World and balance", "assignee": "", "status": "done", "title": "Baseline world: herd defence, mate finding and contagious disease", "note": "Closed by #40 (patch 1.0.3)."},
+{"id": "54", "area": "Runs and results", "assignee": "", "status": "done", "title": "Single runs on any seed", "note": "Closed by #41. Use `run_world.py --seed N`."},
+{"id": "55", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Animals perceive close neighbours and partners ready to breed", "note": "Closed by #42. The baseline laws depend on both."},
+{"id": "56", "area": "Runs and results", "assignee": "", "status": "done", "title": "Metric for option-position bias", "note": "Closed by #44. It measures how often the first and last options win beyond chance."},
+{"id": "57", "area": "Runs and results", "assignee": "", "status": "done", "title": "Catalogue setups for the baseline world", "note": "Closed by #42."},
+{"id": "58", "area": "App and viewer", "assignee": "", "status": "done", "title": "Settings panel and animal icons in the live view", "note": "Closed by #47."},
+{"id": "59", "area": "App and viewer", "assignee": "", "status": "done", "title": "One card layout for replays and the live view", "note": "Closed by #48."},
+{"id": "60", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Check that Jev's probabilities sum to 1", "note": "Closed by #60. All 2,000 cached answers do."},
+{"id": "61", "area": "Runs and results", "assignee": "", "status": "done", "title": "Check Jev for position and direction bias", "note": "Closed by #50. Position bias is small. The lean towards north came from our perception code (item 63)."},
+{"id": "62", "area": "World and balance", "assignee": "", "status": "dropped", "title": "Decide whether animals are told about scenario events", "note": "The paid drought runs that needed this decision were cut. In #49 events are not announced."},
+{"id": "63", "area": "Brains and questions", "assignee": "", "status": "done", "title": "Equally near things are picked at random", "note": "Closed by #50. Before this, a tie always went to the north (`docs/research/perception-tiebreak.md`)."},
+{"id": "64", "area": "Setup and tooling", "assignee": "", "status": "done", "title": "Repo cleanup after the December merges", "note": "Closed by #51."},
+{"id": "65", "area": "World and balance", "assignee": "", "status": "done", "title": "One shared test for a mate that is ready to breed", "note": "Closed by #59."},
+{"id": "66", "area": "World and balance", "assignee": "", "status": "done", "title": "Main world `islands`: rock, grass islands, grouped starts and hearing", "note": "Mechanics in #58, world in #59. Patch 1.0.5 (#61) made it 32×32 with a weaker pack bonus."},
+{"id": "67", "area": "App and viewer", "assignee": "", "status": "done", "title": "Animal card keeps its height on hover", "note": "Closed by #64."},
+{"id": "68", "area": "App and viewer", "assignee": "", "status": "done", "title": "Pixel look for the viewer", "note": "Closed by #66."},
+{"id": "69", "area": "App and viewer", "assignee": "", "status": "done", "title": "App design", "note": "Closed by #67. Screenshots and the canvas link are in `docs/ui-design.md`."},
+{"id": "70", "area": "App and viewer", "assignee": "", "status": "done", "title": "The app: run library, world builder, live runs and replays", "note": "Closed by #69."}
 ]
 </script>
-
 <script>
 (function () {
-  var STATUS = {open: "Open", progress: "In progress", review: "In review", done: "Done"};
-  var base = JSON.parse(document.getElementById("data").textContent);
-  var KEY = "herdmind-backlog:" + location.pathname;
-  var items = JSON.parse(JSON.stringify(base));
-  var saved = null;
-  try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-  if (saved) items.forEach(function (it) { if (saved[it.id]) Object.assign(it, saved[it.id]); });
-
-  var f = {hide: false, ready: false, type: ""};
-  function $(id) { return document.getElementById(id); }
-  function msg(t) { $("msg").textContent = t || ""; }
-  function td(text, cls) { var c = document.createElement("td"); if (cls) c.className = cls; if (text != null) c.textContent = text; return c; }
-
-  function persist() {
-    var m = {};
-    items.forEach(function (it) { m[it.id] = {assignee: it.assignee, status: it.status}; });
-    try { localStorage.setItem(KEY, JSON.stringify(m)); msg("Saved in this browser."); }
-    catch (e) { msg("This browser won't keep changes here; use Save as file."); }
+  var STATUS = {review: 'In review', progress: 'In progress', open: 'To do'};
+  var items = JSON.parse(document.getElementById('data').textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, kids) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    e.append.apply(e, [].concat(kids || []));
+    return e;
   }
-
-  function render() {
-    var byId = {};
-    items.forEach(function (i) { byId[i.id] = i; });
-    var isDone = function (d) { return byId[d] && byId[d].status === "done"; };
-    var tb = $("rows"); tb.textContent = "";
-    var shown = 0;
-    items.forEach(function (it) {
-      var ready = it.deps.every(isDone);
-      if (f.hide && it.status === "done") return;
-      if (f.ready && (!ready || it.status === "done")) return;
-      if (f.type && it.type !== f.type) return;
-      shown++;
-      var tr = document.createElement("tr");
-      if (it.status === "done") tr.className = "done";
-      tr.appendChild(td(it.label, "num"));
-      var t = td(it.title, "title");
-      if (it.note) { var n = document.createElement("span"); n.className = "note"; n.textContent = it.note; t.appendChild(n); }
-      tr.appendChild(t);
-      tr.appendChild(td(it.type));
-      tr.appendChild(td(it.deps.length ? it.deps.join(", ") : "\u2014", "deps"));
-      tr.appendChild(td(it.bundle || "\u2014", "bundle"));
-      var r = td("");
-      if (it.status !== "done") {
-        if (ready) { r.textContent = "Ready"; r.className = "ready"; }
-        else { r.textContent = "Waiting on " + it.deps.filter(function (d) { return !isDone(d); }).join(", "); r.className = "wait"; }
-      }
-      tr.appendChild(r);
-      var a = td(null), inp = document.createElement("input");
-      inp.className = "who"; inp.value = it.assignee || ""; inp.placeholder = "Name";
-      inp.setAttribute("aria-label", "Assignee for item " + it.label);
-      inp.addEventListener("change", function () { it.assignee = inp.value.trim(); persist(); });
-      a.appendChild(inp); tr.appendChild(a);
-      var s = td(null), sel = document.createElement("select");
-      sel.setAttribute("aria-label", "Status of item " + it.label);
-      Object.keys(STATUS).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = STATUS[k]; sel.appendChild(o); });
-      sel.value = it.status;
-      sel.addEventListener("change", function () { it.status = sel.value; persist(); render(); });
-      s.appendChild(sel); tr.appendChild(s);
-      tb.appendChild(tr);
+  // `code` and #12 (a pull request) are the only markup in titles and notes.
+  function rich(text) {
+    return text.split(/(`[^`]+`|#\d+)/).map(function (part) {
+      if (part[0] === '`') return el('code', '', part.slice(1, -1));
+      if (!/^#\d+$/.test(part)) return part;
+      var a = el('a', '', part);
+      a.href = 'https://github.com/AnesCenanovic/herdmind/pull/' + part.slice(1);
+      return a;
     });
-    if (!shown) { var tr2 = document.createElement("tr"), c = td("Nothing matches these filters."); c.colSpan = 8; tr2.appendChild(c); tb.appendChild(tr2); }
-    var open = items.filter(function (i) { return i.status !== "done"; }).length;
-    $("count").textContent = (items.length - open) + " done \u00b7 " + open + " open";
   }
+  function having(status) { return items.filter(function (i) { return i.status === status; }); }
 
-  $("hide-done").addEventListener("change", function (e) { f.hide = e.target.checked; render(); });
-  $("only-ready").addEventListener("change", function (e) { f.ready = e.target.checked; render(); });
-  $("type-filter").addEventListener("change", function (e) { f.type = e.target.value; render(); });
-
-  $("save").addEventListener("click", function () {
-    var json = JSON.stringify(items, null, 1).replace(/<\//g, "<\\/");
-    var doc = "<!doctype html>\n" + document.documentElement.outerHTML;
-    var start = doc.indexOf('<script type="application/json" id="data">');
-    var end = doc.indexOf("</" + "script>", start);
-    doc = doc.slice(0, start) + '<script type="application/json" id="data">\n' + json + "\n" + doc.slice(end);
-    doc = doc.replace(/<tbody id="rows">[\s\S]*?<\/tbody>/, '<tbody id="rows"></tbody>');
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([doc], {type: "text/html"}));
-    a.download = "herdmind-backlog.html";
-    document.body.appendChild(a); a.click(); a.remove();
-    msg("Downloaded herdmind-backlog.html with current statuses.");
+  $('tiles').append(el('div', 'tile', [el('b', '', having('done').length), el('span', '', 'done')]));
+  Object.keys(STATUS).forEach(function (s) {
+    var list = having(s);
+    $('tiles').append(el('div', 'tile', [el('b', '', list.length), el('span', '', STATUS[s].toLowerCase())]));
+    list.forEach(function (i) {
+      $('left').append(el('article', 'box', [
+        el('div', 'row', [
+          el('span', 'badge ' + s, STATUS[s]),
+          el('span', 'small muted', 'item ' + i.id + ' · ' + (i.assignee || 'no owner yet'))]),
+        el('h3', '', rich(i.title)), el('p', '', rich(i.note))]));
+    });
   });
 
-  $("reset").addEventListener("click", function () {
-    try { localStorage.removeItem(KEY); } catch (e) {}
-    items = JSON.parse(JSON.stringify(base));
-    render(); msg("Back to the statuses stored in the file.");
+  function group(name, list) {
+    if (!list.length) return;
+    var d = el('details', 'grp', [
+      el('summary', '', [name, el('small', '', String(list.length))]),
+      el('ul', 'done', list.map(function (i) {
+        return el('li', '', [el('span', 'muted num', i.id),
+          el('div', '', [el('b', '', rich(i.title)), el('span', 'small muted', rich(i.note))])]);
+      }))]);
+    $('finished').append(d);
+  }
+  var done = having('done');
+  new Set(done.map(function (i) { return i.area; })).forEach(function (area) {
+    group(area, done.filter(function (i) { return i.area === area; }));
   });
-
-  render();
+  group('Dropped', having('dropped'));
 })();
 </script>
 </body>
