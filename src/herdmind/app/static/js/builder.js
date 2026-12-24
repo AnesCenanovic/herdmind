@@ -127,13 +127,13 @@ export async function render(main, {query}) {
 
   const mapBox = h('div', {class: 'box', style: {lineHeight: 0, padding: '12px'}});
   const diffLine = h('p', {class: 'small'});
-  const errLine = h('div');
+  const errLine = h('div');  // in the bar: an error disables the run buttons, so it shows next to them
   const jobBox = h('div');
   const runLiveBtn = h('button', {class: 'btn go', style: {flex: 1}, onclick: () => runLive()}, 'Run live');
   const runBatchBtn = h('button', {class: 'btn', style: {flex: 1}, onclick: () => runBatch()});
   const saveBtn = h('button', {class: 'btn', style: {flex: 1}, onclick: () => saveVariant()}, 'Save variant');
 
-  acts.append(jobBox, h('div', {class: 'row', style: {flexWrap: 'nowrap'}}, runLiveBtn, runBatchBtn, saveBtn));
+  acts.append(errLine, jobBox, h('div', {class: 'row', style: {flexWrap: 'nowrap'}}, runLiveBtn, runBatchBtn, saveBtn));
 
   function drawMid() {
     const nameIn = h('input', {value: st.name, placeholder: 'e.g. wolves40', class: 'px', style: {fontSize: '24px'}, 'aria-label': 'Variant name'});
@@ -146,7 +146,7 @@ export async function render(main, {query}) {
         h('label', {class: 'f'}, `Name · ${st.base}~name, if any number changes`, nameIn),
         h('label', {class: 'f'}, 'Why · shown in the library', whyIn),
         h('p', {class: 'tiny muted'}, `${new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'})} · from ${st.from || st.base}`)),
-      mapBox, diffLine, errLine);
+      mapBox, diffLine);
     drawDiff();
   }
 
