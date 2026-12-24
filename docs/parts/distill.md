@@ -4,10 +4,10 @@
 answer like the hosted teacher (Jev). The research question is whether it keeps the
 teacher's behaviour and calibration at a fraction of the cost and latency.
 
-Two adapters are trained, each on 10,000 Jev decisions: `lora-jev-baseline-v1` on the
+We use two adapters, each trained on 10,000 Jev decisions: `lora-jev-baseline-v1` on the
 `baseline` world and `lora-jev-islands-v1` on `islands`, the main world. The islands student
 has been run against Jev on the same five seeds (see the README's results and
-`docs/run-log.md`).
+`docs/run-log.md`). A third, trained on hard labels only to compare, scored worse.
 
 ## The pipeline
 
@@ -25,7 +25,9 @@ Jev runs ──► decisions.parquet ──► build_dataset ──► train/val
    gitignored `data/datasets/<name>/`.
 3. **Train** with LoRA: only a small adapter is trained instead of the whole model,
    which fits a free Colab T4. `notebooks/lora_train.ipynb` trains the student and scores
-   it against Jev on held-out rows. The pilot, `pilot.py`
+   it against Jev on held-out rows. `LABELS` picks what it learns: `soft` (Jev's full odds,
+   the adapters we use) or `hard` (only Jev's top pick, which scored worse). It also saves `odds.json`, from which
+   `scripts/fit_temperature.py` fits the student's temperature. The pilot, `pilot.py`
    (`scripts/pilot_lora.py configs/train/pilot-lora.yaml`), only times a few steps to
    show what training costs on a machine; [lora-pilot.md](../research/lora-pilot.md) has
    its results and the first adapter's scores.

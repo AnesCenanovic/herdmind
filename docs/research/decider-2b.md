@@ -73,8 +73,8 @@ and breaks calibration. `decider/calibrate.py` can refit temperatures on our own
 `records.jsonl` lines of `{"type", "logits" or "probs", "gold"}` and minimises NLL,
 per type, with a fallback to a default if a type has fewer than 50 rows.
 
-*Later:* every Decider profile runs the raw model (temperature 1.0), which is how the
-trained adapters were scored. No temperature has been refitted on our data.
+*Later:* the Decider profiles run the raw model (temperature 1.0), except
+`lora-jev-islands-v1-t093`: 0.93, fitted to Jev's odds ([lora-pilot.md](lora-pilot.md)).
 
 ## Training
 
@@ -104,7 +104,8 @@ reordered into the displayed order using `perms`. The stock cross-entropy recipe
 is the hard-label baseline for the comparison.
 
 *Later:* `distill_loss` in `distill/pilot.py` has both (`labels: soft | hard` in the
-training config). Both trained adapters use the KL loss.
+training config). The adapters we use have the KL loss; a hard-label one was trained to compare
+and scored worse ([lora-pilot.md](lora-pilot.md)).
 
 `DecisionModel` adds no trainable parameters, so LoRA is a matter of wrapping
 `lm.model` with PEFT. It also supports gradient checkpointing.
