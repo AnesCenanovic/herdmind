@@ -8,7 +8,7 @@ metric has a test against a hand-computed example.
 
 | Kind | File | Answers | Script |
 |---|---|---|---|
-| Decision | `metrics.py` | does the student answer like the teacher, and is it calibrated? | none: called from `notebooks/lora_train.ipynb` |
+| Decision | `metrics.py` | does the student answer like the teacher, and is it calibrated? | `scripts/fit_temperature.py <odds.json>`; also called from `notebooks/lora_train.ipynb` |
 | World | `world_metrics.py` | what did the populations do: cycles, extinction, herding, pack hunting? | `scripts/world_metrics.py runs/<batch>` |
 | Position bias | `position_bias.py` | does a brain still prefer a slot in the option list despite shuffling? | `scripts/position_bias.py runs/<batch>` |
 | System | `system_metrics.py` | how fast and how expensive is each brain? | `scripts/system_metrics.py runs/<batch>` |
