@@ -3,8 +3,8 @@
 The world YAMLs in ``configs/`` *are* the current patch, and only the current patch runs.
 ``configs/balance/patch.yaml`` names it (version, date) so a run can say which numbers
 it ran on without copying them. ``configs/balance/worlds.lock.yaml`` holds every world
-as it resolves, defaults from ``world/spec.py`` included, so a changed number, even a
-changed code default, fails a test until it ships as a patch (``bump``).
+as it resolves (every number is written in its YAML), so a changed number fails a test
+until it ships as a patch (``bump``).
 ``docs/patch-notes.md`` is the archive of what the numbers were and why they changed.
 
 Personal overrides live in the gitignored ``configs/local/overrides.yaml``, keyed by
@@ -43,7 +43,7 @@ PATCH_HEADER = (
     "# The numbers are the world YAMLs (configs/*.yaml); history is docs/patch-notes.md.\n"
 )
 LOCK_HEADER = (
-    "# Every current world as it resolves, defaults included; written by scripts/patch.py bump.\n"
+    "# Every current world as it resolves from its YAML; written by scripts/patch.py bump.\n"
     "# A test fails when a world no longer matches this file: ship the change as a patch.\n"
 )
 NOTES_SPLIT = "\n---\n"  # the patch-notes header ends here; entries follow, newest first
