@@ -117,9 +117,10 @@ shows the first two at a glance: no `~` means no overrides.
 Only `latency_s` and `cached` are left out. It prints `same`, `DIFFERENT` (with the
 first differing line and step) or `skipped` per run.
 
-- It costs nothing. Jev answers from its cache only, so a request the run never made
-  stops the rerun instead of paying. A Decider run is not rerun, because its numbers
-  depend on the device; it shows as `skipped`.
+- It costs nothing. It covers `random`, `rules` and Jev. Jev answers from its cache only, so
+  a request the run never made stops the rerun instead of paying. A Decider run is not rerun,
+  because its numbers depend on the device; it shows as `skipped`. The cache-only rule does
+  not cover `clef`, which is future work.
 - Only complete runs on the current patch are rerun. Older ones show as `skipped`.
 - The rerun is deleted afterwards and is not logged in `docs/run-log.md`.
 - A difference usually means the code changed since the run, and the line says when

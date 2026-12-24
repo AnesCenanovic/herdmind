@@ -18,8 +18,8 @@ live runs. It has no accounts or database and reads `runs/` and `configs/` from 
   and never writes the world YAMLs, which belong to balance sessions.
 - Batches started from the app are `demo` batches, for looking rather than results. Each
   records the `sweep.py` command that redoes it.
-- A brain that costs money (one whose profile has `max_cost_usd`, today `jev` and `clef`) asks for a
-  yes before it runs.
+- A brain that costs money (one whose profile has `max_cost_usd`, today `jev` and `clef`)
+  asks for a yes before it runs.
 
 The design and the decisions behind it are in [ui-design.md](../ui-design.md).
 
@@ -51,8 +51,8 @@ its next move, with the sampled move highlighted.
 uv run python scripts/live_view.py configs/micro.yaml [--brains wolf=jev] [--steps N]
 ```
 
-runs a world in memory and opens the same page in your browser, one step per click or
-while playing. The settings panel (sliders from `configs/demo/live.yaml`) restarts the
+runs a world in memory and opens the replay page in your browser. It moves one step per
+click, or keeps going while playing. The settings panel (sliders from `configs/demo/live.yaml`) restarts the
 world with other numbers, in memory only: no world YAML changes.
 
 - It is a demo, never a result: no run folder, nothing in `docs/run-log.md`.

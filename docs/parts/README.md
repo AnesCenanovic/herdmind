@@ -1,7 +1,7 @@
 # The parts of herdmind
 
-One page per part of the code: what it is for, the files that matter, how to use it
-and the rules that keep it honest. The picture shows how the parts connect.
+One page per part of the code: what it is for, the files that matter, how to use it and its
+rules. What the project found is in [../findings.md](../findings.md).
 
 ```
 configs/<world>.yaml ──► world/ ──perception──► encoding/ ──Question──► brains/
@@ -21,7 +21,7 @@ configs/<world>.yaml ──► world/ ──perception──► encoding/ ──
 |---|---|---|
 | World | [world.md](world.md) | the grid, the animals, the laws and the step loop; worlds are YAML |
 | Encoding | [encoding.md](encoding.md) | turns what an animal senses into a Question with shuffled options |
-| Brains | [brains.md](brains.md) | `random`, `rules`, `jev` (teacher), `clef` (fallback teacher), `decider` (student): probabilities, never actions |
+| Brains | [brains.md](brains.md) | `random`, `rules`, `jev` (teacher), `decider` (student) and `clef` (a second teacher, future work): probabilities, never actions |
 | Evaluation | [eval.md](eval.md) | decision, world, position-bias and system metrics, read from run folders |
 | Distillation | [distill.md](distill.md) | teacher decisions → dataset → LoRA training of the student |
 | Viewing | [viewing.md](viewing.md) | figures, replays, the live view and the app |

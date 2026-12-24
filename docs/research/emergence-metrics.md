@@ -17,9 +17,8 @@ worlds where both species can survive, never at a behaviour. And a number means 
 on its own: a brain's result is read against the `random` brain on the same world.
 
 The metrics were first defined on 2026-11-10, before any code, and changed as they were
-built and as the world's laws changed. This page describes them as implemented. The
-first plan also had an alarm-call survival metric; the call action it needed was never
-built (animals hear others that move instead), so that metric does not exist.
+built and as the world's laws changed. This page describes them as implemented; what they
+showed is in [findings.md](../findings.md).
 
 ## Population dynamics
 
@@ -85,10 +84,10 @@ walkable cells. Below 1 means closer than chance.
 
 ## Pack hunting
 
-A lone wolf can kill under every predation law; in some, other wolves nearby only raise
-the odds. So pack hunting is measured, never forced. For each kill, the metric counts the wolves within `pack_radius` of the killer
-after that step, the killer included. Wolves born that step are left out, because a pup
-appears on its parent's cell.
+A lone wolf can kill under every predation law; in some, other wolves nearby raise the odds.
+So pack hunting is measured, never forced. For each kill, the metric counts the wolves within
+`pack_radius` of the killer after that step, the killer included. Wolves born that step are
+left out, because a pup appears on its parent's cell.
 
 | Key | Meaning |
 |---|---|

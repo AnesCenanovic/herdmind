@@ -23,6 +23,11 @@ hosted AI model, Jev, chooses.*
   none of the 10 others.
 - **A small model learns most of it.** The student makes 66 % of its kills in company and
   runs on a 6 GB laptop GPU at no API cost.
+- **We found no AI-made population cycles.** Wolf and sheep numbers rise and fall in random
+  worlds too, and nothing we measured shows a model adding to that.
+
+The numbers behind each point, and what they don't show, are in
+[`docs/findings.md`](docs/findings.md).
 
 | | Random | Rules | Jev (teacher) | Decider (student) |
 |---|---|---|---|---|
@@ -35,8 +40,8 @@ hosted AI model, Jev, chooses.*
 | API cost of a 500-step run | $0 | $0 | about $2.31 | $0 |
 
 Mean ± standard deviation over seeds 0–4 on the `islands` world, 500 steps, patch 1.0.5.
-Definitions are in [emergence-metrics.md](docs/research/emergence-metrics.md) and every run
-is in the [run log](docs/run-log.md).
+[emergence-metrics.md](docs/research/emergence-metrics.md) defines each measure and the
+[run log](docs/run-log.md) lists every run.
 
 ![Sheep and wolf numbers over 500 steps under each of the four minds](docs/images/population.png)
 
@@ -76,7 +81,7 @@ The part that answers is called a **brain**, and brains are swapped in a config 
 | `rules` | hand-written rules, with their numbers in `configs/brains/rules/default.yaml` |
 | `jev` | Jev, a hosted decision model reached through OpenRouter: the **teacher** |
 | `decider` | Mapika Decider 2B, running locally and trained on Jev's decisions: the **student** |
-| `clef` | Clef 2, a second hosted model kept as a fallback teacher; not used in any result |
+| `clef` | Clef 2, a possible second teacher: future work, never called live and not in any result |
 
 ## Teaching the small model
 
@@ -92,14 +97,19 @@ from seed 4, which it had not seen:
 
 The student's confidence also stays close to Jev's: its Brier score against Jev's top
 choice is 0.249, where a perfect copy of Jev would score 0.218 and uniform guessing 0.790.
-More in [lora-pilot.md](docs/research/lora-pilot.md).
+A fitted temperature brings it to 0.231, but no world has been run with that setting yet.
+
+It learned from the odds Jev gave to every move. A second student, trained only on Jev's top
+choice, agreed with Jev less often (86 % against 92 %) and was far too sure of itself. More
+in [lora-pilot.md](docs/research/lora-pilot.md).
 
 ## Limits
 
 - The results come from one kind of world, with five runs per brain.
 - The student was trained on four of the five islands it is compared on.
-- The laws say that a wolf kills more often with other wolves near its prey. Nothing tells
-  wolves to form a pack, but packs may partly be a response to that law.
+- The laws reward company: a wolf kills more often with other wolves near its prey, and a
+  sheep in a herd is harder to kill. Nothing tells the animals to form packs or herds, but
+  both may partly be a response to those laws.
 - Calibration is measured against Jev's answers. Whether the moves turned out well for the
   animal is not measured.
 
@@ -157,19 +167,17 @@ grass islands and grouped starts. `configs/baseline.yaml` has the same laws on a
 
 ```
 uv run python scripts/run_world.py configs/micro.yaml --batch try-first-look --why "first run"
-uv run python scripts/sweep.py configs/micro.yaml --batch eval-micro --why "baseline" --seeds 5
-uv run python scripts/sweep.py configs/micro.yaml --batch eval-brains --why "compare" --compare random rules rules+jev
-uv run python scripts/render_run.py runs/<batch>/<run>         # replay.html for a run
-uv run python scripts/live_view.py configs/micro.yaml          # watch a world live, hover for probabilities
-uv run python scripts/world_metrics.py runs/<batch>            # population, herding and pack metrics
-uv run python scripts/system_metrics.py runs/<batch>           # latency, cache hits, $/1k decisions per brain
-uv run python scripts/make_figures.py configs/figures/default.yaml --runs-dir runs/<batch>
-uv run python scripts/reproduce.py runs/<batch>                # rerun a batch and check it comes out the same
-uv run python scripts/jev_smoke.py                             # check Jev access (--brain clef: the fallback)
+uv run python scripts/sweep.py configs/micro.yaml --batch eval-brains --why "compare" --compare random rules
+uv run python scripts/render_run.py runs/<batch>/<run>    # replay.html for a run
+uv run python scripts/world_metrics.py runs/<batch>       # population, herding and pack metrics
+uv run python scripts/reproduce.py runs/<batch>           # rerun a batch and check it comes out the same
 ```
 
+The pages in [`docs/parts/`](docs/parts/README.md) cover the rest: the live view, figures,
+position bias, speed and cost, and training.
+
 Jev costs money. A 500-step `islands` run is about $2.31, and each run stops at the cap in
-`configs/brains/jev/default.yaml`.
+`configs/brains/jev/default.yaml`. `scripts/jev_smoke.py` checks your key with one question.
 
 [`docs/runs.md`](docs/runs.md) explains how runs are named and what each file holds. Runs
 use the current patch of the world numbers. `--local` applies your own overrides from the
@@ -177,9 +185,10 @@ gitignored `configs/local/overrides.yaml` and marks the run as not current-patch
 
 ## Documentation
 
+- [`docs/findings.md`](docs/findings.md): what we found, with the limits of each result.
 - [`docs/parts/`](docs/parts/README.md): how the code fits together, one page per part.
-- [`docs/research/`](docs/research/): the notes behind each decision, from the Jev API and
-  its cost to a perception bias we found in the teacher's data.
+- [`docs/research/`](docs/research/): the notes behind each decision: the Jev API and its
+  cost, training the student, the metrics and a bias we found in the teacher's data.
 - [`docs/run-log.md`](docs/run-log.md): every run worth keeping, with its headline numbers.
 - [`docs/patch-notes.md`](docs/patch-notes.md): how the world's numbers got where they are.
 - [`docs/ui-design.md`](docs/ui-design.md): the app's design.

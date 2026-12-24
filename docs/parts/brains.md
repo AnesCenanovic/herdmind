@@ -10,8 +10,8 @@ returns, for each, a probability per option. It never picks; the world samples.
 | `random` | `uniform.py` | every option equally likely: what the world does with no intelligence. A behaviour counts only if a brain clearly beats this. |
 | `rules` | `rules.py` | hand-written heuristics with soft weights (never zero), so runs stay random like the model brains. It reads the perception text and ignores the briefing. |
 | `jev` | `jev.py` | the **teacher**: hosted Jev through OpenRouter's Decisions API. One request per animal, run in parallel; identical requests are answered from a disk cache. The only module allowed to use the network. |
-| `clef` | `clef.py` | the **fallback teacher**: Cloudflare's Clef 2 through Jev's client, in case Jev becomes unavailable. Same request, own name, cache and profile. Chosen in config, never switched to mid-run. Not run yet ([jev-decisions-api.md](../research/jev-decisions-api.md#fallback-teacher)). |
-| `decider` | `decider.py` | the **student**: Mapika Decider 2B running on your own machine (GPU), scoring every option in one pass. The `default` profile runs the base weights; `lora-jev-baseline-v1` loads the first trained adapter over them (see [distill.md](distill.md)). It needs the `train` extra (`uv sync --extra train`). A profile with `backend: llama_cpp`, such as `lora-jev-islands-v1`, runs a GGUF file with the adapter merged in, about 9x faster on Windows; it also needs the `gguf` extra ([decider-llama-cpp.md](../research/decider-llama-cpp.md)). |
+| `decider` | `decider.py` | the **student**: Mapika Decider 2B running on your own GPU, scoring every option in one pass. Its profiles are below. |
+| `clef` | `clef.py` | **future work**: Cloudflare's Clef 2 as a second teacher, through Jev's client, with its own name, cache and profile. It has never been called live ([jev-decisions-api.md](../research/jev-decisions-api.md#fallback-teacher)). |
 
 ## The contract (shared)
 
@@ -41,12 +41,26 @@ brains:
 or on the command line: `--brains sheep=rules wolf=jev`. Each run's `meta.json` records
 the brain, its pinned version, profile, params and a hash of the params.
 
+### Decider profiles
+
+| Profile | Weights | Runs on |
+|---|---|---|
+| `default` | the untrained base model | PyTorch |
+| `lora-jev-baseline-v1` | the first adapter, trained on `baseline` | PyTorch |
+| `lora-jev-islands-v1` | the adapter behind the README's results, trained on `islands` | llama.cpp |
+| `lora-jev-islands-v1-t093` | the same adapter with the fitted temperature 0.93; not run in a world yet | llama.cpp |
+
+All of them need the `train` extra (`uv sync --extra train`). The llama.cpp ones read a GGUF
+file with the adapter merged in, run about 9x faster on Windows and also need the `gguf`
+extra ([decider-llama-cpp.md](../research/decider-llama-cpp.md)). [distill.md](distill.md)
+describes the training.
+
 ## Money and secrets
 
-Jev costs money (about $0.00003 per decision, see [jev-cost.md](../research/jev-cost.md)),
-Clef 2 about six times that, and each profile of either has a spend cap per run
-(`max_cost_usd`). The key comes only from `.env` (`OPENROUTER_API_KEY`); `scripts/jev_smoke.py` checks it. Tests
-never call the real API: they use a fake backend.
+Jev costs money: about $0.00003 per decision on `micro` and $0.00005 on `islands`, whose
+briefing is longer ([jev-cost.md](../research/jev-cost.md)). Each profile of a paid brain has a
+spend cap per run (`max_cost_usd`). The key comes only from `.env` (`OPENROUTER_API_KEY`), and
+`scripts/jev_smoke.py` checks it. Tests never call the real API: they use a fake backend.
 
 ## Adding a brain
 

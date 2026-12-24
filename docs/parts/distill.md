@@ -1,13 +1,14 @@
 # Distillation
 
 `src/herdmind/distill/`: teaching the small local student (Mapika Decider 2B) to
-answer like the hosted teacher (Jev). The research question is whether it keeps the
-teacher's behaviour and calibration at a fraction of the cost and latency.
+answer like the hosted teacher (Jev). The research question is whether it keeps the teacher's
+behaviour and calibration at a fraction of the cost and latency; the answer so far is in
+[findings.md](../findings.md).
 
 We use two adapters, each trained on 10,000 Jev decisions: `lora-jev-baseline-v1` on the
 `baseline` world and `lora-jev-islands-v1` on `islands`, the main world. The islands student
-has been run against Jev on the same five seeds (see the README's results and
-`docs/run-log.md`). A third, trained on hard labels only to compare, scored worse.
+has been run against Jev on the same five seeds. A third adapter was trained on hard labels
+as a comparison, and scored worse.
 
 ## The pipeline
 
@@ -21,16 +22,17 @@ Jev runs ──► decisions.parquet ──► build_dataset ──► train/val
 2. **Build the dataset** (`dataset.py`, `scripts/build_dataset.py
    configs/train/dataset-jev.yaml`): teacher rows only, exact duplicates dropped, split
    **by run** so near-identical steps never land in both train and validation, plus a
-   data card with how often each action is Jev's top choice. Output goes to the
-   gitignored `data/datasets/<name>/`.
+   data card with how often each action is Jev's top choice
+   ([the islands one](../research/data-card-jev-islands-v1.md)). Output goes to the gitignored
+   `data/datasets/<name>/`.
 3. **Train** with LoRA: only a small adapter is trained instead of the whole model,
    which fits a free Colab T4. `notebooks/lora_train.ipynb` trains the student and scores
    it against Jev on held-out rows. `LABELS` picks what it learns: `soft` (Jev's full odds,
-   the adapters we use) or `hard` (only Jev's top pick, which scored worse). It also saves `odds.json`, from which
-   `scripts/fit_temperature.py` fits the student's temperature. The pilot, `pilot.py`
+   the adapters we use) or `hard` (only Jev's top pick). It also saves `odds.json`, from
+   which `scripts/fit_temperature.py` fits the student's temperature. The pilot, `pilot.py`
    (`scripts/pilot_lora.py configs/train/pilot-lora.yaml`), only times a few steps to
-   show what training costs on a machine; [lora-pilot.md](../research/lora-pilot.md) has
-   its results and the first adapter's scores.
+   show what training costs on a machine. [lora-pilot.md](../research/lora-pilot.md) has
+   the pilot's timings and every adapter's scores.
 4. **Use** the trained student as the `decider` brain (see [brains.md](brains.md)): a
    profile names the adapter file, e.g. `--brains sheep=decider:lora-jev-baseline-v1`. The
    file is gitignored; the profile says where to get it. The `default` profile runs the

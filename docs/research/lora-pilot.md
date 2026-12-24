@@ -1,9 +1,17 @@
-# LoRA pilot and the first distilled student
+# Training the student with LoRA
 
-Two questions: can a free GPU train the student, and can a 2B student learn the teacher at
-all? A timing pilot on a free Colab T4 (2026-11-15) answered the first: yes, in float16.
-The first real training run (2026-12-13) answered the second: after one pass over 10,000
-Jev decisions, the student picks Jev's top action 97 % of the time on held-out rows.
+Everything we measured while distilling Jev into Decider 2B, in order:
+
+1. **Can a free GPU train it?** Yes. A timing pilot on a Colab T4 (2026-11-15) needs about
+   1.7 hours for 10,000 rows, in float16.
+2. **Can a 2B student learn the teacher?** Yes. After one pass over 10,000 Jev decisions, the
+   first adapter picks Jev's top action 97 % of the time on held-out `baseline` rows
+   (2026-12-13).
+3. **How good is the student we use?** The `islands` adapter agrees with Jev on 92 % of
+   held-out rows, with KL 0.023 and Brier 0.249 (2026-12-21).
+4. **Does a temperature help?** A little: T = 0.93 lowers KL by about 8 %.
+5. **Do soft labels matter?** Yes. A student trained on Jev's top pick alone agrees on 86 %
+   and is far too sure of itself.
 
 ## What the pilot does
 
@@ -20,12 +28,9 @@ Jev decisions, the student picks Jev's top action 97 % of the time on held-out r
    step, seconds per 1,000 rows, peak GPU memory, the GPU, its compute capability
    and whether it reports bfloat16 support.
 
-It answers the two open checks from [decider-2b.md](decider-2b.md): whether
-bfloat16 and the fla/Triton kernels work on a T4-class GPU. A kernel fallback
-shows up as a warning in the run's log; an out-of-memory run ends with
-`status: "oom"` instead of a crash. (The first reports below were written by an
-earlier, larger version of the script that also collected warnings and package
-versions into the report.)
+It checks whether bfloat16 and the fla/Triton kernels work on a T4-class GPU. A kernel
+fallback shows up as a warning in the run's log; an out-of-memory run ends with
+`status: "oom"` instead of a crash.
 
 Seconds per step cover forward, backward and the optimizer update only; batch
 preparation is left out. Downloading the weights at the pinned `revision` from
@@ -82,7 +87,7 @@ What the Colab reports say:
   median). Prompts were 405 tokens on average, 412 at most.
 - **bfloat16 runs on the T4 but should not be used there.** PyTorch reports
   `bf16_supported: true` (compute capability 7.5), yet it is the slow path.
-  This answers the open check from `decider-2b.md`: on a T4, train in float16.
+  On a T4, train in float16.
 - **The first step took 368 s (bfloat16) and 321 s (float16).** It is left out
   of the timing. Probably one-off kernel compilation (not confirmed). It is a
   fixed cost per session, about 5 to 6 minutes.
@@ -101,15 +106,15 @@ faster than the float16 row.
 
 ## Platform decision
 
-Rule of thumb for reading the table: a fine-tune costs about `rows x epochs x (s per 1k rows) / 1000` seconds, and must fit inside one
-session of the platform with room to spare.
+Rule of thumb: a fine-tune costs about `rows x epochs x (s per 1k rows) / 1000` seconds, and
+must fit inside one session of the platform with room to spare.
 
 One epoch over 10,000 rows on a free Colab T4, plus about 6 minutes of
 start-up: about 7.5 hours in bfloat16 (too slow), about 1.7 hours in float16.
 
-So a T4 with `dtype: float16` is enough at that scale, and a free platform will do. We
-train on Colab free. Long runs must save checkpoints, because a free Colab session can end without
-warning (the first run's session expired shortly after it finished).
+So a T4 with `dtype: float16` is enough at that scale, and we trained on Colab's free tier.
+Long runs must save checkpoints, because a free Colab session can end without warning (the
+first run's session expired shortly after it finished).
 
 ## First distillation check (2026-12-13)
 
@@ -124,8 +129,8 @@ larger training, one small LoRA asked whether the 2B student can learn the task 
   batch 8, KL to Jev's full distribution, float16), one pass, 1,250 steps, Colab T4.
   Loss fell from 0.59 (mean of the first 100 steps) to 0.022 (last 100). Each row is
   seen once, so the low loss is not memorised rows.
-- **Notebook:** `notebooks/lora_train.ipynb`. Two Colab fixes it needed: put `src/` first on `sys.path` (the clone folder `/content/herdmind`
-  shadows the package), and pin `flash-linear-attention==0.6.0` (a newer kernel asked for
+- **Notebook:** `notebooks/lora_train.ipynb`. Two Colab fixes it needed: put `src/` first on
+  `sys.path` (the clone folder `/content/herdmind` shadows the package), and pin `flash-linear-attention==0.6.0` (a newer kernel asked for
   72 KB of shared memory; a T4 has 64 KB).
 
 Scored on an RTX 3060, base and trained on the same 2,000 held-out rows (label: Jev's
@@ -141,7 +146,7 @@ distribution, and its argmax for agreement):
 | mean top probability | 0.596 | 0.727 | 0.727 |
 
 Wolves gained most (agreement 0.06 → 0.97, "stay" 88 % → 4.3 %); sheep 0.28 → 0.97.
-The remaining position lean matches Jev's own: distillation copies the teacher's habits.
+The remaining position lean matches Jev's own.
 
 What this does not show: behaviour in a world. Held-out rows come from the same world,
 patch and briefing; a student's own mistakes lead to states Jev never saw. The data also
@@ -151,8 +156,8 @@ predates two perception changes (the neighbour and ready-mate lines, and the tie
 
 Both gaps were closed on `islands`: a second adapter, `lora-jev-islands-v1`, trained on
 10,000 fresh Jev decisions from seeds 0–3 of the five-seed islands runs, then ran the
-world itself against Jev on the same five seeds. The results are in the README and
-`docs/run-log.md` (2026-12-19/20).
+world itself against Jev on the same five seeds. The results are in
+[findings.md](../findings.md) and `docs/run-log.md` (2026-12-19/20).
 
 ## Islands adapter: calibration on held-out decisions (2026-12-21)
 
@@ -192,10 +197,9 @@ Agreement by species: sheep 0.952 (1,063 rows), wolves 0.875 (937).
   moves, as the mean top probability also shows.
 - **llama.cpp matches the notebook:** 0.916 and 0.0225 against torch's 0.92 and 0.023.
 
-The base model's Brier, NLL and ECE came later, with the hard-label run below. Not done:
-confidence intervals (`bootstrap_ci`), all 31,532 seed-4 rows, and calibration against
-outcomes (whether a move turned out well), for which no label is defined yet. The scoring
-script was a one-off and is not in the repo.
+Not done: confidence intervals (`bootstrap_ci`), all 31,532 seed-4 rows, and calibration
+against outcomes (whether a move turned out well), for which no label is defined yet. The
+scoring script was a one-off and is not in the repo.
 
 ### Temperature (2026-12-23)
 
@@ -267,9 +271,8 @@ be done with Jev's outputs, so it needs TypeSafe's permission first.
 
 ## Choices made for the pilot
 
-- **Question text:** decided (option A in `decider-2b.md`). `question_text` in the pilot
-  config and the Decider profile is "Which action do you take this step?", the same line
-  as Jev's; a test checks this.
+- **Question text:** `question_text` in the pilot config and the Decider profile is "Which
+  action do you take this step?", the same line as Jev's; a test checks this.
 - **Briefing** is placed before the perceptions in the context
   (`distill/student.py: make_context`), in training and at run time.
 - **LoRA alpha (128) and target modules** are ours; the card gives only rank

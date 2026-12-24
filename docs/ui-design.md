@@ -4,9 +4,8 @@ The design for the herdmind app lives on one Claude Design canvas:
 https://claude.ai/artifact/KPXQ7PwpP3TNTMdMdQfmTB. The screenshots below show it for anyone
 without access.
 
-The app is one local app that takes over from the live viewer (`demo/live.py`) and the
-standalone replay page.
-It has a library of past runs, batch and run pages, a world builder for every world number,
+The app runs on your own machine and brings the live viewer (`demo/live.py`) and the replay
+page together. It has a library of past runs, batch and run pages, a world builder for every world number,
 and live or replayed runs. There are no accounts and no database: the app reads `runs/` and
 `configs/` from disk. Every screen is drawn from real run data.
 
@@ -55,7 +54,7 @@ it:
 - Batches started from the app are `demo` batches, for looking like catalogue runs, and are
   not logged in `docs/run-log.md`. A batch with changed numbers must run a saved variant.
   Each batch records the `sweep.py` command that redoes it.
-- A brain whose profile has `max_cost_usd` (today `jev`) needs a yes before it runs.
+- A brain whose profile has `max_cost_usd` (today `jev` and `clef`) needs a yes before it runs.
 - A preset that changes in a new patch: the builder always starts from the current YAML;
   a variant holds only overrides, so it moves with the patch.
 
