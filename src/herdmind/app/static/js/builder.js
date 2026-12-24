@@ -102,7 +102,8 @@ export async function render(main, {query}) {
   const aside = h('aside');
   const mid = h('section', {class: 'mid'});
   const form = h('section', {class: 'box form'});
-  main.replaceChildren(h('div', {class: 'wb'}, aside, mid, form));
+  const acts = h('section', {class: 'acts', 'aria-label': 'Run this world'});  // stays at the bottom of the screen
+  main.replaceChildren(h('div', {class: 'wb'}, aside, mid, form, acts));
 
   function drawAside() {
     const item = (cur, label, note, onclick) => h('button', {class: 'item', 'aria-current': cur ? 'true' : null, onclick}, h('span', {}, label), h('small', {}, note));
@@ -132,6 +133,8 @@ export async function render(main, {query}) {
   const runBatchBtn = h('button', {class: 'btn', style: {flex: 1}, onclick: () => runBatch()});
   const saveBtn = h('button', {class: 'btn', style: {flex: 1}, onclick: () => saveVariant()}, 'Save variant');
 
+  acts.append(jobBox, h('div', {class: 'row', style: {flexWrap: 'nowrap'}}, runLiveBtn, runBatchBtn, saveBtn));
+
   function drawMid() {
     const nameIn = h('input', {value: st.name, placeholder: 'e.g. wolves40', class: 'px', style: {fontSize: '24px'}, 'aria-label': 'Variant name'});
     nameIn.addEventListener('input', () => { st.name = nameIn.value; drawDiff(); });
@@ -143,9 +146,7 @@ export async function render(main, {query}) {
         h('label', {class: 'f'}, `Name · ${st.base}~name, if any number changes`, nameIn),
         h('label', {class: 'f'}, 'Why · shown in the library', whyIn),
         h('p', {class: 'tiny muted'}, `${new Date().toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'})} · from ${st.from || st.base}`)),
-      mapBox, diffLine, errLine,
-      h('div', {class: 'row', style: {flexWrap: 'nowrap'}}, runLiveBtn, runBatchBtn, saveBtn),
-      jobBox);
+      mapBox, diffLine, errLine);
     drawDiff();
   }
 
