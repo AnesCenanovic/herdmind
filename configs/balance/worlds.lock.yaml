@@ -1,4 +1,4 @@
-# Every current world as it resolves, defaults included; written by scripts/patch.py bump.
+# Every current world as it resolves from its YAML; written by scripts/patch.py bump.
 # A test fails when a world no longer matches this file: ship the change as a patch.
 baseline:
   name: baseline

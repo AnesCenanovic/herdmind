@@ -13,9 +13,9 @@ No issue was open at the freeze (BAL-007 closed as discarded).
 
 **Rules**
 
-- The lock `configs/balance/worlds.lock.yaml` holds every current world as it resolves,
-  `world/spec.py` defaults included. A test fails as soon as a world no longer matches it,
-  so any changed number, or a changed code default a world relies on, must ship as a patch.
+- The lock `configs/balance/worlds.lock.yaml` holds every current world as it resolves.
+  Every number is written in the world YAMLs. A test fails as soon as a world no longer
+  matches the lock, so any changed number must ship as a patch.
 - `uv run python scripts/patch.py diff` lists what changed since the current patch (one line
   per key, `<world>: retired` / `new world` for whole worlds). It must show exactly the change
   you mean before you ship.
