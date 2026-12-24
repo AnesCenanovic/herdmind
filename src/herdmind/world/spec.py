@@ -118,7 +118,8 @@ class LawsConfig:
     """Which variant of each law family holds. Kinds live in ``world/laws/``."""
 
     predation: str
-    # predation: group_odds — animals this close to the sheep count; also the world metrics radius
+    # predation: group_odds and herd_odds — animals this close to the sheep count; also the
+    # world metrics radius
     pack_radius: int
     # predation: group_odds and herd_odds — kill chance +this per other wolf near the prey;
     # group_odds also -this per other sheep near the prey

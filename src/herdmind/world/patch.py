@@ -64,7 +64,7 @@ def current_patch(path: str | Path = PATCH_FILE) -> Patch:
 
 
 def world_numbers(configs_dir: str | Path = CONFIGS_DIR) -> dict[str, dict[str, Any]]:
-    """Every world in ``configs_dir`` as it resolves, defaults included, keyed by world name.
+    """Every world in ``configs_dir`` as it resolves, keyed by world name.
 
     Raises:
         ValueError: If a world's ``name`` is not its file name, which the catalogue, the
