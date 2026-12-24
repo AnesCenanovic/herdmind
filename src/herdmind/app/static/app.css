@@ -177,6 +177,7 @@ footer.about ul{margin:0;padding:0;list-style:none;line-height:1.8}
 .wb .form{flex:1 1 520px;min-width:0}
 .wb .acts{flex:1 1 100%;position:sticky;bottom:0;z-index:10;display:flex;flex-direction:column;gap:10px;
   padding:12px 16px;background:var(--panel);border:3px solid var(--ink)}
+.wb .acts>:empty{display:none}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 10px;
   border:2px solid transparent;background:none;font-size:14px;cursor:pointer;text-align:left}
 .item:hover{background:var(--hover)}
