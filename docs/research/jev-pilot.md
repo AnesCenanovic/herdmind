@@ -2,8 +2,9 @@
 
 Pilot, 2026-11-28. **Verdict: go with Jev as the teacher, with no encoding change.** The
 pack-hunting check could not run, because `pack-hunters` wolves starved under every brain.
+The project's results are in [findings.md](../findings.md); this page records why we chose Jev.
 
-This is a pilot, not a result:
+How to read these runs:
 
 - It ran on patch 0.1.0, where `micro` was not yet viable (balance issue BAL-001).
 - It came before the worlds were frozen for model runs, on purpose, to learn whether
@@ -22,8 +23,8 @@ This is a pilot, not a result:
   - `random-1.0.0`.
 - Command: `uv run python scripts/sweep.py configs/<world>.yaml --brains sheep=<b> wolf=<b>
   --label <b> --out runs/pilot-jev-20261128`.
-- Run folders are in `runs/pilot-jev-20261128/` on @AnesCenanovic's machine, and the
-  sweeps are in `docs/run-log.md`. A seed-0 replay was rendered for each Jev sweep.
+- The run folders are `runs/pilot-jev-20261128/`, which is not in the repo; the sweeps are in
+  `docs/run-log.md`.
 
 ## Results (mean ± std over 5 seeds)
 
@@ -71,7 +72,7 @@ decision ([jev-decisions-api.md](jev-decisions-api.md)).
 
 ## Reading
 
-1. **Jev plays the game far better than the hand-written baseline.**
+1. **Jev does far better than the hand-written baseline.**
    - In `micro`, Jev wolves kill about 5× more sheep than rules wolves, breed (13 vs
      1.4 births) and survive every seed.
    - Jev sheep starve a quarter as often as rules sheep.
@@ -80,9 +81,8 @@ decision ([jev-decisions-api.md](jev-decisions-api.md)).
      A mixed run (e.g. `--brains wolf=jev sheep=rules`) can.
 2. **BAL-001 is partly a brain problem.** Wolves die out in `micro` under rules (2/5)
    and random (5/5) but never under Jev, with the same world numbers. Tuning `micro`
-   until rules wolves survive would hand Jev a much easier world. The balance session
-   should know this before adopting a wolf fix (see the balance log's rule: "Tuning
-   the world until one brain looks good biases the three-brain comparison").
+   until rules wolves survive would hand Jev a much easier world (see the balance log's
+   rule: "Tuning the world until one brain looks good biases the three-brain comparison").
 3. **No population cycle is visible in 100 steps.** Under Jev the sheep fall to about 8
    and the wolves level off at about 9. Whether that recovers into a cycle or ends in
    sheep extinction needs longer runs (300+ steps) and cycle metrics.
@@ -105,7 +105,8 @@ decision ([jev-decisions-api.md](jev-decisions-api.md)).
 - **No encoding change.** Perceptions-only state text plus a briefing of laws as facts
   is enough for Jev to hunt, feed and (probably) gather. Nothing suggests it
   misreads the options.
-- **No fallback teacher needed.**
+- **No fallback teacher needed.** One was written later and stays future work
+  ([jev-decisions-api.md](jev-decisions-api.md#fallback-teacher)).
 
 ## What came next
 
@@ -116,6 +117,7 @@ decision ([jev-decisions-api.md](jev-decisions-api.md)).
   measured. On `islands`, five seeds of 500 steps, Jev's wolves kill in company in
   0.74 ± 0.03 of kills against 0.40 ± 0.10 for rules, and Jev's sheep cluster
   2.52 ± 0.15 times random against 1.58 ± 0.23 (`docs/run-log.md`, 2026-12-18).
-- **Not done:** mixed-brain runs (Jev wolves with rules sheep and the reverse), and the
-  API checks for variation between repeated calls and option-order sensitivity
-  ([jev-decisions-api.md](jev-decisions-api.md)).
+- **Repeated calls.** [briefing-effect.md](briefing-effect.md) measured how much Jev's answers
+  vary when it is asked the same thing twice.
+- **Not done:** mixed-brain runs (Jev wolves with rules sheep and the reverse), and the API
+  check for option-order sensitivity.

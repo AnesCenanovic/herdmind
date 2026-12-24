@@ -3,7 +3,7 @@ name = "herdmind"
 version = "0.1.0"
 description = "Predator-prey simulation where every animal acts on an interchangeable decision model (random, rules, Jev, a distilled Decider)."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "matplotlib>=3.8",
     "mesa>=3.3.1",

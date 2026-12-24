@@ -1,8 +1,7 @@
 # Evaluation
 
-`src/herdmind/eval/`: every number the write-up reports. Metrics are defined here
-and only here; scripts and notebooks import them and never reimplement a formula. Each
-metric has a test against a hand-computed example.
+`src/herdmind/eval/`: every number the write-up reports. Metrics are defined only here;
+scripts and notebooks import them. Each metric has a test against a hand-computed example.
 
 ## Four kinds of metric
 

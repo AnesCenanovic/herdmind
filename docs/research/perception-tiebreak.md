@@ -36,9 +36,8 @@ The data follows that order almost exactly. Over all 23,474 sheep rows:
   probability toward reported grass is about the same for every direction: north
   0.70, west 0.73, east 0.68, south 0.65.
 - **Jev's choice is sensible for the sheep.** Among equally near grass, north is as
-  good as any; Jev did what the perception told it. The harm is collective: every
-  sheep broke ties the same way, so the herd drifted north. That drift came from
-  our encoder, which is what "describe perceptions, not advice" is meant to prevent.
+  good as any. The harm is collective: every sheep broke ties the same way, so the herd
+  drifted north because of our encoder.
 
 The wolves' north lean is probably a knock-on effect: their own sightings had no
 directional tie order (animals are scanned in creation order), but the sheep they
@@ -72,6 +71,7 @@ not measured separately.
 - The `jev-baseline-v1` dataset was collected with the biased perceptions (and
   before the neighbour and ready-mate lines). The islands dataset, `jev-islands-v1`, comes
   from fresh Jev runs under the fixed code.
-- A distilled student copies whatever its teacher was shown. Checking the
-  teacher's data for skews is part of building a dataset, not only checking the
-  student.
+  Its data card shows no such skew: north is the top choice in 26 % of sheep rows
+  ([data-card-jev-islands-v1.md](data-card-jev-islands-v1.md)).
+- A distilled student copies whatever its teacher was shown, so checking the teacher's data
+  for skews is part of building a dataset.

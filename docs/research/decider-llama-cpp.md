@@ -1,6 +1,7 @@
 # Running Decider through llama.cpp
 
-Measured 2026-12-17/18 on an RTX 4050 Laptop GPU (6 GB), Windows 11, llama-cpp-python 0.3.37
+llama.cpp makes the student about 9 times faster on Windows than PyTorch, with nearly the same
+answers. Measured 2026-12-17/18 on an RTX 4050 Laptop GPU (6 GB), Windows 11, llama-cpp-python 0.3.37
 (CUDA 13.2 wheel). Code: the `llama_cpp` backend in `brains/decider.py`, `distill/export.py`,
 `scripts/export_gguf.py`.
 
@@ -14,8 +15,8 @@ kernels (no Triton, so no `flash-linear-attention`): about 1.1 s a decision on i
 
 | | torch (bf16, batch 16) | llama.cpp, Q8_0 GGUF |
 |---|---|---|
-| Time per decision, islands (~900-token prompts) | 1,116 ms | 123-127 ms |
-| Time per decision, baseline | (not measured) | 80-85 ms |
+| Time per decision, islands (~900-token prompts) | 1,116 ms | 123–127 ms |
+| Time per decision, baseline | (not measured) | 80–85 ms |
 | One islands step (~123 decisions) | ~137 s | ~15 s |
 
 - **Base weights**, 300 questions from two Jev runs: Mapika's official `decider-2b-v12-Q8_0.gguf`
@@ -28,8 +29,9 @@ kernels (no Triton, so no `flash-linear-attention`): about 1.1 s a decision on i
   95.3 %, KL 0.003. The base GGUF against the same torch run: 88.0 %, KL 0.028, so the merge
   carries the adapter's effect. Merged layers are saved in float32 so only the converter
   rounds them (rounding to bf16 first gave KL 0.005 on another random adapter).
-- A random adapter is not the trained one: after training, compare the exported file with
-  the torch brain on the real adapter before trusting world runs.
+- **With the trained adapter**: on 2,000 held-out decisions the exported islands adapter scores
+  agreement 0.916 and KL 0.0225 against Jev; torch scored 0.92 and 0.023
+  ([lora-pilot.md](lora-pilot.md)). Compare a new adapter this way before trusting world runs.
 - Repeating a question gives exactly the same numbers (one prompt per decode, cleared cache).
 
 ## How to use it

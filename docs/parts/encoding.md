@@ -1,8 +1,7 @@
 # Encoding
 
 `src/herdmind/encoding/`: how what an animal senses becomes the question a brain
-answers. It is the only door into a brain, so every brain is measured on exactly the
-same input.
+answers. Every question goes through it, so all brains are measured on the same input.
 
 ## The Question (shared contract)
 

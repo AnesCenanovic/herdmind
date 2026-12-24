@@ -48,7 +48,8 @@ A world can also declare these; one that leaves them out behaves as if they did 
   wolves in loose packs out of the sheep's sight, and a share of both placed alone. Drawn
   from `world_seed`, with no favoured place or direction.
 - Rock: nobody can enter or cross it, nothing grows on it and it hides what is behind it.
-  A blocked move is not offered as an option. Neighbour counts and `kill_radius` ignore it. The run folder keeps it in `terrain.json`.
+  A blocked move is not offered as an option. Neighbour counts and `kill_radius` ignore it.
+  The run folder keeps it in `terrain.json`.
 - `grid.bare_slowdown`: an empty cell with no grass beside it regrows this many times
   slower, so grass creeps outwards from where it is but can never die out.
 - `species.<kind>.hearing`: how far an animal hears others that moved in the last step, rock
@@ -87,9 +88,9 @@ event and decision comes out the same (`scripts/reproduce.py`).
 
 Whether a world is *viable* (nobody dies out in the first steps) is balance work, done
 only in dedicated balance sessions and never tuned toward the behaviours we measure. The
-current numbers are a **patch**: `configs/balance/patch.yaml` names the version, `worlds.lock.yaml` freezes
-every number, and a test fails until a change ships with `scripts/patch.py bump`
-(`world/patch.py`). Open problems are in `docs/balance/queue.yaml`
+current numbers are a **patch**: `configs/balance/patch.yaml` names the version,
+`worlds.lock.yaml` freezes every number, and a test fails until a change ships with
+`scripts/patch.py bump` (`world/patch.py`). Open problems are in `docs/balance/queue.yaml`
 (`world/balance_queue.py`); the history is in `docs/patch-notes.md`.
 
 Personal experiments go in the gitignored `configs/local/overrides.yaml` and apply only
