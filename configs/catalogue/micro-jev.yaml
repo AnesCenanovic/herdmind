@@ -1,8 +1,9 @@
 # Catalogue setup (schema: Setup in world/catalogue.py). Run: uv run python scripts/catalogue.py run micro-jev --yes
 about: >-
   micro played by Jev, the hosted teacher model, for both species. Needs the OpenRouter key
-  in .env. First run is about 40k decisions, roughly $1.20 and close to an hour
-  (docs/research/jev-cost.md); replies are cached, so a rerun is free and fast.
+  in .env. First run is about 66k decisions, roughly $2.10 and half an hour
+  (five times the seed in docs/run-log.md, 2026-12-04); replies are cached, so a rerun is
+  free and fast.
 world: micro
 brains: {sheep: jev, wolf: jev}
 seeds: 5

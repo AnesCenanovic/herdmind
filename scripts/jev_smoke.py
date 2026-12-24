@@ -3,7 +3,8 @@
 Asks ``brains/jev.py`` (the only network code) one micro-world sheep question built by
 the question engine, so it sends exactly what a run sends. Needs ``OPENROUTER_API_KEY``
 in the environment or ``.env``. A second call is answered from the disk cache.
-``--brain clef`` checks the fallback teacher the same way.
+``--brain clef`` would check the fallback teacher the same way; it is future work and has
+never been called.
 """
 
 from __future__ import annotations

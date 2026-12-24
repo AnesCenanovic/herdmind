@@ -8,7 +8,8 @@ reruns it into a scratch folder and compares what the two runs wrote, line by li
 The rerun is free and changes nothing: brains are built ``offline`` (Jev answers only
 from its cache, the Decider is refused), it lands outside ``runs/``, and it is not a run
 of its own, so it is not logged in ``docs/run-log.md``. Only runs on the current patch
-are rerun: old patches are read in ``docs/patch-notes.md``, never rerun.
+are rerun: old patches are read in ``docs/patch-notes.md``, never rerun. Clef is future
+work: it has no recorded runs, and no offline mode that would keep a rerun free.
 
 Two fields are left out of the comparison because they are not part of the outcome:
 ``latency_s`` (timing) and ``cached`` (whether Jev's answer came from disk).

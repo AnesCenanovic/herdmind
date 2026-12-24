@@ -6,7 +6,7 @@ so training never re-derives a question outside the question engine. No torch he
 the rows are plain records that any trainer can consume.
 
 ``load_rows`` reads one run (the LoRA pilot). ``build_dataset`` combines many runs'
-``decisions.parquet`` into the training set (item 41): teacher rows only, exact
+``decisions.parquet`` into the training set: teacher rows only, exact
 duplicates dropped, split by run so near-identical consecutive steps never sit on
 both sides, and a report of how often each action is the teacher's top choice.
 """
