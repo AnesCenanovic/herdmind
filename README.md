@@ -199,7 +199,7 @@ Work happens on branches merged by pull request, and `main` is protected. The pr
 ## Team
 
 Anes Ćenanović, Faris Crnčalo, Zejneb Kost and Esma Dizdarević. Made for the course Metode i
-primjene vještačke inteligencije (MPVI) at the Faculty of Electrical Engineering, University
+primjena vještačke inteligencije (MPVI) at the Faculty of Electrical Engineering, University
 of Sarajevo, winter semester 2026/27.
 
 Built on [Mesa](https://github.com/projectmesa/mesa),
