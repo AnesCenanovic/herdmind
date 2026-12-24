@@ -92,7 +92,7 @@ def test_cut_off_last_line_of_a_killed_run_is_dropped(tmp_path):
     assert len(load_rows(run, limit=10, rng=make_rng(0))) == 1
 
 
-# --- item 41: building the dataset from many runs ---------------------------------
+# --- building the dataset from many runs -------------------------------------------
 
 
 def _drow(seed=0, state="wolf 2 cells north", options=("stay", "move north"), probs=(0.2, 0.8)):

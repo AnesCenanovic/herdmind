@@ -236,8 +236,7 @@ class DeciderBrain:
         self.params, self.profile = params, profile
         self.model_version = f"{params.model}@{params.revision}"
         if params.adapter:  # hashed now, so a missing file fails before the run starts
-            digest = hashlib.sha256((REPO_ROOT / params.adapter).read_bytes()).hexdigest()
-            self.model_version += f"+lora-{digest[:12]}"
+            self.model_version += f"+lora-{_sha256(REPO_ROOT / params.adapter)[:12]}"
         if params.gguf:  # the file that actually runs, so the version names it too
             self.model_version += f"+gguf-{_sha256(REPO_ROOT / params.gguf)[:12]}"
         self._score = backend  # the real model loads on the first batch, before timing

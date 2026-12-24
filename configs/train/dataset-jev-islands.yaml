@@ -1,4 +1,4 @@
-# Item 41: Jev distillation dataset for islands, patch 1.0.5 (frozen, the final world).
+# The Jev distillation dataset for islands, patch 1.0.5 (frozen, the final world).
 # Build: uv run python scripts/build_dataset.py configs/train/dataset-jev-islands.yaml
 # Source: the 5-seed Jev eval sweep (seeds 0-4, 500 steps each, 233,610 decisions).
 # Seed 4 is validation, so no state is split across sides.

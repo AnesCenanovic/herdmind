@@ -1,8 +1,7 @@
 """Run one world over several seeds and summarise its populations as mean ± std.
 
-A thin piece of the multi-seed runner (backlog item 19): enough for balance work,
-which needs ≥5 seeds per claim. The summary counts heads and events; it is not a
-calibration metric (those live in ``eval/metrics.py``).
+Any claim about a world needs ≥5 seeds. The summary counts heads and events; the
+metrics are in ``eval/``.
 
 ``run_comparison`` runs the same world and seeds under several brain sets into one
 batch, so random, rules, Jev and mixed setups (Jev wolves, rules sheep) are compared on
@@ -19,8 +18,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from herdmind.brains.registry import DEFAULT_PROFILE
-from herdmind.common.config import MIN_SEEDS
+from herdmind.common.config import DEFAULT_PROFILE, MIN_SEEDS
 from herdmind.common.run import read_meta
 from herdmind.world.experiment import run_experiment
 from herdmind.world.ledger import read_ledger

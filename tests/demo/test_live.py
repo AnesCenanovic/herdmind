@@ -46,6 +46,24 @@ def test_frames_match_a_plain_world_and_carry_next_move_probs() -> None:
             assert f["decisions"] == []  # the run ends here
 
 
+def test_a_step_whose_brain_failed_can_be_played_again() -> None:
+    live = _live()
+    live.next_frame()
+    decide, live.world._decide = live.world._decide, _fail
+    with pytest.raises(RuntimeError, match="API down"):
+        live.next_frame()
+    assert live.world.step_no == 1  # the failed step 2 does not count (meta.json's steps_done)
+
+    live.world._decide = decide
+    rest = [live.next_frame() for _ in range(SPEC.steps)]
+    assert [f["step"] for f in rest] == [1, 2, 3] and live.done
+    assert rest[0]["decisions"]
+
+
+def _fail(*_: object) -> None:
+    raise RuntimeError("API down")
+
+
 @pytest.fixture
 def server() -> Iterator[str]:
     srv = serve(_live(), port=0)  # any free port

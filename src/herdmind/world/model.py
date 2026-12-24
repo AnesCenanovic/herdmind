@@ -37,6 +37,9 @@ class WorldModel(mesa.Model):
     ) -> None:
         self.rng = make_rng(spec.seed)
         super().__init__(rng=self.rng)
+        # Mesa runs step() from a scheduled event, which it drops for good if a step raises.
+        # Call ours directly, so a step whose brain failed can be asked again.
+        self.step = self._user_step
         self.spec, self.brains, self.log = spec, brains, log
         # The board by cell, kept only through phases where no one moves or is born
         # (hunt, disease and breeding); ``animals_near`` reads it while it is set.
@@ -101,7 +104,6 @@ class WorldModel(mesa.Model):
         )
 
     def step(self) -> None:
-        self.step_no += 1
         acting = self.animals()
         index = PositionIndex(acting, self.spec.grid)  # the board is frozen until everyone moves
         questions = [
@@ -115,6 +117,7 @@ class WorldModel(mesa.Model):
             for a in acting
         ]
         decisions = self._decide(acting, questions)
+        self.step_no += 1  # only now: a step whose brains failed did not happen
         # Phases, so no outcome depends on who happened to act first:
         # every animal moves, then sheep graze, then wolves hunt on the final positions.
         chosen: list[Action] = []

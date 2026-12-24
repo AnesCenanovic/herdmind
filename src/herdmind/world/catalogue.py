@@ -71,7 +71,9 @@ def run_setup(
     existing = Path(runs_dir) / batch_name("demo", name)
     if existing.exists():
         saved = existing / SETUP_FILE
-        if (existing / SUMMARY_FILE).is_file() and load_config(saved, Setup) == setup:
+        # A batch started from the app can have this name too, and has no setup file.
+        finished = saved.is_file() and (existing / SUMMARY_FILE).is_file()
+        if finished and load_config(saved, Setup) == setup:
             logger.info("%s already ran today: %s", name, existing)
             return existing
         raise FileExistsError(f"{existing} is unfinished or ran another setup; delete it to rerun")

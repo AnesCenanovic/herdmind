@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any
 
-from herdmind.brains.registry import DEFAULT_PROFILE
+from herdmind.common.config import DEFAULT_PROFILE
 from herdmind.world.laws import FAMILIES
 
 SPECIES = ("sheep", "wolf")

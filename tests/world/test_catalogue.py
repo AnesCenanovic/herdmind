@@ -8,7 +8,7 @@ import pytest
 
 from herdmind.brains.registry import make_brains
 from herdmind.common.config import MIN_SEEDS
-from herdmind.common.run import SUMMARY_FILE
+from herdmind.common.run import SUMMARY_FILE, batch_name
 from herdmind.plots.replay import REPLAY_FILE
 from herdmind.world.catalogue import run_setup, setup_spec, setups
 
@@ -57,6 +57,15 @@ def test_run_setup_writes_tables_figure_and_replay_once(tmp_path) -> None:
     # ...but not for a changed setup, which would otherwise show a stale result.
     with pytest.raises(FileExistsError, match="delete it to rerun"):
         run_setup("micro-rules", replace(setup, steps=4), tmp_path, "changed")
+
+
+def test_an_app_batch_with_the_same_name_is_not_taken_for_a_finished_setup(tmp_path) -> None:
+    app_batch = tmp_path / batch_name("demo", "micro-rules")
+    app_batch.mkdir()
+    (app_batch / SUMMARY_FILE).write_text("from the app: no setup file")
+
+    with pytest.raises(FileExistsError, match="delete it to rerun"):
+        run_setup("micro-rules", SETUPS["micro-rules"], tmp_path, "test")
 
 
 def test_setups_have_enough_seeds_for_mean_and_std() -> None:

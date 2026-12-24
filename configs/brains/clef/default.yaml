@@ -1,4 +1,5 @@
-# Clef brain profile, the fallback teacher. Schema: JevParams in brains/jev.py (same client).
+# Clef brain profile: the fallback teacher, future work (never called live, in no result).
+# Schema: JevParams in brains/jev.py (same client).
 # API notes: docs/research/jev-decisions-api.md, "Fallback teacher".
 model: cloudflare/clef-2        # pinned; dated snapshot clef-2-20261211, one provider (Cloudflare)
 endpoint: https://openrouter.ai/api/v1/decisions   # same request and answers as Jev's alpha path
@@ -9,5 +10,5 @@ max_retries: 4                  # on 429, 5xx, 524, 529 and connection errors
 backoff_s: 1.0                  # 1, 2, 4, 8 s
 max_workers: 16                 # TODO(verify): rate limit not documented
 sum_tolerance: 0.08             # as Jev's; TODO(verify) how Clef rounds
-cache_dir: data/cache/clef      # gitignored; makes reruns reproducible
+cache_dir: data/cache/clef      # gitignored; keeps every answer
 max_cost_usd: 5.0               # per run; Clef 2 costs $0.24 per million tokens, 5.7x Jev 1.13

@@ -1,6 +1,6 @@
 """Turn the student (base weights plus a trained LoRA adapter) into one GGUF file.
 
-The ``decider`` brain's ``llama_cpp`` backend reads a GGUF file, which runs about ten times
+The ``decider`` brain's ``llama_cpp`` backend reads a GGUF file, which runs about nine times
 faster than eager PyTorch on Windows (docs/research/decider-llama-cpp.md). llama.cpp cannot
 load our adapter file, so the adapter is merged into a copy of the pinned weights, laid
 out exactly like the Hub snapshot, and that copy goes through llama.cpp's own converter,
