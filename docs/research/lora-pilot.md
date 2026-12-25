@@ -194,7 +194,8 @@ Agreement by species: sheep 0.952 (1,063 rows), wolves 0.875 (937).
 - **Probability match:** in 10 equal-width bins of Jev's probability over every offered
   option, the student's mean follows Jev's up to 0.5 and runs a little low above it (top
   bin: Jev 0.92, student 0.87). The student is slightly less sure than Jev on Jev's surest
-  moves, as the mean top probability also shows.
+  moves, as the mean top probability also shows. Over all 9,661 offered options, its
+  probability is 0.03 away from Jev's on average (mean absolute difference).
 - **llama.cpp matches the notebook:** 0.916 and 0.0225 against torch's 0.92 and 0.023.
 
 Not done: confidence intervals (`bootstrap_ci`), all 31,532 seed-4 rows, and calibration
