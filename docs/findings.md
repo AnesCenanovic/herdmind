@@ -130,10 +130,13 @@ building a dataset. Source: [perception-tiebreak.md](research/perception-tiebrea
 |---|---|---|
 | Median time per decision | 0.207 ± 0.002 s, 16 requests in parallel | 0.126 ± 0.001 s, one at a time |
 | Cost of a 500-step run | about $2.31 | no API cost |
+| Time for a 500-step run | about 12 min | about 1.5 h |
 | Runs on | OpenRouter | a 6 GB laptop GPU |
 
 All 233,610 Jev decisions behind the main table cost about $11.54. Because Jev answers
-requests in parallel, its runs still finish sooner than the student's. The student became
+requests in parallel, its runs still finish sooner than the student's. Jev's 12 minutes is an
+average run (46,722 decisions) at the speed of seeds 1–4; seed 0 came from the cache. The
+student's model file is 2 GB. The student became
 usable on Windows only through llama.cpp, which is about 9 times faster there than PyTorch.
 Sources: [jev-cost.md](research/jev-cost.md),
 [decider-llama-cpp.md](research/decider-llama-cpp.md).
